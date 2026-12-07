@@ -192,15 +192,22 @@
 
     <div class="step-box">
       <div class="step-title">2. Vous avez déjà reçu l’accès (ou vous êtes propriétaire) ?</div>
-      <div class="step-desc">Connectez-vous avec votre compte GitHub pour ouvrir vos projets autorisés directement ici, sans rien installer :</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        <a class="btn" id="btn-gen-token" href="https://github.com/settings/tokens/new?scopes=repo,read:org,workflow&description=LaTeXNC+Web" target="_blank" rel="noopener">🔑 1. Autoriser sur GitHub (générer le jeton)</a>
+      <div class="step-desc" id="login-desc">Connectez-vous avec votre compte GitHub pour ouvrir vos projets autorisés directement ici, sans rien installer :</div>
+      <div id="oauth-oneclick-box" style="display:none;flex-direction:column;gap:8px;">
+        <div><a class="btn btn-ol" id="btn-oauth-login" href="#">🔑 Se connecter avec GitHub</a></div>
+        <div style="font-size:11.5px;color:var(--text-3);">Connexion officielle GitHub en 1 clic — aucun mot de passe ni clé à copier.</div>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <input type="password" id="login-token" placeholder="2. Collez votre jeton GitHub (ghp_...)" style="flex:1;min-width:220px;" />
-        <button class="btn btn-ol" id="btn-do-login">Se connecter →</button>
+      <div id="key-login-box" style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <a class="btn" id="btn-gen-token" href="https://github.com/settings/tokens/new?scopes=repo,read:org,workflow&description=LaTeXNC+Web" target="_blank" rel="noopener">🔑 1. Obtenir ma clé d’accès GitHub</a>
+          <span style="font-size:11.5px;color:var(--text-3);">(cliquez sur <strong>Generate token</strong> en bas de la page GitHub)</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="password" id="login-token" placeholder="2. Collez votre clé d'accès GitHub (ghp_...)" style="flex:1;min-width:220px;" />
+          <button class="btn btn-ol" id="btn-do-login">Se connecter →</button>
+        </div>
+        <div style="font-size:11.5px;color:var(--text-3);">Utilisez la clé générée à l’étape 1 (pas votre mot de passe GitHub habituel). Elle est mémorisée uniquement dans votre navigateur et vos invitations sont acceptées automatiquement.</div>
       </div>
-      <div style="font-size:11.5px;color:var(--text-3);">Le jeton reste uniquement dans votre navigateur (<code>localStorage</code>) et parle directement à <code>api.github.com</code>. Les invitations en attente sont acceptées automatiquement.</div>
     </div>
 
     <div id="org-manual-box" class="step-box" style="display:none;">
@@ -368,6 +375,10 @@
   // Auto-detect organization from placeholder or *.github.io hostname
   const INJECTED_ORG = 'naim-latexnc';
   const INJECTED_HUB = 'latexnc-hub';
+  const INJECTED_CLIENT_ID = 'Ov23liZsKtODU5ctkAnJ';
+  const INJECTED_OAUTH_PROXY = 'https://latexnc-authf4e.naim-chaara.workers.dev';
+  const OAUTH_CLIENT_ID = INJECTED_CLIENT_ID.startsWith('__LATEXNC_') ? '' : INJECTED_CLIENT_ID;
+  const OAUTH_PROXY = INJECTED_OAUTH_PROXY.startsWith('__LATEXNC_') ? '' : INJECTED_OAUTH_PROXY;
 
   function detectOrg() {
     if (INJECTED_ORG && !INJECTED_ORG.startsWith('__LATEXNC_')) return INJECTED_ORG;
@@ -485,7 +496,7 @@
   // --- Authentication & Auto-Accept Invitations ---
   async function loginWithToken(token) {
     state.token = token.trim();
-    if (!state.token) throw new Error('Collez votre jeton GitHub.');
+    if (!state.token) throw new Error('Collez votre clé d’accès GitHub (commence par ghp_...).');
     if (!state.org) throw new Error('Indiquez le nom de l’organisation GitHub.');
 
     const uRes = await gh('/user');
@@ -1288,8 +1299,31 @@ jobs:
     } catch (e) { toast(`Erreur : ${e.message}`, 4500); }
   };
 
-  // Boot
+  // Boot (supports 1-click OAuth when OAUTH_PROXY is configured, else GitHub Access Key)
   updateLandingLinks();
+  if (OAUTH_CLIENT_ID && OAUTH_PROXY) {
+    const redirectUri = location.origin + location.pathname;
+    $('btn-oauth-login').href = `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(OAUTH_CLIENT_ID)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=repo%20read:org%20workflow`;
+    $('oauth-oneclick-box').style.display = 'flex';
+    $('key-login-box').style.display = 'none';
+    const params = new URLSearchParams(location.search);
+    const code = params.get('code');
+    if (code) {
+      history.replaceState({}, '', redirectUri);
+      toast('Connexion GitHub en cours...');
+      fetch(OAUTH_PROXY, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, redirect_uri: redirectUri }),
+      })
+        .then((r) => r.json())
+        .then((d) => {
+          if (d && d.access_token) return loginWithToken(d.access_token);
+          throw new Error((d && (d.error_description || d.error)) || 'Échec connexion OAuth');
+        })
+        .catch((e) => toast(`Erreur connexion : ${e.message}`, 5000));
+    }
+  }
   if (state.token && state.org) {
     loginWithToken(state.token).catch(() => {
       localStorage.removeItem('latexnc_token');
