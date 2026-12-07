@@ -5,162 +5,793 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>LaTeXNC Web — Espace de collaboration privé</title>
 <style>
-  :root {
-    --bg-1: #0e1318;
-    --bg-2: #151c24;
-    --bg-3: #1e2733;
-    --text-1: #eef3f8;
-    --text-2: #9ba8b8;
-    --text-3: #6c7a8c;
-    --border-1: rgba(255,255,255,0.10);
-    --border-2: rgba(255,255,255,0.18);
-    --ol-green: #16a34a;
-    --ol-green-h: #15803d;
-    --ol-green-soft: rgba(22,163,74,0.16);
-    --accent: #38bdf8;
-    --accent-bg: rgba(56,189,248,0.15);
-    --warn: #fbbf24;
-    --warn-bg: rgba(251,191,36,0.15);
-    --danger: #f87171;
-    --danger-bg: rgba(248,113,113,0.16);
-    --purple: #c084fc;
-    --purple-bg: rgba(192,132,252,0.16);
-    --mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
-    --ui: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  /* ============================================================================
+ * LaTeXNC Design Tokens — Overleaf 2025 Redesigned UI System
+ * Single source of truth for colors, typography, spacing, dimensions,
+ * radii, shadows, transitions, z-index, scrollbars, and editor themes.
+ * Clean-room recreation from empirical measurements (no proprietary assets).
+ * ============================================================================ */
+
+:root {
+  /* --- Brand (Overleaf 2025 Green) --- */
+  --brand-green: #098842;
+  --brand-green-hover: #076e35;
+  --brand-green-active: #065a2b;
+  --brand-green-tint-light: #e5f5ec;
+  --brand-green-tint-dark: #185836;
+  --brand-green-border-dark: #1f904b;
+
+  /* --- Cool Blue-Gray Neutrals --- */
+  --n-white: #ffffff;
+  --n-50: #f4f5f6;
+  --n-100: #eff1f4;
+  --n-150: #e7e9ee;
+  --n-200: #e4e8ee;
+  --n-300: #d0d5dd;
+  --n-400: #afb5c0;
+  --n-500: #8f96a3;
+  --n-600: #677283;
+  --n-700: #495365;
+  --n-750: #3a4455;
+  --n-800: #2f3a4c;
+  --n-825: #2c3748;
+  --n-850: #26303c;
+  --n-875: #232c3b;
+  --n-900: #1b222c;
+  --n-925: #1a222d;
+  --n-950: #141a22;
+
+  /* --- Login / Accessibility Focus --- */
+  --ciam-btn-dark: #262626;
+  --ciam-btn-dark-hover: #171717;
+  --ciam-btn-sec: #e6e6e6;
+  --ciam-btn-sec-hover: #dadada;
+  --focus-ring: #ffcc22;
+  --focus-ring-halo: #fff7dc;
+
+  /* --- Typography --- */
+  --font-ui: "Noto Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "DM Mono", "Cascadia Code", "JetBrains Mono", Monaco, Menlo, Consolas, monospace;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 28px;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  /* --- Spacing Scale --- */
+  --sp-0: 0px;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+
+  /* --- Fixed Layout Dimensions (Measured from Overleaf 2025) --- */
+  --dim-topbar-h: 40px;
+  --dim-rail-w: 42px;
+  --dim-rail-btn: 30px;
+  --dim-sidebar-w: 240px;
+  --dim-sidebar-min: 180px;
+  --dim-sidebar-max: 420px;
+  --dim-ed-toolbar-h: 36px;
+  --dim-tabbar-h: 28px;
+  --dim-pdf-toolbar-h: 36px;
+  --dim-divider-w: 6px;
+  --dim-tree-row-h: 28px;
+  --dim-dash-side-w: 240px;
+  --dim-dash-row-h: 48px;
+  --dim-modal-sm: 440px;
+  --dim-modal-md: 580px;
+  --dim-modal-lg: 760px;
+  --dim-modal-settings: 740px;
+
+  /* --- Radii --- */
+  --rad-xs: 3px;
+  --rad-sm: 4px;
+  --rad-md: 6px;
+  --rad-lg: 8px;
+  --rad-xl: 12px;
+  --rad-pill: 9999px;
+
+  /* --- Shadows --- */
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.12);
+  --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.24);
+  --shadow-lg: 0 14px 38px rgba(10, 15, 24, 0.44);
+  --shadow-card: 0 8px 30px rgba(15, 23, 42, 0.14);
+  --shadow-pdf-page: 0 4px 16px rgba(0, 0, 0, 0.34);
+  --shadow-focus: 0 0 0 2px var(--bg-1), 0 0 0 4px var(--focus-ring);
+
+  /* --- Z-Index --- */
+  --z-base: 1;
+  --z-sticky: 10;
+  --z-splitter: 20;
+  --z-dropdown: 90;
+  --z-popover: 120;
+  --z-overlay: 125;
+  --z-drawer: 130;
+  --z-modal: 150;
+  --z-toast: 200;
+
+  /* --- Transitions --- */
+  --tr-fast: 120ms cubic-bezier(0.2, 0, 0, 1);
+  --tr-normal: 180ms cubic-bezier(0.2, 0, 0, 1);
+  --tr-slow: 260ms cubic-bezier(0.2, 0, 0, 1);
+
+  /* ==========================================================================
+   * DEFAULT DARK THEME (Overleaf 2025 Dark Slate-Navy)
+   * ========================================================================== */
+  --bg-1: var(--n-900);
+  --bg-2: var(--n-925);
+  --bg-3: var(--n-800);
+  --bg-topbar: var(--n-900);
+  --bg-rail: var(--n-925);
+  --bg-sidebar: var(--n-925);
+  --bg-toolbar: var(--n-900);
+  --bg-pdf-toolbar: var(--n-800);
+  --bg-surface: var(--n-875);
+  --bg-surface-hover: var(--n-800);
+  --bg-input: var(--n-950);
+  --bg-search: var(--n-850);
+  --bg-backdrop: rgba(10, 14, 20, 0.62);
+
+  --text-1: #e6eaed;
+  --text-2: #b4bdc9;
+  --text-3: #828890;
+  --text-on-brand: #ffffff;
+
+  --border-1: var(--n-850);
+  --border-2: var(--n-750);
+  --divider-bg: #485362;
+  --divider-hover: var(--brand-green);
+
+  --accent: #61afef;
+  --accent-bg: rgba(97, 175, 239, 0.16);
+  --purple: #c084fc;
+  --purple-bg: rgba(192, 132, 252, 0.16);
+
+  --ol-green: var(--brand-green);
+  --ol-green-hover: var(--brand-green-hover);
+  --ol-green-active: var(--brand-green-active);
+  --ol-green-soft: var(--brand-green-tint-dark);
+  --ol-green-text: #7fcca1;
+  --ol-green-border: var(--brand-green-border-dark);
+
+  --success: #7fcca1;
+  --success-bg: rgba(24, 88, 54, 0.55);
+  --success-border: var(--brand-green-border-dark);
+  --warn: #f9d28e;
+  --warn-bg: rgba(144, 92, 26, 0.28);
+  --warn-border: #905c1a;
+  --danger: #f87171;
+  --danger-bg: rgba(248, 113, 113, 0.16);
+  --danger-border: rgba(248, 113, 113, 0.36);
+  --info: #7cc4fa;
+  --info-bg: rgba(97, 175, 239, 0.16);
+  --info-border: rgba(97, 175, 239, 0.36);
+
+  /* Segmented Code/Visual pill (Overleaf 2025 Dark) */
+  --seg-track-bg: #e6eaed;
+  --seg-inactive-text: #1b222c;
+  --seg-inactive-hover: #d7dee4;
+
+  /* PDF Viewer Chrome (Dark) */
+  --pdf-canvas-bg: var(--n-825);
+  --pdf-page-bg: #ffffff;
+  --pdf-page-badge-bg: rgba(20, 26, 34, 0.8);
+
+  /* Diff Colors (Dark) */
+  --diff-add-bg: rgba(24, 88, 54, 0.48);
+  --diff-del-bg: rgba(248, 113, 113, 0.22);
+
+  /* Code Editor Surface & Syntax (Overleaf 2025 Dark) */
+  --ed-bg: var(--n-900);
+  --ed-gutter: var(--n-900);
+  --ed-gutter-text: #6e757f;
+  --ed-text: #e6eaed;
+  --ed-active-line: #434759;
+  --ed-selection: rgba(97, 175, 239, 0.32);
+  --ed-size: 13px;
+  --ed-lh: 1.5;
+  --syn-cmd: #c678dd;
+  --syn-env: #e5c07b;
+  --syn-math: #7fcca1;
+  --syn-comment: #6e757f;
+  --syn-brace: #afb5c0;
+  --syn-opt: #9897d0;
+  --syn-label: #61afef;
+
+  /* Scrollbar (Dark) */
+  --scroll-track: transparent;
+  --scroll-thumb: rgba(175, 181, 192, 0.22);
+  --scroll-thumb-hover: rgba(175, 181, 192, 0.38);
+}
+
+/* ============================================================================
+ * LIGHT THEME (Overleaf 2025 Light Cool Blue-Gray)
+ * ============================================================================ */
+html[data-theme="light"] {
+  --bg-1: var(--n-white);
+  --bg-2: var(--n-50);
+  --bg-3: var(--n-150);
+  --bg-topbar: var(--n-50);
+  --bg-rail: var(--n-50);
+  --bg-sidebar: var(--n-white);
+  --bg-toolbar: var(--n-50);
+  --bg-pdf-toolbar: var(--n-50);
+  --bg-surface: var(--n-white);
+  --bg-surface-hover: var(--n-100);
+  --bg-input: var(--n-white);
+  --bg-search: var(--n-150);
+  --bg-backdrop: rgba(27, 34, 44, 0.45);
+
+  --text-1: var(--n-900);
+  --text-2: var(--n-700);
+  --text-3: var(--n-600);
+  --text-on-brand: #ffffff;
+
+  --border-1: var(--n-200);
+  --border-2: var(--n-300);
+  --divider-bg: var(--n-200);
+  --divider-hover: var(--brand-green);
+
+  --accent: #1d5fb8;
+  --accent-bg: #ebf3fe;
+  --purple: #7a2e8c;
+  --purple-bg: rgba(122, 46, 140, 0.11);
+
+  --ol-green: var(--brand-green);
+  --ol-green-hover: var(--brand-green-hover);
+  --ol-green-active: var(--brand-green-active);
+  --ol-green-soft: var(--brand-green-tint-light);
+  --ol-green-text: var(--brand-green);
+  --ol-green-border: #8fd0ad;
+
+  --success: #098842;
+  --success-bg: #e5f5ec;
+  --success-border: #8fd0ad;
+  --warn: #9a5b00;
+  --warn-bg: #fef5e7;
+  --warn-border: #fad58f;
+  --danger: #c62828;
+  --danger-bg: #fdecec;
+  --danger-border: #f5c2c2;
+  --info: #1d5fb8;
+  --info-bg: #ebf3fe;
+  --info-border: #bcd7fe;
+
+  /* Segmented Code/Visual pill (Overleaf 2025 Light) */
+  --seg-track-bg: var(--n-150);
+  --seg-inactive-text: var(--n-700);
+  --seg-inactive-hover: var(--n-200);
+
+  /* PDF Viewer Chrome (Light) */
+  --pdf-canvas-bg: var(--n-200);
+  --pdf-page-bg: #ffffff;
+  --pdf-page-badge-bg: rgba(27, 34, 44, 0.78);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.12);
+  --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.18);
+  --shadow-pdf-page: 0 2px 10px rgba(15, 23, 42, 0.18);
+
+  /* Diff Colors (Light) */
+  --diff-add-bg: #e5f5ec;
+  --diff-del-bg: #fdecec;
+
+  /* Code Editor Surface & Syntax (Overleaf 2025 Light) */
+  --ed-bg: var(--n-white);
+  --ed-gutter: var(--n-white);
+  --ed-gutter-text: var(--n-500);
+  --ed-text: var(--n-900);
+  --ed-active-line: #f0f4f8;
+  --ed-selection: rgba(29, 95, 184, 0.18);
+  --syn-cmd: #7a2e8c;
+  --syn-env: #9a5b00;
+  --syn-math: #098842;
+  --syn-comment: #677283;
+  --syn-brace: #495365;
+  --syn-opt: #1d5fb8;
+  --syn-label: #0f62fe;
+
+  /* Scrollbar (Light) */
+  --scroll-track: transparent;
+  --scroll-thumb: rgba(73, 83, 101, 0.22);
+  --scroll-thumb-hover: rgba(73, 83, 101, 0.38);
+}
+
+/* System-preference light fallback when data-theme is unset or system */
+@media (prefers-color-scheme: light) {
+  html:not([data-theme="dark"]):not([data-theme="light"]) {
+    --bg-1: var(--n-white);
+    --bg-2: var(--n-50);
+    --bg-3: var(--n-150);
+    --bg-topbar: var(--n-50);
+    --bg-rail: var(--n-50);
+    --bg-sidebar: var(--n-white);
+    --bg-toolbar: var(--n-50);
+    --bg-pdf-toolbar: var(--n-50);
+    --bg-surface: var(--n-white);
+    --bg-surface-hover: var(--n-100);
+    --bg-input: var(--n-white);
+    --bg-search: var(--n-150);
+    --bg-backdrop: rgba(27, 34, 44, 0.45);
+    --text-1: var(--n-900);
+    --text-2: var(--n-700);
+    --text-3: var(--n-600);
+    --border-1: var(--n-200);
+    --border-2: var(--n-300);
+    --divider-bg: var(--n-200);
+    --accent: #1d5fb8;
+    --accent-bg: #ebf3fe;
+    --purple: #7a2e8c;
+    --purple-bg: rgba(122, 46, 140, 0.11);
+    --ol-green-soft: var(--brand-green-tint-light);
+    --ol-green-text: var(--brand-green);
+    --ol-green-border: #8fd0ad;
+    --success: #098842;
+    --success-bg: #e5f5ec;
+    --success-border: #8fd0ad;
+    --warn: #9a5b00;
+    --warn-bg: #fef5e7;
+    --warn-border: #fad58f;
+    --danger: #c62828;
+    --danger-bg: #fdecec;
+    --danger-border: #f5c2c2;
+    --info: #1d5fb8;
+    --info-bg: #ebf3fe;
+    --info-border: #bcd7fe;
+    --seg-track-bg: var(--n-150);
+    --seg-inactive-text: var(--n-700);
+    --seg-inactive-hover: var(--n-200);
+    --pdf-canvas-bg: var(--n-200);
+    --pdf-page-badge-bg: rgba(27, 34, 44, 0.78);
+    --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.12);
+    --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.18);
+    --shadow-pdf-page: 0 2px 10px rgba(15, 23, 42, 0.18);
+    --diff-add-bg: #e5f5ec;
+    --diff-del-bg: #fdecec;
+    --ed-bg: var(--n-white);
+    --ed-gutter: var(--n-white);
+    --ed-gutter-text: var(--n-500);
+    --ed-text: var(--n-900);
+    --ed-active-line: #f0f4f8;
+    --ed-selection: rgba(29, 95, 184, 0.18);
+    --syn-cmd: #7a2e8c;
+    --syn-env: #9a5b00;
+    --syn-math: #098842;
+    --syn-comment: #677283;
+    --syn-brace: #495365;
+    --syn-opt: #1d5fb8;
+    --syn-label: #0f62fe;
+    --scroll-thumb: rgba(73, 83, 101, 0.22);
+    --scroll-thumb-hover: rgba(73, 83, 101, 0.38);
   }
+}
+
+/* ============================================================================
+ * INDEPENDENT CODE EDITOR THEMES (Selectable in Settings -> Appearance)
+ * ============================================================================ */
+.ed-theme-monokai {
+  --ed-bg: #272822;
+  --ed-gutter: #22231e;
+  --ed-gutter-text: #75715e;
+  --ed-text: #f8f8f2;
+  --ed-active-line: #3e3d32;
+  --syn-cmd: #66d9ef;
+  --syn-env: #f92672;
+  --syn-math: #a6e22e;
+  --syn-comment: #75715e;
+  --syn-brace: #e6db74;
+  --syn-opt: #ae81ff;
+}
+.ed-theme-solarized {
+  --ed-bg: #002b36;
+  --ed-gutter: #073642;
+  --ed-gutter-text: #586e75;
+  --ed-text: #93a1a1;
+  --ed-active-line: #073642;
+  --syn-cmd: #268bd2;
+  --syn-env: #cb4b16;
+  --syn-math: #2aa198;
+  --syn-comment: #586e75;
+  --syn-brace: #b58900;
+  --syn-opt: #d33682;
+}
+.ed-theme-nord {
+  --ed-bg: #2e3440;
+  --ed-gutter: #292e39;
+  --ed-gutter-text: #616e88;
+  --ed-text: #eceff4;
+  --ed-active-line: #3b4252;
+  --syn-cmd: #88c0d0;
+  --syn-env: #b48ead;
+  --syn-math: #a3be8c;
+  --syn-comment: #616e88;
+  --syn-brace: #ebcb8b;
+  --syn-opt: #d08770;
+}
+.ed-theme-dracula {
+  --ed-bg: #282a36;
+  --ed-gutter: #242631;
+  --ed-gutter-text: #6272a4;
+  --ed-text: #f8f8f2;
+  --ed-active-line: #44475a;
+  --syn-cmd: #8be9fd;
+  --syn-env: #ff79c6;
+  --syn-math: #50fa7b;
+  --syn-comment: #6272a4;
+  --syn-brace: #f1fa8c;
+  --syn-opt: #bd93f9;
+}
+.ed-theme-light {
+  --ed-bg: #ffffff;
+  --ed-gutter: #ffffff;
+  --ed-gutter-text: #8f96a3;
+  --ed-text: #1b222c;
+  --ed-active-line: #f0f4f8;
+  --syn-cmd: #7a2e8c;
+  --syn-env: #9a5b00;
+  --syn-math: #098842;
+  --syn-comment: #677283;
+  --syn-brace: #495365;
+  --syn-opt: #1d5fb8;
+}
+
+/* ============================================================================
+ * GLOBAL ACCESSIBILITY FOCUS RING & SLEEK SCROLLBARS
+ * ============================================================================ */
+:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: var(--scroll-track);
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: var(--rad-pill);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+
   * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; height: 100%; background: var(--bg-1); color: var(--text-1); font-family: var(--ui); font-size: 13px; overflow: hidden; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg-1); color: var(--text-1);
+    font-family: var(--font-ui); font-size: var(--text-base);
+    line-height: 1.45; overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
   a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
   button, input, select, textarea { font-family: inherit; font-size: inherit; color: var(--text-1); }
+
   input[type="text"], input[type="password"], select, textarea {
-    background: var(--bg-1); border: 1px solid var(--border-2); border-radius: 6px; padding: 6px 10px; outline: none;
+    background: var(--bg-input); border: 1px solid var(--border-2);
+    border-radius: var(--rad-md); padding: 7px 10px; outline: none;
+    transition: border-color var(--tr-fast), box-shadow var(--tr-fast);
   }
-  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  input[type="text"]:focus, input[type="password"]:focus, select:focus, textarea:focus {
+    border-color: var(--ol-green);
+    box-shadow: var(--shadow-focus);
+  }
+
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    padding: 6px 12px; border-radius: 7px; border: 1px solid var(--border-2);
-    background: var(--bg-3); color: var(--text-1); font-weight: 600; font-size: 12.5px; cursor: pointer;
-    white-space: nowrap; transition: 0.14s ease;
+    height: 30px; padding: 0 12px; border-radius: var(--rad-md);
+    border: 1px solid var(--border-2); background: var(--bg-surface); color: var(--text-1);
+    font-weight: var(--fw-semibold); font-size: var(--text-sm); cursor: pointer;
+    white-space: nowrap; text-decoration: none;
+    transition: background var(--tr-fast), border-color var(--tr-fast), color var(--tr-fast), box-shadow var(--tr-fast);
   }
-  .btn:hover:not(:disabled) { border-color: var(--accent); background: #263242; }
-  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  .btn-ol { background: var(--ol-green); border-color: var(--ol-green); color: #fff; }
-  .btn-ol:hover:not(:disabled) { background: var(--ol-green-h); border-color: var(--ol-green-h); }
-  .btn-danger { color: var(--danger); border-color: rgba(248,113,113,0.35); background: var(--danger-bg); }
-  .btn-danger:hover:not(:disabled) { border-color: var(--danger); }
-  .btn-ghost { background: transparent; border-color: transparent; padding: 4px 8px; }
-  .btn-ghost:hover:not(:disabled) { background: var(--bg-3); border-color: transparent; }
-  .spacer { flex: 1; }
-  .pill { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; }
-  .pill-write { background: var(--ol-green-soft); color: #4ade80; }
-  .pill-read { background: var(--warn-bg); color: var(--warn); }
-  .pill-owner { background: var(--purple-bg); color: var(--purple); }
-  .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; }
-  .logo { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, #16a34a, #0ea5e9); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; color: #fff; flex-shrink: 0; }
-  .avatar { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; background: var(--bg-3); }
+  .btn:hover:not(:disabled) {
+    background: var(--bg-surface-hover); border-color: var(--ol-green-border);
+    text-decoration: none;
+  }
+  .btn:active:not(:disabled) { transform: translateY(0.5px); }
+  .btn:disabled { opacity: 0.48; cursor: not-allowed; }
 
-  /* Landing / Login Screen */
+  .btn-ol {
+    background: var(--ol-green); border-color: var(--ol-green); color: var(--text-on-brand);
+  }
+  .btn-ol:hover:not(:disabled) {
+    background: var(--ol-green-hover); border-color: var(--ol-green-hover); color: var(--text-on-brand);
+  }
+  .btn-ol:active:not(:disabled) {
+    background: var(--ol-green-active); border-color: var(--ol-green-active);
+  }
+
+  .btn-danger {
+    color: var(--danger); border-color: var(--danger-border); background: var(--danger-bg);
+  }
+  .btn-danger:hover:not(:disabled) {
+    border-color: var(--danger); background: var(--danger-bg);
+  }
+
+  .btn-ghost {
+    background: transparent; border-color: transparent;
+    color: var(--text-2); padding: 0 8px; height: 28px;
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--bg-surface-hover); border-color: transparent; color: var(--text-1);
+  }
+
+  .spacer { flex: 1; }
+
+  .pill {
+    font-size: var(--text-xs); font-weight: var(--fw-bold);
+    padding: 2px 9px; border-radius: var(--rad-pill);
+    display: inline-flex; align-items: center; gap: 4px;
+    border: 1px solid transparent;
+  }
+  .pill-write { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+  .pill-read { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-border); }
+  .pill-owner { background: var(--purple-bg); color: var(--purple); border-color: var(--border-2); }
+
+  .badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--rad-pill);
+    background: var(--danger); color: var(--text-on-brand);
+    font-size: var(--text-xs); font-weight: var(--fw-bold);
+  }
+
+  .logo {
+    width: 26px; height: 26px; border-radius: var(--rad-md);
+    background: var(--ol-green); color: var(--text-on-brand);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-weight: var(--fw-bold); font-size: var(--text-sm); letter-spacing: -0.02em;
+    flex-shrink: 0;
+  }
+  .avatar {
+    width: 24px; height: 24px; border-radius: var(--rad-pill);
+    object-fit: cover; background: var(--bg-3); border: 1px solid var(--border-1);
+  }
+
+  /* Landing / Login Screen (Overleaf 2025 CIAM-inspired clean card) */
   #landing-view {
-    height: 100%; overflow-y: auto; display: flex; align-items: center; justify-content: center; padding: 24px;
-    background: radial-gradient(circle at top, #172330 0%, var(--bg-1) 65%);
+    position: relative; height: 100%; overflow-y: auto;
+    display: flex; align-items: center; justify-content: center; padding: var(--sp-6);
+    background: var(--bg-2);
+  }
+  .land-theme-wrap {
+    position: fixed; top: var(--sp-4); right: var(--sp-4); z-index: var(--z-sticky);
   }
   .landing-card {
-    width: 100%; max-width: 680px; background: var(--bg-2); border: 1px solid var(--border-1);
-    border-radius: 14px; padding: 28px; box-shadow: 0 20px 60px rgba(0,0,0,0.45);
-    display: flex; flex-direction: column; gap: 18px;
+    width: 100%; max-width: 560px;
+    background: var(--bg-surface); border: 1px solid var(--border-1);
+    border-radius: var(--rad-xl); padding: var(--sp-6);
+    box-shadow: var(--shadow-card);
+    display: flex; flex-direction: column; gap: var(--sp-4);
   }
   .step-box {
-    background: rgba(255,255,255,0.025); border: 1px solid var(--border-1);
-    border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;
+    background: var(--bg-2); border: 1px solid var(--border-1);
+    border-radius: var(--rad-lg); padding: 14px 16px;
+    display: flex; flex-direction: column; gap: var(--sp-2);
   }
-  .step-title { font-weight: 700; font-size: 13.5px; }
-  .step-desc { color: var(--text-2); font-size: 12.5px; line-height: 1.5; }
-  code { background: rgba(255,255,255,0.08); padding: 2px 6px; border-radius: 4px; font-family: var(--mono); font-size: 11.5px; }
+  .step-title { font-weight: var(--fw-bold); font-size: var(--text-md); color: var(--text-1); }
+  .step-desc { color: var(--text-2); font-size: var(--text-sm); line-height: 1.55; }
+  code {
+    background: var(--bg-3); color: var(--text-1);
+    padding: 2px 6px; border-radius: var(--rad-sm);
+    font-family: var(--font-mono); font-size: var(--text-xs);
+  }
 
-  /* Main App Shell */
+  /* Main App Shell (Overleaf 2025 40px Top Bar) */
   #app-view { display: none; flex-direction: column; height: 100%; }
   .topbar {
-    display: flex; align-items: center; gap: 8px; padding: 7px 12px;
-    background: var(--bg-2); border-bottom: 1px solid var(--border-1); flex-shrink: 0; flex-wrap: wrap;
+    display: flex; align-items: center; gap: var(--sp-2);
+    min-height: var(--dim-topbar-h); padding: 4px var(--sp-3);
+    background: var(--bg-topbar); border-bottom: 1px solid var(--border-1);
+    flex-shrink: 0; flex-wrap: wrap;
   }
-  .tabs { display: flex; gap: 4px; }
+  .tabs { display: flex; align-items: center; gap: var(--sp-1); margin-left: var(--sp-2); }
   .tab {
-    padding: 5px 10px; border-radius: 6px; border: 1px solid transparent; background: transparent;
-    color: var(--text-2); font-weight: 600; font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    height: 28px; padding: 0 10px; border-radius: var(--rad-md);
+    border: 1px solid transparent; background: transparent; color: var(--text-2);
+    font-weight: var(--fw-semibold); font-size: var(--text-sm); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+    transition: background var(--tr-fast), color var(--tr-fast), border-color var(--tr-fast);
   }
-  .tab:hover { background: var(--bg-3); color: var(--text-1); }
-  .tab.active { background: var(--ol-green-soft); color: #4ade80; border-color: rgba(22,163,74,0.35); }
+  .tab:hover { background: var(--bg-surface-hover); color: var(--text-1); }
+  .tab.active {
+    background: var(--ol-green-soft); color: var(--ol-green-text);
+    border-color: var(--ol-green-border);
+  }
 
-  /* Panels */
-  .panel { flex: 1; min-height: 0; display: none; flex-direction: column; overflow: hidden; }
+  /* Panels & Dashboard */
+  .panel { flex: 1; min-height: 0; display: none; flex-direction: column; overflow: hidden; background: var(--bg-1); }
   .panel.active { display: flex; }
-  .scroll-pad { flex: 1; overflow-y: auto; padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; max-width: 980px; width: 100%; margin: 0 auto; }
-  .card { background: var(--bg-2); border: 1px solid var(--border-1); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .scroll-pad {
+    flex: 1; overflow-y: auto; padding: var(--sp-5) var(--sp-6);
+    display: flex; flex-direction: column; gap: 14px;
+    max-width: 980px; width: 100%; margin: 0 auto;
+  }
+  .card {
+    background: var(--bg-surface); border: 1px solid var(--border-1);
+    border-radius: var(--rad-lg); padding: 14px 16px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
   .row-item {
     display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-    padding: 10px 12px; border-radius: 8px; background: var(--bg-1); border: 1px solid var(--border-1);
+    min-height: var(--dim-dash-row-h); padding: 10px 14px;
+    border-radius: var(--rad-lg); background: var(--bg-surface);
+    border: 1px solid var(--border-1);
+    transition: border-color var(--tr-fast), background var(--tr-fast);
   }
+  .row-item:hover { border-color: var(--border-2); background: var(--bg-surface-hover); }
 
-  /* Studio Workspace (3 panes Overleaf-style) */
+  /* Studio Workspace (Overleaf 2025 3-Pane Editor) */
   .studio { flex: 1; min-height: 0; display: flex; overflow: hidden; }
   .sidebar {
-    width: 240px; min-width: 180px; background: var(--bg-2); border-right: 1px solid var(--border-1);
+    width: var(--dim-sidebar-w); min-width: var(--dim-sidebar-min);
+    background: var(--bg-sidebar); border-right: 1px solid var(--border-1);
     display: flex; flex-direction: column; flex-shrink: 0;
   }
-  .side-head { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border-bottom: 1px solid var(--border-1); font-weight: 700; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-2); }
-  .side-tabs { display: flex; border-bottom: 1px solid var(--border-1); }
-  .side-tab { flex: 1; padding: 6px; border: none; background: transparent; color: var(--text-2); font-weight: 600; font-size: 11.5px; cursor: pointer; border-bottom: 2px solid transparent; }
-  .side-tab.active { color: #4ade80; border-bottom-color: var(--ol-green); background: rgba(22,163,74,0.08); }
-  .side-body { flex: 1; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 3px; }
-  .tree-row {
-    display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 5px;
-    cursor: pointer; font-size: 12.5px; color: var(--text-2);
+  .side-head {
+    display: flex; align-items: center; justify-content: space-between;
+    height: var(--dim-ed-toolbar-h); padding: 0 10px;
+    border-bottom: 1px solid var(--border-1);
+    font-weight: var(--fw-bold); font-size: var(--text-xs);
+    text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-2);
   }
-  .tree-row:hover { background: var(--bg-3); color: var(--text-1); }
-  .tree-row.active { background: var(--accent-bg); color: var(--text-1); font-weight: 600; }
+  .side-tabs { display: flex; border-bottom: 1px solid var(--border-1); background: var(--bg-toolbar); }
+  .side-tab {
+    flex: 1; height: 30px; border: none; background: transparent; color: var(--text-2);
+    font-weight: var(--fw-semibold); font-size: var(--text-sm); cursor: pointer;
+    border-bottom: 2px solid transparent; transition: color var(--tr-fast), border-color var(--tr-fast);
+  }
+  .side-tab:hover { color: var(--text-1); }
+  .side-tab.active {
+    color: var(--ol-green-text); border-bottom-color: var(--ol-green);
+    background: var(--ol-green-soft);
+  }
+  .side-body {
+    flex: 1; overflow-y: auto; padding: 6px;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .tree-row {
+    display: flex; align-items: center; gap: 6px;
+    height: var(--dim-tree-row-h); padding: 0 8px;
+    border-radius: var(--rad-sm); cursor: pointer;
+    font-size: var(--text-sm); color: var(--text-2);
+    transition: background var(--tr-fast), color var(--tr-fast);
+  }
+  .tree-row:hover { background: var(--bg-surface-hover); color: var(--text-1); }
+  .tree-row.active {
+    background: var(--ol-green-soft); color: var(--ol-green-text);
+    font-weight: var(--fw-semibold);
+  }
   .tree-row .fname { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tree-row .fdel { display: none; background: none; border: none; color: var(--danger); cursor: pointer; font-size: 11px; padding: 1px 4px; }
+  .tree-row .fdel {
+    display: none; background: none; border: none; color: var(--danger);
+    cursor: pointer; font-size: var(--text-xs); padding: 2px 4px; border-radius: var(--rad-xs);
+  }
   .tree-row:hover .fdel { display: inline-block; }
 
-  .editor-col { flex: 1; min-width: 260px; display: flex; flex-direction: column; border-right: 1px solid var(--border-1); }
-  .ro-banner { display: none; align-items: center; gap: 8px; padding: 7px 12px; background: var(--warn-bg); border-bottom: 1px solid rgba(251,191,36,0.35); color: var(--warn); font-size: 12px; }
-  .ed-bar { display: flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--bg-2); border-bottom: 1px solid var(--border-1); flex-wrap: wrap; }
-  .code-area {
-    flex: 1; width: 100%; border: none; border-radius: 0; resize: none; padding: 14px 16px;
-    background: var(--bg-1); color: var(--text-1); font-family: var(--mono); font-size: 13px; line-height: 1.6; tab-size: 2;
+  .editor-col {
+    flex: 1; min-width: 260px; display: flex; flex-direction: column;
+    border-right: 1px solid var(--divider-bg); background: var(--ed-bg);
   }
-  .img-view { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; overflow: auto; }
-  .img-view img { max-width: 95%; max-height: 82%; border-radius: 6px; border: 1px solid var(--border-2); background: #fff; }
+  .ro-banner {
+    display: none; align-items: center; gap: var(--sp-2);
+    padding: 7px 12px; background: var(--warn-bg);
+    border-bottom: 1px solid var(--warn-border); color: var(--warn);
+    font-size: var(--text-sm);
+  }
+  .ed-bar {
+    display: flex; align-items: center; gap: 6px;
+    min-height: var(--dim-ed-toolbar-h); padding: 4px 10px;
+    background: var(--bg-toolbar); border-bottom: 1px solid var(--border-1);
+    flex-wrap: wrap;
+  }
+  .code-area {
+    flex: 1; width: 100%; border: none; border-radius: 0; resize: none;
+    padding: 14px 16px; background: var(--ed-bg); color: var(--ed-text);
+    font-family: var(--font-mono); font-size: var(--ed-size);
+    line-height: var(--ed-lh); tab-size: 2;
+  }
+  .code-area:focus { box-shadow: none; border: none; }
+  .code-area::selection { background: var(--ed-selection); }
+  .img-view {
+    flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; padding: var(--sp-4); overflow: auto; background: var(--bg-1);
+  }
+  .img-view img {
+    max-width: 95%; max-height: 82%; border-radius: var(--rad-md);
+    border: 1px solid var(--border-2); background: var(--pdf-page-bg);
+    box-shadow: var(--shadow-pdf-page);
+  }
 
-  .preview-col { flex: 1; min-width: 260px; display: flex; flex-direction: column; background: #1c222b; }
-  .prev-bar { display: flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--bg-2); border-bottom: 1px solid var(--border-1); flex-wrap: wrap; }
-  .pdf-frame { flex: 1; width: 100%; border: none; background: #262d38; }
-  .pdf-placeholder { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; color: var(--text-2); }
+  /* PDF Viewer Chrome (Overleaf 2025 #2F3A4C Dark / #F4F5F6 Light) */
+  .preview-col {
+    flex: 1; min-width: 260px; display: flex; flex-direction: column;
+    background: var(--pdf-canvas-bg);
+  }
+  .prev-bar {
+    display: flex; align-items: center; gap: 6px;
+    min-height: var(--dim-pdf-toolbar-h); padding: 4px 10px;
+    background: var(--bg-pdf-toolbar); border-bottom: 1px solid var(--border-1);
+    flex-wrap: wrap;
+  }
+  .pdf-frame { flex: 1; width: 100%; border: none; background: var(--pdf-canvas-bg); }
+  .pdf-placeholder {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; padding: var(--sp-6); text-align: center; color: var(--text-2);
+  }
 
   /* History Cards */
   .ver-card {
-    background: var(--bg-1); border: 1px solid var(--border-1); border-radius: 7px; padding: 8px;
+    background: var(--bg-surface); border: 1px solid var(--border-1);
+    border-radius: var(--rad-md); padding: 8px 10px;
     display: flex; flex-direction: column; gap: 5px;
+    transition: border-color var(--tr-fast), background var(--tr-fast);
   }
-  .ver-card:hover { border-color: var(--ol-green); }
+  .ver-card:hover { border-color: var(--ol-green-border); background: var(--bg-surface-hover); }
 
   /* Modal */
-  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+  .modal-bg {
+    position: fixed; inset: 0; background: var(--bg-backdrop);
+    display: none; align-items: center; justify-content: center;
+    z-index: var(--z-modal); padding: var(--sp-4);
+  }
   .modal-bg.open { display: flex; }
-  .modal { width: 100%; max-width: 760px; max-height: 88vh; background: var(--bg-2); border: 1px solid var(--border-2); border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; }
-  .modal-head { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border-1); font-weight: 700; }
-  .modal-body { flex: 1; overflow-y: auto; padding: 12px 14px; }
-  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--border-1); }
-  .diff-line { font-family: var(--mono); font-size: 11.5px; white-space: pre-wrap; padding: 1px 6px; }
-  .diff-add { background: rgba(22,163,74,0.22); color: #4ade80; }
-  .diff-del { background: rgba(248,113,113,0.22); color: var(--danger); }
+  .modal {
+    width: 100%; max-width: var(--dim-modal-lg); max-height: 88vh;
+    background: var(--bg-surface); border: 1px solid var(--border-2);
+    border-radius: var(--rad-xl); box-shadow: var(--shadow-lg);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal-head {
+    display: flex; align-items: center; gap: var(--sp-2);
+    padding: 12px 16px; border-bottom: 1px solid var(--border-1);
+    font-weight: var(--fw-bold); font-size: var(--text-md);
+  }
+  .modal-body { flex: 1; overflow-y: auto; padding: 14px 16px; }
+  .modal-foot {
+    display: flex; justify-content: flex-end; gap: var(--sp-2);
+    padding: 10px 16px; border-top: 1px solid var(--border-1);
+    background: var(--bg-2);
+  }
+  .diff-line {
+    font-family: var(--font-mono); font-size: var(--text-xs);
+    white-space: pre-wrap; padding: 2px 8px; border-radius: var(--rad-xs);
+  }
+  .diff-add { background: var(--diff-add-bg); color: var(--success); }
+  .diff-del { background: var(--diff-del-bg); color: var(--danger); }
 
+  /* Toast */
   .toast {
-    position: fixed; bottom: 16px; right: 16px; background: var(--bg-3); border: 1px solid var(--border-2);
-    color: var(--text-1); padding: 9px 14px; border-radius: 8px; font-size: 12.5px;
-    box-shadow: 0 8px 28px rgba(0,0,0,0.45); z-index: 200; opacity: 0; transform: translateY(8px);
-    pointer-events: none; transition: 0.2s; max-width: 440px;
+    position: fixed; bottom: var(--sp-4); right: var(--sp-4);
+    background: var(--bg-surface); border: 1px solid var(--border-2);
+    color: var(--text-1); padding: 10px 14px; border-radius: var(--rad-lg);
+    font-size: var(--text-sm); font-weight: var(--fw-medium);
+    box-shadow: var(--shadow-md); z-index: var(--z-toast);
+    opacity: 0; transform: translateY(8px); pointer-events: none;
+    transition: opacity var(--tr-normal), transform var(--tr-normal);
+    max-width: 440px;
   }
   .toast.show { opacity: 1; transform: translateY(0); }
 
@@ -175,6 +806,9 @@
 
 <!-- 1. LANDING & LOGIN (ZERO PROJECT VISIBLE BEFORE AUTH) -->
 <div id="landing-view">
+  <div class="land-theme-wrap">
+    <button class="btn" id="btn-land-theme" title="Changer de thème (Clair / Sombre)">☀ Thème</button>
+  </div>
   <div class="landing-card">
     <div style="display:flex;align-items:center;gap:12px;">
       <span class="logo" style="width:44px;height:44px;font-size:18px;">NC</span>
@@ -236,6 +870,7 @@
       <img class="avatar" id="user-avatar" src="" alt="" style="display:none;" />
       <span id="user-login" style="font-weight:600;font-size:12.5px;"></span>
       <span class="pill" id="user-role-pill"></span>
+      <button class="btn btn-ghost" id="btn-theme-toggle" title="Changer de thème (Clair / Sombre)">☀</button>
       <button class="btn btn-ghost" id="btn-logout" title="Se déconnecter">Déconnexion</button>
     </div>
   </div>
@@ -280,7 +915,7 @@
       <section class="editor-col">
         <div class="ro-banner" id="ro-banner">👁 <strong>Lecture seule</strong> — vous pouvez consulter les fichiers, voir l’historique et le PDF, mais pas modifier.</div>
         <div class="ed-bar">
-          <strong id="active-file-label" style="font-family:var(--mono);font-size:12px;">—</strong>
+          <strong id="active-file-label" style="font-family:var(--font-mono);font-size:12px;">—</strong>
           <span id="dirty-indicator" style="display:none;color:var(--warn);font-size:11px;font-weight:700;">● modifié</span>
           <div class="spacer"></div>
           <button class="btn" id="btn-sync-pull" title="Récupérer les dernières modifications de l'équipe">↻ Actualiser</button>
@@ -1298,6 +1933,29 @@ jobs:
       await loadAccessForRepo(repo);
     } catch (e) { toast(`Erreur : ${e.message}`, 4500); }
   };
+
+  // Theme switcher (Overleaf 2025 Dark / Light + system preference)
+  function applyWebTheme(t) {
+    if (t === 'light' || t === 'dark') {
+      document.documentElement.dataset.theme = t;
+      localStorage.setItem('latexnc_web_theme', t);
+    } else {
+      delete document.documentElement.dataset.theme;
+      localStorage.removeItem('latexnc_web_theme');
+    }
+    const isLight = t === 'light' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+    const label = isLight ? '🌙 Sombre' : '☀ Clair';
+    if ($('btn-land-theme')) $('btn-land-theme').textContent = label;
+    if ($('btn-theme-toggle')) $('btn-theme-toggle').textContent = isLight ? '🌙' : '☀';
+  }
+  function toggleWebTheme() {
+    const cur = document.documentElement.dataset.theme;
+    const isLight = cur === 'light' || (!cur && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+    applyWebTheme(isLight ? 'dark' : 'light');
+  }
+  applyWebTheme(localStorage.getItem('latexnc_web_theme') || '');
+  if ($('btn-land-theme')) $('btn-land-theme').onclick = toggleWebTheme;
+  if ($('btn-theme-toggle')) $('btn-theme-toggle').onclick = toggleWebTheme;
 
   // Boot (supports 1-click OAuth when OAUTH_PROXY is configured, else GitHub Access Key)
   updateLandingLinks();
