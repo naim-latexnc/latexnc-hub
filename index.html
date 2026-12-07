@@ -214,12 +214,12 @@
   --ed-synctex-jump: rgba(9, 136, 66, 0.16);
   --ed-size: 13px;
   --ed-lh: 1.5;
-  --syn-cmd: #1f1fa8;
-  --syn-env: #1f1fa8;
-  --syn-env-name: #7a1e48;
+  --syn-cmd: #1616d4;
+  --syn-env: #1616d4;
+  --syn-env-name: #1d7d8c;
   --syn-heading: #1b222c;
   --syn-math: #2d6b35;
-  --syn-comment: #5f7569;
+  --syn-comment: #3b804b;
   --syn-brace: #495365;
   --syn-opt: #0f6e7a;
   --syn-label: #6b21a8;
@@ -324,12 +324,12 @@ html[data-theme="light"] {
   --ed-active-line: #ededed;
   --ed-selection: rgba(31, 111, 235, 0.20);
   --ed-synctex-jump: rgba(9, 136, 66, 0.16);
-  --syn-cmd: #1f1fa8;
-  --syn-env: #1f1fa8;
-  --syn-env-name: #7a1e48;
+  --syn-cmd: #1616d4;
+  --syn-env: #1616d4;
+  --syn-env-name: #1d7d8c;
   --syn-heading: #1b222c;
   --syn-math: #2d6b35;
-  --syn-comment: #5f7569;
+  --syn-comment: #3b804b;
   --syn-brace: #495365;
   --syn-opt: #0f6e7a;
   --syn-label: #6b21a8;
@@ -571,12 +571,12 @@ html[data-theme="light"] {
   --ed-active-line: #ededed;
   --ed-selection: rgba(31, 111, 235, 0.20);
   --ed-synctex-jump: rgba(9, 136, 66, 0.16);
-  --syn-cmd: #1f1fa8;
-  --syn-env: #1f1fa8;
-  --syn-env-name: #7a1e48;
+  --syn-cmd: #1616d4;
+  --syn-env: #1616d4;
+  --syn-env-name: #1d7d8c;
   --syn-heading: #1b222c;
   --syn-math: #2d6b35;
-  --syn-comment: #5f7569;
+  --syn-comment: #3b804b;
   --syn-brace: #495365;
   --syn-opt: #0f6e7a;
   --syn-label: #6b21a8;
@@ -802,10 +802,67 @@ html[data-theme="light"] {
   .pane-splitter:hover::before, .pane-splitter.dragging::before {
     width: 3px; background: var(--divider-hover);
   }
+  .splitter-toggle {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 14px; height: 52px; border: none; border-radius: var(--rad-sm);
+    background: var(--ol-green); color: var(--text-on-brand);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; cursor: pointer; z-index: 25;
+    box-shadow: var(--shadow-sm); opacity: 0.92;
+    transition: background var(--tr-fast), opacity var(--tr-fast), transform var(--tr-fast);
+  }
+  .splitter-toggle:hover { background: var(--ol-green-hover); opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
   .sidebar {
-    width: var(--dim-sidebar-w); min-width: 160px; max-width: 480px;
+    width: var(--dim-sidebar-w); min-width: 150px; max-width: 520px;
     background: var(--bg-sidebar); display: flex; flex-direction: column;
     flex-shrink: 0; position: relative;
+  }
+  .sidebar.collapsed, .editor-col.collapsed, .preview-col.collapsed { display: none !important; }
+  .side-zoom-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    padding: 4px 8px; border-top: 1px solid var(--border-1);
+    background: var(--bg-toolbar); font-size: var(--text-xs); color: var(--text-3);
+    flex-shrink: 0;
+  }
+  .zoom-mini {
+    display: inline-flex; align-items: center; gap: 2px;
+    background: var(--bg-surface); border: 1px solid var(--border-1);
+    border-radius: var(--rad-md); padding: 1px 3px;
+  }
+  .zoom-mini button {
+    width: 22px; height: 22px; border: none; border-radius: var(--rad-sm);
+    background: transparent; color: var(--text-2); cursor: pointer;
+    font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .zoom-mini button:hover { background: var(--bg-surface-hover); color: var(--text-1); }
+  .zoom-mini span { font-size: 11px; min-width: 36px; text-align: center; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .live-peers { display: inline-flex; align-items: center; gap: 4px; }
+  .peer-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    height: 22px; padding: 0 7px; border-radius: var(--rad-pill);
+    font-size: 11px; font-weight: 600; color: var(--text-on-brand);
+    white-space: nowrap;
+  }
+  .peer-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ol-green); display: inline-block; }
+  .remote-cursors-layer {
+    position: absolute; inset: 0; pointer-events: none; z-index: 3; overflow: hidden;
+  }
+  .remote-caret {
+    position: absolute; width: 2px; border-radius: 1px; pointer-events: none;
+    transition: left 60ms linear, top 60ms linear;
+  }
+  .remote-tag {
+    position: absolute; left: 0; bottom: 100%; transform: translateY(-1px);
+    padding: 1px 5px; border-radius: 3px 3px 3px 0;
+    font-family: var(--font-ui); font-size: 10px; font-weight: 700; line-height: 1.3;
+    color: #fff; white-space: nowrap; box-shadow: var(--shadow-sm);
+  }
+  .pdf-frame-wrap {
+    flex: 1; position: relative; overflow: auto; display: none;
+    background: var(--pdf-canvas-bg);
+  }
+  .pdf-frame-wrap .pdf-frame {
+    width: 100%; height: 100%; border: none; transform-origin: top left; display: block;
   }
   .drop-overlay {
     display: none; position: absolute; inset: 4px; z-index: var(--z-popover);
@@ -1201,16 +1258,35 @@ html[data-theme="light"] {
         </div>
         <div class="side-body" id="side-files" role="tree" tabindex="0"></div>
         <div class="side-body" id="side-history" style="display:none;"></div>
+        <div class="side-zoom-bar">
+          <span>Zoom panneau</span>
+          <div class="zoom-mini">
+            <button id="btn-side-zout" title="Dézoomer la colonne fichiers">−</button>
+            <span id="side-zoom-lbl">100%</span>
+            <button id="btn-side-zin" title="Zoomer la colonne fichiers">+</button>
+          </div>
+        </div>
       </aside>
 
-      <div class="pane-splitter" id="split-side-ed" title="Glisser horizontalement pour redimensionner Fichiers / Code"></div>
+      <div class="pane-splitter" id="split-side-ed" title="Glisser horizontalement pour redimensionner Fichiers / Code">
+        <button class="splitter-toggle" id="btn-fold-side" title="Cliquez pour masquer/afficher le panneau Fichiers">‹</button>
+      </div>
 
       <section class="editor-col" id="ed-code-col">
         <div class="ro-banner" id="ro-banner">👁 <strong>Lecture seule</strong> — vous pouvez consulter les fichiers, voir l’historique et le PDF, mais pas modifier.</div>
         <div class="ed-bar">
-          <strong id="active-file-label" style="font-family:var(--font-mono);font-size:12px;">—</strong>
-          <span id="dirty-indicator" style="display:none;color:var(--warn);font-size:11px;font-weight:700;">● modifié</span>
+          <button class="btn btn-ghost" id="btn-undo" title="Annuler (Ctrl+Z)" style="width:28px;padding:0;font-size:15px;">↶</button>
+          <button class="btn btn-ghost" id="btn-redo" title="Rétablir (Ctrl+Y)" style="width:28px;padding:0;font-size:15px;">↷</button>
+          <strong id="active-file-label" style="font-family:var(--font-mono);font-size:12px;margin-left:4px;">—</strong>
+          <span id="dirty-indicator" style="display:none;color:var(--warn);font-size:11px;font-weight:700;">●</span>
+          <span id="save-status" style="font-size:11px;color:var(--text-3);">✓ Enregistré</span>
           <div class="spacer"></div>
+          <div class="live-peers" id="live-peers" title="Collaborateurs connectés en direct"></div>
+          <div class="zoom-mini" title="Zoom indépendant du code (ou Ctrl + Molette)">
+            <button id="btn-code-zout" title="Réduire la police du code">A−</button>
+            <span id="code-zoom-lbl">100%</span>
+            <button id="btn-code-zin" title="Agrandir la police du code">A+</button>
+          </div>
           <select id="ed-theme-sel" title="Thème de l'éditeur de code (indépendant du thème global)" style="height:28px;padding:0 8px;font-size:11.5px;">
             <option value="light">Éditeur : Overleaf Blanc</option>
             <option value="dark">Éditeur : Overleaf Sombre</option>
@@ -1219,14 +1295,13 @@ html[data-theme="light"] {
             <option value="nord">Éditeur : Nord</option>
             <option value="dracula">Éditeur : Dracula</option>
           </select>
-          <button class="btn" id="btn-sync-pull" title="Récupérer les dernières modifications de l'équipe">↻ Actualiser</button>
-          <button class="btn btn-ol" id="btn-save-push" title="Enregistrer sur GitHub et lancer la compilation PDF (Ctrl+S)">💾 Enregistrer &amp; Compiler</button>
         </div>
         <div class="code-shell ed-theme-light" id="code-shell">
           <div class="code-gutter" id="code-gutter" aria-hidden="true"></div>
-          <div class="code-stage">
+          <div class="code-stage" id="code-stage">
             <pre class="code-highlight" id="code-highlight" aria-hidden="true"></pre>
             <textarea class="code-area" id="code-editor" spellcheck="false"></textarea>
+            <div class="remote-cursors-layer" id="remote-cursors-layer" aria-hidden="true"></div>
           </div>
         </div>
         <div class="img-view" id="img-view">
@@ -1236,26 +1311,30 @@ html[data-theme="light"] {
         </div>
       </section>
 
-      <div class="pane-splitter" id="split-ed-pdf" title="Glisser horizontalement pour redimensionner Code / Aperçu PDF"></div>
+      <div class="pane-splitter" id="split-ed-pdf" title="Glisser horizontalement pour redimensionner Code / Aperçu PDF">
+        <button class="splitter-toggle" id="btn-fold-pdf" title="Cliquez pour masquer/afficher l’aperçu PDF">›</button>
+      </div>
 
       <section class="preview-col" id="ed-pdf-col">
         <div class="prev-bar">
           <button class="btn btn-ol" id="btn-quick-preview" title="Recompiler le PDF">↻ Recompiler</button>
           <button class="btn" id="btn-dl-pdf" style="display:none;" title="Télécharger le PDF">⬇ PDF</button>
-          <div id="pdf-zoom-box" style="display:none;align-items:center;gap:3px;">
-            <button class="btn btn-ghost" id="btn-pdf-zout" title="Zoom arrière">−</button>
-            <span id="pdf-zoom-lbl" style="font-size:11.5px;min-width:38px;text-align:center;color:var(--text-2);">100%</span>
-            <button class="btn btn-ghost" id="btn-pdf-zin" title="Zoom avant">+</button>
+          <div class="zoom-mini" id="pdf-zoom-box" title="Zoom indépendant de la visualisation PDF (ou Ctrl + Molette)">
+            <button id="btn-pdf-zout" title="Dézoomer le PDF">−</button>
+            <span id="pdf-zoom-lbl">100%</span>
+            <button id="btn-pdf-zin" title="Zoomer le PDF">+</button>
           </div>
           <div class="spacer"></div>
           <span id="pdf-status" style="font-size:11.5px;color:var(--text-2);"></span>
         </div>
         <div class="pdf-placeholder" id="pdf-placeholder">
           <div style="font-weight:700;color:var(--text-1);">Aperçu PDF prêt</div>
-          <div style="font-size:12px;max-width:360px;">Cliquez sur <strong>↻ Recompiler</strong> pour un rendu instantané ou sur <strong>💾 Enregistrer &amp; Compiler</strong> (compilation TeX Live complète sur GitHub avec images, classes ULB et SyncTeX).</div>
+          <div style="font-size:12px;max-width:360px;">Cliquez sur <strong>↻ Recompiler</strong> pour afficher le PDF. Vos modifications sont enregistrées automatiquement et synchronisées en direct avec l’équipe.</div>
         </div>
         <div class="pdf-pages-wrap" id="pdf-pages-wrap"></div>
-        <iframe class="pdf-frame" id="pdf-frame" name="pdf-frame" style="display:none;"></iframe>
+        <div class="pdf-frame-wrap" id="pdf-frame-wrap">
+          <iframe class="pdf-frame" id="pdf-frame" name="pdf-frame"></iframe>
+        </div>
         <form id="latexcgi-form" action="https://texlive.net/cgi-bin/latexcgi" method="POST" target="pdf-frame" enctype="multipart/form-data" style="display:none;"></form>
       </section>
     </div>
@@ -1524,6 +1603,8 @@ html[data-theme="light"] {
   };
 
   $('btn-logout').onclick = () => {
+    rtBroadcast({ type: 'leave' });
+    disconnectRealtime();
     localStorage.removeItem('latexnc_token');
     state.token = ''; state.user = null; state.activeRepo = null;
     clearTimeout(state.pdfPollTimer);
@@ -1714,14 +1795,14 @@ jobs:
     state.pdfBytes = null;
     $('pdf-pages-wrap').innerHTML = '';
     $('pdf-pages-wrap').style.display = 'none';
-    $('pdf-zoom-box').style.display = 'none';
-    $('pdf-frame').style.display = 'none';
+    $('pdf-frame-wrap').style.display = 'none';
     $('pdf-placeholder').style.display = 'flex';
     $('tab-btn-editor').style.display = 'inline-flex';
     $('ed-proj-name').textContent = repoObj.displayName || repoObj.repo;
     applyReadOnlyState();
     switchTab('editor');
     await refreshProjectFiles(true);
+    connectRealtimeForRepo(repoObj.repo);
     await loadCompiledPdf();
   }
 
@@ -1729,7 +1810,8 @@ jobs:
     const ro = !(state.activeRepo && state.activeRepo.canWrite);
     $('ro-banner').style.display = ro ? 'flex' : 'none';
     $('code-editor').readOnly = ro;
-    $('btn-save-push').style.display = ro ? 'none' : 'inline-flex';
+    if ($('btn-undo')) $('btn-undo').style.display = ro ? 'none' : 'inline-flex';
+    if ($('btn-redo')) $('btn-redo').style.display = ro ? 'none' : 'inline-flex';
     $('ed-file-actions').style.display = ro ? 'none' : 'flex';
   }
 
@@ -1867,6 +1949,7 @@ jobs:
     $('code-highlight').scrollTop = ed.scrollTop;
     $('code-highlight').scrollLeft = ed.scrollLeft;
     $('code-gutter').scrollTop = ed.scrollTop;
+    renderRemoteCursors();
   }
 
   // Independent Editor Theme Switcher (Default: Overleaf Pure White #FFFFFF)
@@ -1881,24 +1964,102 @@ jobs:
   applyEditorTheme((() => { try { return localStorage.getItem('latexnc_web_ed_theme') || 'light'; } catch (_) { return 'light'; } })());
   if ($('ed-theme-sel')) $('ed-theme-sel').onchange = (e) => applyEditorTheme(e.target.value);
 
-  // --- Horizontal Resizable Splitters (Sidebar <-> Code <-> PDF) ---
+  // --- Independent Zoom for ALL 3 Panes (Sidebar, Code Editor, PDF Preview) ---
+  let sideZoom = (() => { try { return parseFloat(localStorage.getItem('latexnc_web_side_zoom') || '1') || 1; } catch (_) { return 1; } })();
+  let codeFontSize = (() => { try { return parseInt(localStorage.getItem('latexnc_web_code_px') || '13', 10) || 13; } catch (_) { return 13; } })();
+  state.pdfZoom = (() => { try { return parseFloat(localStorage.getItem('latexnc_web_pdf_zoom') || '1') || 1; } catch (_) { return 1; } })();
+
+  function applySideZoom(z) {
+    sideZoom = Math.max(0.75, Math.min(1.5, +z.toFixed(2)));
+    $('side-files').style.zoom = String(sideZoom);
+    $('side-history').style.zoom = String(sideZoom);
+    $('side-zoom-lbl').textContent = `${Math.round(sideZoom * 100)}%`;
+    try { localStorage.setItem('latexnc_web_side_zoom', String(sideZoom)); } catch (_) {}
+  }
+  function applyCodeZoom(px) {
+    codeFontSize = Math.max(9, Math.min(24, Math.round(px)));
+    $('code-shell').style.setProperty('--ed-size', `${codeFontSize}px`);
+    $('code-zoom-lbl').textContent = `${Math.round((codeFontSize / 13) * 100)}%`;
+    try { localStorage.setItem('latexnc_web_code_px', String(codeFontSize)); } catch (_) {}
+    renderRemoteCursors();
+  }
+  function applyPdfZoom(z) {
+    state.pdfZoom = Math.max(0.5, Math.min(2.2, +z.toFixed(2)));
+    $('pdf-zoom-lbl').textContent = `${Math.round(state.pdfZoom * 100)}%`;
+    try { localStorage.setItem('latexnc_web_pdf_zoom', String(state.pdfZoom)); } catch (_) {}
+    if ($('pdf-pages-wrap').style.display === 'flex' && state.pdfBytes) {
+      renderPdfWithPdfJs(state.pdfBytes);
+    } else if ($('pdf-frame-wrap').style.display === 'block') {
+      const fr = $('pdf-frame');
+      fr.style.transform = state.pdfZoom === 1 ? '' : `scale(${state.pdfZoom})`;
+      fr.style.width = state.pdfZoom === 1 ? '100%' : `${(100 / state.pdfZoom).toFixed(2)}%`;
+      fr.style.height = state.pdfZoom === 1 ? '100%' : `${(100 / state.pdfZoom).toFixed(2)}%`;
+    }
+  }
+  applySideZoom(sideZoom);
+  applyCodeZoom(codeFontSize);
+  $('pdf-zoom-lbl').textContent = `${Math.round(state.pdfZoom * 100)}%`;
+
+  $('btn-side-zout').onclick = () => applySideZoom(sideZoom - 0.1);
+  $('btn-side-zin').onclick = () => applySideZoom(sideZoom + 0.1);
+  $('btn-code-zout').onclick = () => applyCodeZoom(codeFontSize - 1);
+  $('btn-code-zin').onclick = () => applyCodeZoom(codeFontSize + 1);
+  $('ed-sidebar').addEventListener('wheel', (e) => { if (e.ctrlKey) { e.preventDefault(); applySideZoom(sideZoom + (e.deltaY < 0 ? 0.08 : -0.08)); } }, { passive: false });
+  $('code-shell').addEventListener('wheel', (e) => { if (e.ctrlKey) { e.preventDefault(); applyCodeZoom(codeFontSize + (e.deltaY < 0 ? 1 : -1)); } }, { passive: false });
+  $('ed-pdf-col').addEventListener('wheel', (e) => { if (e.ctrlKey) { e.preventDefault(); applyPdfZoom(state.pdfZoom + (e.deltaY < 0 ? 0.12 : -0.12)); } }, { passive: false });
+
+  // --- Horizontal Resizable Splitters + Overleaf Green Collapse Handles ---
   function initWebSplitters() {
     const side = $('ed-sidebar');
     const codeCol = $('ed-code-col');
     const pdfCol = $('ed-pdf-col');
     const sp1 = $('split-side-ed');
     const sp2 = $('split-ed-pdf');
+    const foldSide = $('btn-fold-side');
+    const foldPdf = $('btn-fold-pdf');
+
+    const updateFoldArrows = () => {
+      foldSide.textContent = side.classList.contains('collapsed') ? '›' : '‹';
+      foldPdf.textContent = pdfCol.classList.contains('collapsed') ? '‹' : '›';
+    };
+
     try {
       const sw = parseInt(localStorage.getItem('latexnc_web_side_w') || '', 10);
-      if (sw >= 160 && sw <= 480) side.style.width = `${sw}px`;
+      if (sw >= 150 && sw <= 520) side.style.width = `${sw}px`;
       const ep = parseFloat(localStorage.getItem('latexnc_web_ed_pct') || '');
-      if (ep >= 22 && ep <= 78) {
+      if (ep >= 15 && ep <= 85) {
         codeCol.style.flex = `0 0 ${ep}%`;
         pdfCol.style.flex = `1 1 ${100 - ep}%`;
       }
     } catch (_) {}
 
+    foldSide.onmousedown = (e) => e.stopPropagation();
+    foldSide.onclick = (e) => {
+      e.stopPropagation();
+      side.classList.toggle('collapsed');
+      updateFoldArrows();
+    };
+    foldPdf.onmousedown = (e) => e.stopPropagation();
+    foldPdf.onclick = (e) => {
+      e.stopPropagation();
+      if (codeCol.classList.contains('collapsed')) {
+        codeCol.classList.remove('collapsed');
+        pdfCol.classList.remove('collapsed');
+      } else {
+        pdfCol.classList.toggle('collapsed');
+      }
+      if (pdfCol.classList.contains('collapsed')) codeCol.style.flex = '1 1 100%';
+      else {
+        const ep = parseFloat(localStorage.getItem('latexnc_web_ed_pct') || '50') || 50;
+        codeCol.style.flex = `0 0 ${ep}%`;
+        pdfCol.style.flex = `1 1 ${100 - ep}%`;
+      }
+      updateFoldArrows();
+    };
+    updateFoldArrows();
+
     const startDrag = (splitter, onMove) => (ev) => {
+      if (ev.target.closest('.splitter-toggle')) return;
       ev.preventDefault();
       document.body.classList.add('resizing');
       splitter.classList.add('dragging');
@@ -1915,23 +2076,315 @@ jobs:
 
     sp1.addEventListener('mousedown', startDrag(sp1, (cx) => {
       const studioRect = $('studio-shell').getBoundingClientRect();
-      const w = Math.max(160, Math.min(480, Math.round(cx - studioRect.left)));
-      side.style.width = `${w}px`;
-      try { localStorage.setItem('latexnc_web_side_w', String(w)); } catch (_) {}
+      const rawW = Math.round(cx - studioRect.left);
+      if (rawW < 65) {
+        side.classList.add('collapsed');
+      } else {
+        side.classList.remove('collapsed');
+        const w = Math.max(150, Math.min(520, rawW));
+        side.style.width = `${w}px`;
+        try { localStorage.setItem('latexnc_web_side_w', String(w)); } catch (_) {}
+      }
+      updateFoldArrows();
     }));
 
     sp2.addEventListener('mousedown', startDrag(sp2, (cx) => {
       const studioRect = $('studio-shell').getBoundingClientRect();
-      const sideW = side.getBoundingClientRect().width + sp1.getBoundingClientRect().width;
-      const avail = Math.max(300, studioRect.width - sideW - sp2.getBoundingClientRect().width);
+      const sideW = (side.classList.contains('collapsed') ? 0 : side.getBoundingClientRect().width) + sp1.getBoundingClientRect().width;
+      const avail = Math.max(260, studioRect.width - sideW - sp2.getBoundingClientRect().width);
       const rel = cx - (studioRect.left + sideW);
-      const pct = Math.max(22, Math.min(78, (rel / avail) * 100));
-      codeCol.style.flex = `0 0 ${pct.toFixed(2)}%`;
-      pdfCol.style.flex = `1 1 ${(100 - pct).toFixed(2)}%`;
-      try { localStorage.setItem('latexnc_web_ed_pct', pct.toFixed(2)); } catch (_) {}
+      if (rel > avail - 65) {
+        pdfCol.classList.add('collapsed');
+        codeCol.classList.remove('collapsed');
+        codeCol.style.flex = '1 1 100%';
+      } else if (rel < 65) {
+        codeCol.classList.add('collapsed');
+        pdfCol.classList.remove('collapsed');
+        pdfCol.style.flex = '1 1 100%';
+      } else {
+        codeCol.classList.remove('collapsed');
+        pdfCol.classList.remove('collapsed');
+        const pct = Math.max(15, Math.min(85, (rel / avail) * 100));
+        codeCol.style.flex = `0 0 ${pct.toFixed(2)}%`;
+        pdfCol.style.flex = `1 1 ${(100 - pct).toFixed(2)}%`;
+        try { localStorage.setItem('latexnc_web_ed_pct', pct.toFixed(2)); } catch (_) {}
+      }
+      updateFoldArrows();
     }));
   }
   initWebSplitters();
+
+  // --- E2E-Encrypted Real-Time Collaboration (Live Typing + Collaborator Cursors via WSS + BroadcastChannel) ---
+  const PEER_COLORS = ['#098842', '#1d5fb8', '#7a1e48', '#b45309', '#6b21a8', '#0f766e', '#c62828'];
+  const rt = {
+    clientId: `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
+    ws: null,
+    bc: null,
+    key: null,
+    topic: '',
+    pingTimer: null,
+    reconnTimer: null,
+    sendTimer: null,
+    peers: new Map(), // clientId -> { login, color, file, line, col, lastSeen }
+    applyingRemote: false,
+    myColor: PEER_COLORS[Math.floor(Math.random() * PEER_COLORS.length)],
+  };
+
+  function encodeMqttStr(str) {
+    const b = new TextEncoder().encode(str);
+    const out = new Uint8Array(2 + b.length);
+    out[0] = (b.length >> 8) & 0xff; out[1] = b.length & 0xff;
+    out.set(b, 2);
+    return out;
+  }
+  function encodeVarLen(len) {
+    const out = [];
+    let x = len;
+    do { let d = x % 128; x = Math.floor(x / 128); if (x > 0) d |= 128; out.push(d); } while (x > 0);
+    return new Uint8Array(out);
+  }
+  function concatBytes(...arrs) {
+    const total = arrs.reduce((s, a) => s + a.length, 0);
+    const out = new Uint8Array(total);
+    let off = 0;
+    for (const a of arrs) { out.set(a, off); off += a.length; }
+    return out;
+  }
+  function mqttConnectPkt(clientId) {
+    const vh = concatBytes(encodeMqttStr('MQTT'), new Uint8Array([4, 2, 0, 45]));
+    const pl = encodeMqttStr(clientId);
+    const rem = concatBytes(vh, pl);
+    return concatBytes(new Uint8Array([0x10]), encodeVarLen(rem.length), rem);
+  }
+  function mqttSubscribePkt(pktId, topic) {
+    const rem = concatBytes(new Uint8Array([(pktId >> 8) & 0xff, pktId & 0xff]), encodeMqttStr(topic), new Uint8Array([0]));
+    return concatBytes(new Uint8Array([0x82]), encodeVarLen(rem.length), rem);
+  }
+  function mqttPublishPkt(topic, payloadBytes) {
+    const rem = concatBytes(encodeMqttStr(topic), payloadBytes);
+    return concatBytes(new Uint8Array([0x30]), encodeVarLen(rem.length), rem);
+  }
+
+  async function rtEncrypt(obj) {
+    if (!rt.key) return null;
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const pt = new TextEncoder().encode(JSON.stringify(obj));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, rt.key, pt));
+    return concatBytes(iv, ct);
+  }
+  async function rtDecrypt(buf) {
+    if (!rt.key || buf.length < 20) return null;
+    try {
+      const iv = buf.slice(0, 12);
+      const ct = buf.slice(12);
+      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, rt.key, ct);
+      return JSON.parse(new TextDecoder().decode(pt));
+    } catch (_) { return null; }
+  }
+
+  function disconnectRealtime() {
+    clearInterval(rt.pingTimer); clearTimeout(rt.reconnTimer);
+    if (rt.ws) { try { rt.ws.close(); } catch (_) {} rt.ws = null; }
+    if (rt.bc) { try { rt.bc.close(); } catch (_) {} rt.bc = null; }
+    rt.peers.clear();
+    renderLivePeers();
+    renderRemoteCursors();
+  }
+
+  function renderLivePeers() {
+    const box = $('live-peers');
+    if (!box) return;
+    const now = Date.now();
+    for (const [id, p] of Array.from(rt.peers.entries())) {
+      if (now - p.lastSeen > 35000) rt.peers.delete(id);
+    }
+    const online = Array.from(rt.peers.values());
+    if (!online.length) {
+      box.innerHTML = rt.ws && rt.ws.readyState === 1 ? '<span style="font-size:11px;color:var(--text-3);display:inline-flex;align-items:center;gap:4px;"><span class="peer-dot"></span>En direct</span>' : '';
+      return;
+    }
+    box.innerHTML = '<span class="peer-dot" title="Synchronisation en direct active"></span>'
+      + online.slice(0, 5).map((p) => `<span class="peer-chip" style="background:${p.color};" title="@${esc(p.login)} sur ${esc(p.file || 'projet')}">@${esc(p.login)}</span>`).join('');
+  }
+
+  function measureMonoCharWidth() {
+    const probe = document.createElement('span');
+    probe.style.cssText = `position:fixed;visibility:hidden;font-family:var(--font-mono);font-size:${codeFontSize}px;white-space:pre;`;
+    probe.textContent = 'MMMMMMMMMM';
+    document.body.appendChild(probe);
+    const w = probe.getBoundingClientRect().width / 10;
+    probe.remove();
+    return w || codeFontSize * 0.6;
+  }
+
+  function renderRemoteCursors() {
+    const layer = $('remote-cursors-layer');
+    if (!layer) return;
+    layer.innerHTML = '';
+    if (!state.activeFile) return;
+    const ed = $('code-editor');
+    const lineH = parseFloat(getComputedStyle(ed).lineHeight) || (codeFontSize * 1.5);
+    const charW = measureMonoCharWidth();
+    const now = Date.now();
+    for (const [id, p] of rt.peers.entries()) {
+      if (now - p.lastSeen > 25000 || p.file !== state.activeFile) continue;
+      const top = 12 + (Math.max(1, p.line) - 1) * lineH - ed.scrollTop;
+      const left = 14 + Math.max(0, p.col) * charW - ed.scrollLeft;
+      if (top < -lineH || top > layer.clientHeight + lineH) continue;
+      const caret = document.createElement('div');
+      caret.className = 'remote-caret';
+      caret.style.left = `${left}px`;
+      caret.style.top = `${top}px`;
+      caret.style.height = `${lineH}px`;
+      caret.style.background = p.color;
+      caret.innerHTML = `<div class="remote-tag" style="background:${p.color};">@${esc(p.login)}</div>`;
+      layer.appendChild(caret);
+    }
+  }
+
+  function applyRemoteTextSmart(newText) {
+    const ed = $('code-editor');
+    const oldText = ed.value;
+    if (oldText === newText) return;
+    const selStart = ed.selectionStart;
+    const selEnd = ed.selectionEnd;
+    let pref = 0;
+    const minLen = Math.min(oldText.length, newText.length);
+    while (pref < minLen && oldText[pref] === newText[pref]) pref++;
+    let oldEnd = oldText.length, newEnd = newText.length;
+    while (oldEnd > pref && newEnd > pref && oldText[oldEnd - 1] === newText[newEnd - 1]) { oldEnd--; newEnd--; }
+    const delta = newEnd - oldEnd;
+    const adj = (pos) => (pos <= pref ? pos : pos >= oldEnd ? Math.max(pref, pos + delta) : pref);
+    rt.applyingRemote = true;
+    const st = ed.scrollTop, sl = ed.scrollLeft;
+    ed.value = newText;
+    if (document.activeElement === ed) ed.setSelectionRange(adj(selStart), adj(selEnd));
+    ed.scrollTop = st; ed.scrollLeft = sl;
+    renderWebEditor();
+    rt.applyingRemote = false;
+  }
+
+  function handleRealtimeMessage(msg) {
+    if (!msg || msg.clientId === rt.clientId) return;
+    if (msg.type === 'leave') {
+      rt.peers.delete(msg.clientId);
+      renderLivePeers(); renderRemoteCursors();
+      return;
+    }
+    rt.peers.set(msg.clientId, {
+      login: msg.login || 'collaborateur',
+      color: msg.color || PEER_COLORS[0],
+      file: msg.file || '',
+      line: msg.line || 1,
+      col: msg.col || 0,
+      lastSeen: Date.now(),
+    });
+    renderLivePeers();
+    if (msg.type === 'patch' && msg.file === state.activeFile && typeof msg.text === 'string') {
+      applyRemoteTextSmart(msg.text);
+      if (state.fileCache.has(msg.file)) {
+        const c = state.fileCache.get(msg.file);
+        state.fileCache.set(msg.file, { ...c, text: msg.text });
+      }
+    } else if (msg.type === 'tree_changed') {
+      refreshProjectFiles(false);
+    }
+    renderRemoteCursors();
+  }
+
+  async function rtBroadcast(payload) {
+    if (!rt.topic || !state.user) return;
+    const full = { ...payload, clientId: rt.clientId, login: state.user.login, color: rt.myColor, ts: Date.now() };
+    if (rt.bc) { try { rt.bc.postMessage(full); } catch (_) {} }
+    if (rt.ws && rt.ws.readyState === 1 && rt.key) {
+      const enc = await rtEncrypt(full);
+      if (enc) { try { rt.ws.send(mqttPublishPkt(rt.topic, enc)); } catch (_) {} }
+    }
+  }
+
+  function getWebCursorLineCol() {
+    const ed = $('code-editor');
+    const pre = ed.value.slice(0, ed.selectionStart || 0).split('\n');
+    return { line: pre.length, col: pre[pre.length - 1].length };
+  }
+
+  function scheduleRealtimeBroadcast(includeText) {
+    if (rt.applyingRemote || !state.activeFile) return;
+    clearTimeout(rt.sendTimer);
+    rt.sendTimer = setTimeout(() => {
+      const { line, col } = getWebCursorLineCol();
+      rtBroadcast(includeText
+        ? { type: 'patch', file: state.activeFile, text: $('code-editor').value, line, col }
+        : { type: 'cursor', file: state.activeFile, line, col });
+    }, includeText ? 65 : 90);
+  }
+
+  async function connectRealtimeForRepo(repoName) {
+    disconnectRealtime();
+    if (!state.org || !repoName || !window.crypto || !crypto.subtle) return;
+    try {
+      const meta = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repoName)}`);
+      const secretSeed = `${state.org.toLowerCase()}/${repoName.toLowerCase()}:${(meta.json && meta.json.node_id) || repoName}`;
+      const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secretSeed));
+      const hashHex = Array.from(new Uint8Array(hashBuf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      rt.topic = `latexnc/rt1/${hashHex.slice(0, 32)}`;
+      rt.key = await crypto.subtle.importKey('raw', hashBuf, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+
+      if (typeof BroadcastChannel !== 'undefined') {
+        rt.bc = new BroadcastChannel(rt.topic);
+        rt.bc.onmessage = (ev) => handleRealtimeMessage(ev.data);
+      }
+
+      const openWs = () => {
+        if (!state.activeRepo || state.activeRepo.repo !== repoName) return;
+        try {
+          const ws = new WebSocket('wss://broker.emqx.io:8084/mqtt', 'mqtt');
+          ws.binaryType = 'arraybuffer';
+          rt.ws = ws;
+          ws.onopen = () => {
+            ws.send(mqttConnectPkt(`lnc_${rt.clientId}`));
+          };
+          ws.onmessage = async (ev) => {
+            const bytes = new Uint8Array(ev.data);
+            if (!bytes.length) return;
+            const pktType = bytes[0] >> 4;
+            if (pktType === 2) { // CONNACK -> subscribe & announce presence
+              ws.send(mqttSubscribePkt(1, rt.topic));
+              renderLivePeers();
+              const { line, col } = getWebCursorLineCol();
+              rtBroadcast({ type: 'presence', file: state.activeFile || '', line, col });
+              clearInterval(rt.pingTimer);
+              rt.pingTimer = setInterval(() => {
+                if (ws.readyState === 1) {
+                  ws.send(new Uint8Array([0xc0, 0x00]));
+                  const lc = getWebCursorLineCol();
+                  rtBroadcast({ type: 'presence', file: state.activeFile || '', line: lc.line, col: lc.col });
+                }
+                renderLivePeers();
+              }, 18000);
+            } else if (pktType === 3) { // PUBLISH
+              let idx = 1, mult = 1, remLen = 0, b = 0;
+              do { b = bytes[idx++]; remLen += (b & 127) * mult; mult *= 128; } while ((b & 128) && idx < bytes.length);
+              const tLen = (bytes[idx] << 8) | bytes[idx + 1];
+              const payloadStart = idx + 2 + tLen + ((bytes[0] & 0x06) ? 2 : 0);
+              const payload = bytes.slice(payloadStart, idx + remLen);
+              const msg = await rtDecrypt(payload);
+              if (msg) handleRealtimeMessage(msg);
+            }
+          };
+          ws.onclose = () => {
+            clearInterval(rt.pingTimer);
+            renderLivePeers();
+            if (state.activeRepo && state.activeRepo.repo === repoName) {
+              rt.reconnTimer = setTimeout(openWs, 3500);
+            }
+          };
+        } catch (_) {}
+      };
+      openWs();
+    } catch (_) {}
+  }
+  window.addEventListener('beforeunload', () => { rtBroadcast({ type: 'leave' }); });
 
   const natCmp = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
   function saveTreeCollapseState() {
@@ -2021,6 +2474,7 @@ jobs:
       method: 'PATCH',
       body: { sha: newCommitRes.json.sha, force: false },
     });
+    rtBroadcast({ type: 'tree_changed' });
   }
 
   let pendingDelItems = [];
@@ -2540,6 +2994,7 @@ jobs:
       state.selectedFolder = clean;
       expandParentsOf(keepPath);
       await refreshProjectFiles(false);
+      rtBroadcast({ type: 'tree_changed' });
       toast(`✓ Dossier « ${clean}/ » créé`);
     } catch (e) { toast(`Erreur création dossier : ${e.message}`, 4500); }
   }
@@ -2581,26 +3036,95 @@ jobs:
         $('img-view').style.display = 'none';
         $('code-shell').style.display = 'flex';
         $('code-editor').value = cached.text || '';
+        undoStack.length = 0; redoStack.length = 0;
+        undoStack.push({ text: $('code-editor').value, pos: 0 });
+        updateUndoRedoBtns();
+        $('save-status').textContent = '✓ Enregistré';
         renderWebEditor();
+        scheduleRealtimeBroadcast(false);
       }
     } catch (e) { toast(`Erreur lecture : ${e.message}`, 4000); }
+  }
+
+  // --- One-Click Undo / Redo Stack (↶ / ↷) + Auto-Save to GitHub ---
+  const undoStack = [];
+  const redoStack = [];
+  let autoSaveTimer = null;
+  let isSaving = false;
+
+  function updateUndoRedoBtns() {
+    if ($('btn-undo')) $('btn-undo').disabled = undoStack.length <= 1;
+    if ($('btn-redo')) $('btn-redo').disabled = redoStack.length === 0;
+  }
+  function recordUndoSnapshot() {
+    const ed = $('code-editor');
+    const top = undoStack[undoStack.length - 1];
+    if (!top || top.text !== ed.value) {
+      undoStack.push({ text: ed.value, pos: ed.selectionStart || 0 });
+      if (undoStack.length > 120) undoStack.shift();
+      redoStack.length = 0;
+      updateUndoRedoBtns();
+    }
+  }
+  function applyHistoryEntry(entry) {
+    const ed = $('code-editor');
+    ed.value = entry.text;
+    ed.focus();
+    const p = Math.min(entry.text.length, entry.pos || 0);
+    ed.setSelectionRange(p, p);
+    updateWebActiveLine();
+    renderWebEditor();
+    state.dirty = true;
+    $('dirty-indicator').style.display = 'inline';
+    $('save-status').textContent = 'Modification…';
+    scheduleRealtimeBroadcast(true);
+    scheduleAutoSave();
+    updateUndoRedoBtns();
+  }
+  function doUndo() {
+    if (!state.activeRepo || !state.activeRepo.canWrite || undoStack.length <= 1) return;
+    const cur = undoStack.pop();
+    redoStack.push(cur);
+    applyHistoryEntry(undoStack[undoStack.length - 1]);
+  }
+  function doRedo() {
+    if (!state.activeRepo || !state.activeRepo.canWrite || !redoStack.length) return;
+    const next = redoStack.pop();
+    undoStack.push(next);
+    applyHistoryEntry(next);
+  }
+  $('btn-undo').onclick = doUndo;
+  $('btn-redo').onclick = doRedo;
+
+  function scheduleAutoSave() {
+    if (!state.activeRepo || !state.activeRepo.canWrite) return;
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer = setTimeout(() => { saveAndPushFile(true); }, 2500);
   }
 
   $('code-editor').oninput = () => {
     updateWebActiveLine();
     renderWebEditor();
     if (!state.activeRepo || !state.activeRepo.canWrite) return;
+    recordUndoSnapshot();
     state.dirty = true;
     $('dirty-indicator').style.display = 'inline';
+    $('save-status').textContent = 'Modification…';
+    scheduleRealtimeBroadcast(true);
+    scheduleAutoSave();
   };
-  $('code-editor').addEventListener('click', updateWebActiveLine);
-  $('code-editor').addEventListener('keyup', updateWebActiveLine);
+  $('code-editor').addEventListener('click', () => { updateWebActiveLine(); scheduleRealtimeBroadcast(false); });
+  $('code-editor').addEventListener('keyup', () => { updateWebActiveLine(); scheduleRealtimeBroadcast(false); });
   $('code-editor').addEventListener('scroll', syncWebScroll);
 
   $('code-editor').addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
-      if (state.activeRepo && state.activeRepo.canWrite) saveAndPushFile();
+      if (state.activeRepo && state.activeRepo.canWrite) saveAndPushFile(false);
+    } else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+      e.preventDefault(); doUndo();
+    } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+      e.preventDefault(); doRedo();
     } else if (e.key === 'Tab') {
       e.preventDefault();
       const ed = $('code-editor');
@@ -2611,22 +3135,38 @@ jobs:
     }
   });
 
-  async function saveAndPushFile() {
-    if (!state.activeRepo || !state.activeRepo.canWrite || !state.activeFile) return;
+  async function saveAndPushFile(silent = true) {
+    if (isSaving || !state.activeRepo || !state.activeRepo.canWrite || !state.activeFile || !state.dirty) return;
     const f = state.files.find((x) => x.path === state.activeFile);
     if (!f || f.isImage) return;
-    const btn = $('btn-save-push'); btn.disabled = true; btn.textContent = 'Enregistrement...';
+    isSaving = true;
+    $('save-status').textContent = 'Sauvegarde…';
     try {
       const content = $('code-editor').value;
       const apiPath = `/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/${state.activeFile.split('/').map(encodeURIComponent).join('/')}`;
-      const res = await gh(apiPath, {
+      let res = await gh(apiPath, {
         method: 'PUT',
+        okStatuses: [409],
         body: {
           message: `Modification de ${state.activeFile} via LaTeXNC Web`,
           content: utf8ToB64(content),
           sha: f.sha,
         },
       });
+      if (res.status === 409) {
+        const latest = await gh(apiPath);
+        if (latest.json && latest.json.sha) {
+          f.sha = latest.json.sha;
+          res = await gh(apiPath, {
+            method: 'PUT',
+            body: {
+              message: `Modification de ${state.activeFile} via LaTeXNC Web`,
+              content: utf8ToB64(content),
+              sha: f.sha,
+            },
+          });
+        }
+      }
       const newSha = res.json && res.json.content && res.json.content.sha;
       if (newSha) {
         f.sha = newSha;
@@ -2634,16 +3174,15 @@ jobs:
       }
       state.dirty = false;
       $('dirty-indicator').style.display = 'none';
-      toast('✓ Enregistré ! Compilation PDF GitHub en cours (~20s)...', 4500);
-      pollCompiledPdf();
+      $('save-status').textContent = '✓ Enregistré';
+      if (!silent) toast('✓ Enregistré sur GitHub', 2000);
     } catch (e) {
-      toast(`Erreur enregistrement : ${e.message}`, 4500);
+      $('save-status').textContent = '⚠ Non enregistré';
+      if (!silent) toast(`Erreur enregistrement : ${e.message}`, 4500);
     } finally {
-      btn.disabled = false; btn.textContent = '💾 Enregistrer & Compiler';
+      isSaving = false;
     }
   }
-  $('btn-save-push').onclick = saveAndPushFile;
-  $('btn-sync-pull').onclick = async () => { await refreshProjectFiles(false); if (state.activeFile) await openFile(state.activeFile); await loadCompiledPdf(); toast('✓ Actualisé'); };
 
   async function createNewFileInFolder(folderPrefix = '') {
     if (!state.activeRepo || !state.activeRepo.canWrite) return;
@@ -2658,6 +3197,7 @@ jobs:
       });
       expandParentsOf(clean);
       await refreshProjectFiles(false);
+      rtBroadcast({ type: 'tree_changed' });
       await openFile(clean);
       toast(`✓ ${clean} créé`);
     } catch (e) { toast(`Erreur : ${e.message}`, 4500); }
@@ -2693,6 +3233,7 @@ jobs:
       } catch (e) { toast(`Erreur ${file.name} : ${e.message}`, 4000); }
     }
     await refreshProjectFiles(false);
+    rtBroadcast({ type: 'tree_changed' });
     toast(`✓ ${list.length} fichier(s) importé(s)${prefix ? ` dans ${prefix}` : ''}`);
   };
 
@@ -2810,9 +3351,8 @@ jobs:
       const wrap = $('pdf-pages-wrap');
       wrap.innerHTML = '';
       wrap.style.display = 'flex';
-      $('pdf-frame').style.display = 'none';
+      $('pdf-frame-wrap').style.display = 'none';
       $('pdf-placeholder').style.display = 'none';
-      $('pdf-zoom-box').style.display = 'inline-flex';
       $('pdf-zoom-lbl').textContent = `${Math.round(state.pdfZoom * 100)}%`;
 
       const containerW = Math.max(300, wrap.clientWidth - 40);
@@ -2866,8 +3406,8 @@ jobs:
     }
   }
 
-  $('btn-pdf-zin').onclick = () => { state.pdfZoom = Math.min(2.2, +(state.pdfZoom + 0.15).toFixed(2)); if (state.pdfBytes) renderPdfWithPdfJs(state.pdfBytes); };
-  $('btn-pdf-zout').onclick = () => { state.pdfZoom = Math.max(0.5, +(state.pdfZoom - 0.15).toFixed(2)); if (state.pdfBytes) renderPdfWithPdfJs(state.pdfBytes); };
+  $('btn-pdf-zin').onclick = () => applyPdfZoom(state.pdfZoom + 0.15);
+  $('btn-pdf-zout').onclick = () => applyPdfZoom(state.pdfZoom - 0.15);
 
   // --- PDF Preview (GitHub Actions private PDF + Quick TeXLive.net Recompile) ---
   async function loadCompiledPdf(silent = false) {
@@ -2890,10 +3430,10 @@ jobs:
       const usedPdfJs = await renderPdfWithPdfJs(bytes);
       if (!usedPdfJs) {
         $('pdf-pages-wrap').style.display = 'none';
-        $('pdf-zoom-box').style.display = 'none';
         $('pdf-placeholder').style.display = 'none';
-        $('pdf-frame').style.display = 'block';
+        $('pdf-frame-wrap').style.display = 'block';
         $('pdf-frame').src = `${state.pdfBlobUrl}#navpanes=0&toolbar=0`;
+        applyPdfZoom(state.pdfZoom);
       }
       await loadWebSynctex();
       $('pdf-status').textContent = state.synctexData ? '✓ PDF + SyncTeX' : '✓ PDF à jour';
@@ -2961,10 +3501,11 @@ jobs:
         addField('filecontents[]', text);
       }
       $('pdf-pages-wrap').style.display = 'none';
-      $('pdf-zoom-box').style.display = 'none';
       $('pdf-placeholder').style.display = 'none';
-      $('pdf-frame').style.display = 'block';
+      $('pdf-frame-wrap').style.display = 'block';
+      applyPdfZoom(state.pdfZoom);
       form.submit();
+      if (state.dirty) saveAndPushFile(true);
       $('pdf-status').textContent = '✓ Recompilé';
     } finally {
       setTimeout(() => { btn.disabled = false; btn.textContent = '↻ Recompiler'; }, 1200);
