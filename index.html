@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LaTeXNC Web — Espace de collaboration privé</title>
+<style>
+  :root {
+    --bg-1: #0e1318;
+    --bg-2: #151c24;
+    --bg-3: #1e2733;
+    --text-1: #eef3f8;
+    --text-2: #9ba8b8;
+    --text-3: #6c7a8c;
+    --border-1: rgba(255,255,255,0.10);
+    --border-2: rgba(255,255,255,0.18);
+    --ol-green: #16a34a;
+    --ol-green-h: #15803d;
+    --ol-green-soft: rgba(22,163,74,0.16);
+    --accent: #38bdf8;
+    --accent-bg: rgba(56,189,248,0.15);
+    --warn: #fbbf24;
+    --warn-bg: rgba(251,191,36,0.15);
+    --danger: #f87171;
+    --danger-bg: rgba(248,113,113,0.16);
+    --purple: #c084fc;
+    --purple-bg: rgba(192,132,252,0.16);
+    --mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --ui: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; background: var(--bg-1); color: var(--text-1); font-family: var(--ui); font-size: 13px; overflow: hidden; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button, input, select, textarea { font-family: inherit; font-size: inherit; color: var(--text-1); }
+  input[type="text"], input[type="password"], select, textarea {
+    background: var(--bg-1); border: 1px solid var(--border-2); border-radius: 6px; padding: 6px 10px; outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 6px 12px; border-radius: 7px; border: 1px solid var(--border-2);
+    background: var(--bg-3); color: var(--text-1); font-weight: 600; font-size: 12.5px; cursor: pointer;
+    white-space: nowrap; transition: 0.14s ease;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--accent); background: #263242; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-ol { background: var(--ol-green); border-color: var(--ol-green); color: #fff; }
+  .btn-ol:hover:not(:disabled) { background: var(--ol-green-h); border-color: var(--ol-green-h); }
+  .btn-danger { color: var(--danger); border-color: rgba(248,113,113,0.35); background: var(--danger-bg); }
+  .btn-danger:hover:not(:disabled) { border-color: var(--danger); }
+  .btn-ghost { background: transparent; border-color: transparent; padding: 4px 8px; }
+  .btn-ghost:hover:not(:disabled) { background: var(--bg-3); border-color: transparent; }
+  .spacer { flex: 1; }
+  .pill { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; }
+  .pill-write { background: var(--ol-green-soft); color: #4ade80; }
+  .pill-read { background: var(--warn-bg); color: var(--warn); }
+  .pill-owner { background: var(--purple-bg); color: var(--purple); }
+  .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; }
+  .logo { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, #16a34a, #0ea5e9); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; color: #fff; flex-shrink: 0; }
+  .avatar { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; background: var(--bg-3); }
+
+  /* Landing / Login Screen */
+  #landing-view {
+    height: 100%; overflow-y: auto; display: flex; align-items: center; justify-content: center; padding: 24px;
+    background: radial-gradient(circle at top, #172330 0%, var(--bg-1) 65%);
+  }
+  .landing-card {
+    width: 100%; max-width: 680px; background: var(--bg-2); border: 1px solid var(--border-1);
+    border-radius: 14px; padding: 28px; box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+    display: flex; flex-direction: column; gap: 18px;
+  }
+  .step-box {
+    background: rgba(255,255,255,0.025); border: 1px solid var(--border-1);
+    border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .step-title { font-weight: 700; font-size: 13.5px; }
+  .step-desc { color: var(--text-2); font-size: 12.5px; line-height: 1.5; }
+  code { background: rgba(255,255,255,0.08); padding: 2px 6px; border-radius: 4px; font-family: var(--mono); font-size: 11.5px; }
+
+  /* Main App Shell */
+  #app-view { display: none; flex-direction: column; height: 100%; }
+  .topbar {
+    display: flex; align-items: center; gap: 8px; padding: 7px 12px;
+    background: var(--bg-2); border-bottom: 1px solid var(--border-1); flex-shrink: 0; flex-wrap: wrap;
+  }
+  .tabs { display: flex; gap: 4px; }
+  .tab {
+    padding: 5px 10px; border-radius: 6px; border: 1px solid transparent; background: transparent;
+    color: var(--text-2); font-weight: 600; font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .tab:hover { background: var(--bg-3); color: var(--text-1); }
+  .tab.active { background: var(--ol-green-soft); color: #4ade80; border-color: rgba(22,163,74,0.35); }
+
+  /* Panels */
+  .panel { flex: 1; min-height: 0; display: none; flex-direction: column; overflow: hidden; }
+  .panel.active { display: flex; }
+  .scroll-pad { flex: 1; overflow-y: auto; padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; max-width: 980px; width: 100%; margin: 0 auto; }
+  .card { background: var(--bg-2); border: 1px solid var(--border-1); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .row-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 10px 12px; border-radius: 8px; background: var(--bg-1); border: 1px solid var(--border-1);
+  }
+
+  /* Studio Workspace (3 panes Overleaf-style) */
+  .studio { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+  .sidebar {
+    width: 240px; min-width: 180px; background: var(--bg-2); border-right: 1px solid var(--border-1);
+    display: flex; flex-direction: column; flex-shrink: 0;
+  }
+  .side-head { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border-bottom: 1px solid var(--border-1); font-weight: 700; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-2); }
+  .side-tabs { display: flex; border-bottom: 1px solid var(--border-1); }
+  .side-tab { flex: 1; padding: 6px; border: none; background: transparent; color: var(--text-2); font-weight: 600; font-size: 11.5px; cursor: pointer; border-bottom: 2px solid transparent; }
+  .side-tab.active { color: #4ade80; border-bottom-color: var(--ol-green); background: rgba(22,163,74,0.08); }
+  .side-body { flex: 1; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 3px; }
+  .tree-row {
+    display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 5px;
+    cursor: pointer; font-size: 12.5px; color: var(--text-2);
+  }
+  .tree-row:hover { background: var(--bg-3); color: var(--text-1); }
+  .tree-row.active { background: var(--accent-bg); color: var(--text-1); font-weight: 600; }
+  .tree-row .fname { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tree-row .fdel { display: none; background: none; border: none; color: var(--danger); cursor: pointer; font-size: 11px; padding: 1px 4px; }
+  .tree-row:hover .fdel { display: inline-block; }
+
+  .editor-col { flex: 1; min-width: 260px; display: flex; flex-direction: column; border-right: 1px solid var(--border-1); }
+  .ro-banner { display: none; align-items: center; gap: 8px; padding: 7px 12px; background: var(--warn-bg); border-bottom: 1px solid rgba(251,191,36,0.35); color: var(--warn); font-size: 12px; }
+  .ed-bar { display: flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--bg-2); border-bottom: 1px solid var(--border-1); flex-wrap: wrap; }
+  .code-area {
+    flex: 1; width: 100%; border: none; border-radius: 0; resize: none; padding: 14px 16px;
+    background: var(--bg-1); color: var(--text-1); font-family: var(--mono); font-size: 13px; line-height: 1.6; tab-size: 2;
+  }
+  .img-view { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; overflow: auto; }
+  .img-view img { max-width: 95%; max-height: 82%; border-radius: 6px; border: 1px solid var(--border-2); background: #fff; }
+
+  .preview-col { flex: 1; min-width: 260px; display: flex; flex-direction: column; background: #1c222b; }
+  .prev-bar { display: flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--bg-2); border-bottom: 1px solid var(--border-1); flex-wrap: wrap; }
+  .pdf-frame { flex: 1; width: 100%; border: none; background: #262d38; }
+  .pdf-placeholder { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; color: var(--text-2); }
+
+  /* History Cards */
+  .ver-card {
+    background: var(--bg-1); border: 1px solid var(--border-1); border-radius: 7px; padding: 8px;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .ver-card:hover { border-color: var(--ol-green); }
+
+  /* Modal */
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+  .modal-bg.open { display: flex; }
+  .modal { width: 100%; max-width: 760px; max-height: 88vh; background: var(--bg-2); border: 1px solid var(--border-2); border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; }
+  .modal-head { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border-1); font-weight: 700; }
+  .modal-body { flex: 1; overflow-y: auto; padding: 12px 14px; }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--border-1); }
+  .diff-line { font-family: var(--mono); font-size: 11.5px; white-space: pre-wrap; padding: 1px 6px; }
+  .diff-add { background: rgba(22,163,74,0.22); color: #4ade80; }
+  .diff-del { background: rgba(248,113,113,0.22); color: var(--danger); }
+
+  .toast {
+    position: fixed; bottom: 16px; right: 16px; background: var(--bg-3); border: 1px solid var(--border-2);
+    color: var(--text-1); padding: 9px 14px; border-radius: 8px; font-size: 12.5px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.45); z-index: 200; opacity: 0; transform: translateY(8px);
+    pointer-events: none; transition: 0.2s; max-width: 440px;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 860px) {
+    .studio { flex-direction: column; overflow-y: auto; }
+    .sidebar { width: 100%; max-height: 200px; border-right: none; border-bottom: 1px solid var(--border-1); }
+    .editor-col, .preview-col { min-height: 360px; border-right: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 1. LANDING & LOGIN (ZERO PROJECT VISIBLE BEFORE AUTH) -->
+<div id="landing-view">
+  <div class="landing-card">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span class="logo" style="width:44px;height:44px;font-size:18px;">NC</span>
+      <div>
+        <h1 style="margin:0;font-size:20px;">LaTeXNC Web — Collaboration privée</h1>
+        <div style="color:var(--text-2);font-size:13px;">Organisation <strong id="land-org">...</strong> · Sans installation, directement dans le navigateur</div>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-title">1. Vous n’avez pas encore accès ?</div>
+      <div class="step-desc">Connectez-vous à votre compte GitHub et envoyez une demande d’accès. Le propriétaire reçoit immédiatement votre demande et choisit les projets ainsi que votre mode d’accès (<strong>👁 Lecture seule</strong> ou <strong>✏️ Lecture &amp; Écriture</strong>). Aucun projet privé n’est visible publiquement.</div>
+      <div><a class="btn btn-ol" id="btn-request-access" href="#" target="_blank" rel="noopener">✉️ Demander l’accès (connexion GitHub)</a></div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-title">2. Vous avez déjà reçu l’accès (ou vous êtes propriétaire) ?</div>
+      <div class="step-desc">Connectez-vous avec votre compte GitHub pour ouvrir vos projets autorisés directement ici, sans rien installer :</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <a class="btn" id="btn-gen-token" href="https://github.com/settings/tokens/new?scopes=repo,read:org,workflow&description=LaTeXNC+Web" target="_blank" rel="noopener">🔑 1. Autoriser sur GitHub (générer le jeton)</a>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input type="password" id="login-token" placeholder="2. Collez votre jeton GitHub (ghp_...)" style="flex:1;min-width:220px;" />
+        <button class="btn btn-ol" id="btn-do-login">Se connecter →</button>
+      </div>
+      <div style="font-size:11.5px;color:var(--text-3);">Le jeton reste uniquement dans votre navigateur (<code>localStorage</code>) et parle directement à <code>api.github.com</code>. Les invitations en attente sont acceptées automatiquement.</div>
+    </div>
+
+    <div id="org-manual-box" class="step-box" style="display:none;">
+      <div class="step-title">Configuration de l’organisation</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input type="text" id="manual-org" placeholder="Nom de l'organisation GitHub" style="flex:1;" />
+        <button class="btn" id="btn-set-org">Appliquer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 2. MAIN WEB APPLICATION (AFTER GITHUB LOGIN) -->
+<div id="app-view">
+  <div class="topbar">
+    <span class="logo">NC</span>
+    <strong>LaTeXNC</strong>
+    <div class="tabs">
+      <button class="tab active" data-tab="projects">📁 Mes projets</button>
+      <button class="tab" data-tab="editor" id="tab-btn-editor" style="display:none;">📝 Éditeur</button>
+      <button class="tab" data-tab="requests" id="tab-btn-requests" style="display:none;">🔔 Demandes <span class="badge" id="req-badge" style="display:none;">0</span></button>
+      <button class="tab" data-tab="access" id="tab-btn-access" style="display:none;">🔐 Gérer les accès</button>
+    </div>
+    <div class="spacer"></div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <img class="avatar" id="user-avatar" src="" alt="" style="display:none;" />
+      <span id="user-login" style="font-weight:600;font-size:12.5px;"></span>
+      <span class="pill" id="user-role-pill"></span>
+      <button class="btn btn-ghost" id="btn-logout" title="Se déconnecter">Déconnexion</button>
+    </div>
+  </div>
+
+  <!-- PANEL: PROJECTS -->
+  <div class="panel active" id="panel-projects">
+    <div class="scroll-pad">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div>
+          <h2 style="margin:0;font-size:17px;">Projets autorisés</h2>
+          <div style="font-size:12px;color:var(--text-2);">Seuls les projets privés auxquels vous avez accès apparaissent ici.</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-ol" id="btn-new-shared-proj" style="display:none;">+ Nouveau projet privé</button>
+          <button class="btn" id="btn-refresh-projects">↻ Actualiser</button>
+        </div>
+      </div>
+      <div id="projects-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- PANEL: EDITOR (3 PANES) -->
+  <div class="panel" id="panel-editor">
+    <div class="studio">
+      <aside class="sidebar">
+        <div class="side-head">
+          <span id="ed-proj-name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Projet</span>
+          <div style="display:flex;gap:2px;" id="ed-file-actions">
+            <button class="btn btn-ghost" id="btn-add-file" title="Nouveau fichier">+📄</button>
+            <button class="btn btn-ghost" id="btn-upload-files" title="Importer fichiers / images">⬆</button>
+          </div>
+          <input type="file" id="hidden-upload" multiple style="display:none;" />
+        </div>
+        <div class="side-tabs">
+          <button class="side-tab active" data-stab="files">Fichiers</button>
+          <button class="side-tab" data-stab="history">Historique</button>
+        </div>
+        <div class="side-body" id="side-files"></div>
+        <div class="side-body" id="side-history" style="display:none;"></div>
+      </aside>
+
+      <section class="editor-col">
+        <div class="ro-banner" id="ro-banner">👁 <strong>Lecture seule</strong> — vous pouvez consulter les fichiers, voir l’historique et le PDF, mais pas modifier.</div>
+        <div class="ed-bar">
+          <strong id="active-file-label" style="font-family:var(--mono);font-size:12px;">—</strong>
+          <span id="dirty-indicator" style="display:none;color:var(--warn);font-size:11px;font-weight:700;">● modifié</span>
+          <div class="spacer"></div>
+          <button class="btn" id="btn-sync-pull" title="Récupérer les dernières modifications de l'équipe">↻ Actualiser</button>
+          <button class="btn btn-ol" id="btn-save-push" title="Enregistrer sur GitHub et lancer la compilation PDF (Ctrl+S)">💾 Enregistrer &amp; Compiler</button>
+        </div>
+        <textarea class="code-area" id="code-editor" spellcheck="false"></textarea>
+        <div class="img-view" id="img-view">
+          <img id="img-preview" alt="Aperçu" />
+          <div id="img-meta" style="font-size:12px;color:var(--text-2);"></div>
+        </div>
+      </section>
+
+      <section class="preview-col">
+        <div class="prev-bar">
+          <strong style="font-size:12px;">Aperçu PDF</strong>
+          <span id="pdf-status" style="font-size:11.5px;color:var(--text-2);"></span>
+          <div class="spacer"></div>
+          <button class="btn" id="btn-quick-preview" title="Aperçu rapide dans le navigateur via TeXLive.net">⚡ Aperçu rapide</button>
+          <button class="btn" id="btn-reload-pdf" title="Recharger le PDF compilé par GitHub Actions">↻ PDF GitHub</button>
+          <button class="btn btn-ol" id="btn-dl-pdf" style="display:none;">⬇ PDF</button>
+        </div>
+        <div class="pdf-placeholder" id="pdf-placeholder">
+          <div style="font-weight:700;color:var(--text-1);">Aperçu PDF prêt</div>
+          <div style="font-size:12px;max-width:340px;">Cliquez sur <strong>💾 Enregistrer &amp; Compiler</strong> (compilation TeX Live complète sur GitHub avec images et classes ULB) ou sur <strong>⚡ Aperçu rapide</strong> pour un rendu instantané.</div>
+        </div>
+        <iframe class="pdf-frame" id="pdf-frame" name="pdf-frame" style="display:none;"></iframe>
+        <form id="latexcgi-form" action="https://texlive.net/cgi-bin/latexcgi" method="POST" target="pdf-frame" enctype="multipart/form-data" style="display:none;"></form>
+      </section>
+    </div>
+  </div>
+
+  <!-- PANEL: ACCESS REQUESTS (OWNER) -->
+  <div class="panel" id="panel-requests">
+    <div class="scroll-pad">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div>
+          <h2 style="margin:0;font-size:17px;">Demandes d’accès en attente</h2>
+          <div style="font-size:12px;color:var(--text-2);">Cochez les projets et droits pour chaque demandeur. Les noms des projets ne sont jamais publiés sur l’issue.</div>
+        </div>
+        <button class="btn" id="btn-refresh-reqs">↻ Actualiser</button>
+      </div>
+      <div id="requests-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+  </div>
+
+  <!-- PANEL: ACCESS MANAGEMENT (OWNER) -->
+  <div class="panel" id="panel-access">
+    <div class="scroll-pad">
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <label style="font-weight:700;color:var(--text-2);">Projet :</label>
+          <select id="acc-repo-select" style="min-width:220px;"></select>
+          <button class="btn" id="btn-acc-refresh">↻ Actualiser</button>
+          <span style="font-size:11.5px;color:var(--text-3);">Collaborateurs illimités · 2 modes : Lecture seule ou Écriture</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--border-1);">
+          <input type="text" id="acc-add-login" placeholder="Login GitHub à inviter (ex: prenom-nom)" style="flex:1;min-width:200px;" />
+          <select id="acc-add-perm">
+            <option value="pull">👁 Lecture seule</option>
+            <option value="push">✏️ Lecture &amp; Écriture</option>
+          </select>
+          <button class="btn btn-ol" id="btn-acc-add">+ Ajouter</button>
+        </div>
+      </div>
+      <div id="access-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- DIFF MODAL -->
+<div class="modal-bg" id="diff-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <span id="diff-title">Comparaison</span>
+      <select id="diff-file-sel" style="margin-left:auto;max-width:220px;"></select>
+      <button class="btn btn-ghost" id="btn-diff-close">✕</button>
+    </div>
+    <div class="modal-body" id="diff-body"></div>
+    <div class="modal-foot">
+      <button class="btn btn-ol" id="btn-diff-restore">↺ Restaurer cette version</button>
+      <button class="btn" id="btn-diff-cancel">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // Auto-detect organization from placeholder or *.github.io hostname
+  const INJECTED_ORG = 'naim-latexnc';
+  const INJECTED_HUB = 'latexnc-hub';
+
+  function detectOrg() {
+    if (INJECTED_ORG && !INJECTED_ORG.startsWith('__LATEXNC_')) return INJECTED_ORG;
+    const saved = localStorage.getItem('latexnc_org');
+    if (saved) return saved;
+    const m = location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i);
+    return m ? m[1] : '';
+  }
+
+  function detectHubRepo() {
+    if (INJECTED_HUB && !INJECTED_HUB.startsWith('__LATEXNC_')) return INJECTED_HUB;
+    const seg = location.pathname.split('/').filter(Boolean)[0];
+    return seg || 'latexnc-hub';
+  }
+
+  const state = {
+    org: detectOrg(),
+    hubRepo: detectHubRepo(),
+    token: localStorage.getItem('latexnc_token') || '',
+    user: null,
+    role: 'collaborator',
+    repos: [],
+    requests: [],
+    activeRepo: null, // { repo, canWrite, headSha, shas }
+    files: [], // [{ path, sha, isImage, isText }]
+    fileCache: new Map(), // path -> { text, dataUrl, sha }
+    activeFile: null,
+    dirty: false,
+    commits: [],
+    selectedCommit: null,
+    pdfBlobUrl: null,
+    pdfPollTimer: null,
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const IMAGE_RE = /\.(png|jpe?g|gif|webp|svg)$/i;
+  const TEXT_RE = /\.(tex|bib|bst|cls|sty|dtx|ins|ltx|md|txt|json|yaml|yml|csv|tikz|pgf|latexmkrc)$/i;
+
+  let toastTimer = null;
+  function toast(msg, ms = 3200) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+  }
+
+  function esc(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function b64ToUtf8(b64) {
+    const bin = atob(String(b64 || '').replace(/\s+/g, ''));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder('utf-8').decode(bytes);
+  }
+
+  function utf8ToB64(str) {
+    const bytes = new TextEncoder().encode(String(str || ''));
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  async function gh(path, { method = 'GET', body, okStatuses = [] } = {}) {
+    const url = /^https?:\/\//i.test(path) ? path : `https://api.github.com${path}`;
+    const headers = {
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+    };
+    if (state.token) headers.Authorization = `Bearer ${state.token}`;
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const res = await fetch(url, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
+    const text = await res.text();
+    let json = null;
+    try { json = text ? JSON.parse(text) : null; } catch (_) {}
+    if (res.status >= 400 && !okStatuses.includes(res.status)) {
+      throw new Error((json && json.message) || `GitHub HTTP ${res.status}`);
+    }
+    return { status: res.status, json, headers: res.headers };
+  }
+
+  async function ghPaginate(path) {
+    const out = [];
+    const sep = path.includes('?') ? '&' : '?';
+    let next = `${path}${sep}per_page=100`;
+    for (let i = 0; i < 20 && next; i++) {
+      const r = await gh(next);
+      if (Array.isArray(r.json)) out.push(...r.json);
+      const link = r.headers.get('link') || '';
+      const m = link.match(/<([^>]+)>;\s*rel="next"/i);
+      next = m ? m[1] : null;
+    }
+    return out;
+  }
+
+  function updateLandingLinks() {
+    $('land-org').textContent = state.org || '(non configurée)';
+    if (state.org) {
+      $('btn-request-access').href = `https://github.com/${encodeURIComponent(state.org)}/${encodeURIComponent(state.hubRepo)}/issues/new?template=demande-acces.yml`;
+      $('org-manual-box').style.display = 'none';
+    } else {
+      $('btn-request-access').href = '#';
+      $('org-manual-box').style.display = 'flex';
+    }
+  }
+
+  $('btn-set-org').onclick = () => {
+    const v = $('manual-org').value.trim();
+    if (!v) return;
+    state.org = v;
+    localStorage.setItem('latexnc_org', v);
+    updateLandingLinks();
+    toast(`Organisation définie : ${v}`);
+  };
+
+  // --- Authentication & Auto-Accept Invitations ---
+  async function loginWithToken(token) {
+    state.token = token.trim();
+    if (!state.token) throw new Error('Collez votre jeton GitHub.');
+    if (!state.org) throw new Error('Indiquez le nom de l’organisation GitHub.');
+
+    const uRes = await gh('/user');
+    state.user = uRes.json;
+    localStorage.setItem('latexnc_token', state.token);
+
+    // Auto-accept pending repo invitations for this organization
+    try {
+      const invs = await ghPaginate('/user/repository_invitations');
+      for (const inv of invs) {
+        const own = inv.repository && inv.repository.owner && inv.repository.owner.login;
+        if (own && own.toLowerCase() === state.org.toLowerCase()) {
+          await gh(`/user/repository_invitations/${inv.id}`, { method: 'PATCH', okStatuses: [204, 404] });
+        }
+      }
+    } catch (_) {}
+
+    // Determine owner vs collaborator role
+    state.role = 'collaborator';
+    try {
+      const mRes = await gh(`/orgs/${encodeURIComponent(state.org)}/memberships/${encodeURIComponent(state.user.login)}`, { okStatuses: [403, 404] });
+      if (mRes.status === 200 && mRes.json && mRes.json.role === 'admin') state.role = 'owner';
+    } catch (_) {}
+
+    $('landing-view').style.display = 'none';
+    $('app-view').style.display = 'flex';
+    $('user-login').textContent = `@${state.user.login}`;
+    if (state.user.avatar_url) { $('user-avatar').src = state.user.avatar_url; $('user-avatar').style.display = 'inline-block'; }
+    const isOwner = state.role === 'owner';
+    $('user-role-pill').className = 'pill ' + (isOwner ? 'pill-owner' : 'pill-write');
+    $('user-role-pill').textContent = isOwner ? 'Propriétaire' : 'Collaborateur';
+    $('tab-btn-requests').style.display = isOwner ? 'inline-flex' : 'none';
+    $('tab-btn-access').style.display = isOwner ? 'inline-flex' : 'none';
+    $('btn-new-shared-proj').style.display = isOwner ? 'inline-flex' : 'none';
+
+    await loadRepos();
+    if (isOwner) await loadRequests();
+  }
+
+  $('btn-do-login').onclick = async () => {
+    const b = $('btn-do-login'); b.disabled = true; b.textContent = 'Connexion...';
+    try { await loginWithToken($('login-token').value); toast(`✓ Connecté : @${state.user.login}`); }
+    catch (e) { localStorage.removeItem('latexnc_token'); state.token = ''; toast(`Erreur : ${e.message}`, 4500); }
+    finally { b.disabled = false; b.textContent = 'Se connecter →'; }
+  };
+
+  $('btn-logout').onclick = () => {
+    localStorage.removeItem('latexnc_token');
+    state.token = ''; state.user = null; state.activeRepo = null;
+    clearTimeout(state.pdfPollTimer);
+    $('app-view').style.display = 'none';
+    $('landing-view').style.display = 'flex';
+    $('login-token').value = '';
+    toast('Déconnecté');
+  };
+
+  // --- Tabs ---
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
+    document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === `panel-${name}`));
+    if (name === 'projects') loadRepos();
+    if (name === 'requests') loadRequests();
+    if (name === 'access') populateAccessSelect();
+  }
+  document.querySelectorAll('.tab').forEach((b) => b.onclick = () => switchTab(b.dataset.tab));
+
+  // --- Authorized Private Projects ---
+  async function loadRepos() {
+    const box = $('projects-list');
+    box.innerHTML = '<div style="color:var(--text-3);">Chargement des projets autorisés...</div>';
+    try {
+      // Auto-accept any new invitation on refresh
+      try {
+        const invs = await ghPaginate('/user/repository_invitations');
+        for (const inv of invs) {
+          const own = inv.repository && inv.repository.owner && inv.repository.owner.login;
+          if (own && own.toLowerCase() === state.org.toLowerCase()) {
+            await gh(`/user/repository_invitations/${inv.id}`, { method: 'PATCH', okStatuses: [204, 404] });
+          }
+        }
+      } catch (_) {}
+
+      const all = await ghPaginate('/user/repos?affiliation=owner,collaborator,organization_member');
+      const orgL = state.org.toLowerCase();
+      const hubL = state.hubRepo.toLowerCase();
+      state.repos = all
+        .filter((r) => r.owner && r.owner.login.toLowerCase() === orgL && r.name.toLowerCase() !== hubL && Array.isArray(r.topics) && r.topics.includes('latexnc'))
+        .map((r) => ({
+          repo: r.name,
+          canWrite: Boolean(r.permissions && r.permissions.push),
+          updatedAt: r.pushed_at || r.updated_at || '',
+        }))
+        .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+
+      box.innerHTML = '';
+      if (!state.repos.length) {
+        box.innerHTML = `<div class="card" style="color:var(--text-2);">${
+          state.role === 'owner'
+            ? 'Aucun projet partagé pour l’instant. Cliquez sur <strong>+ Nouveau projet privé</strong> (ou partagez un projet depuis LaTeXNC Desktop).'
+            : 'Aucun projet ne vous a encore été attribué. Si vous venez de demander l’accès, actualisez dès que le propriétaire aura validé votre demande.'
+        }</div>`;
+        return;
+      }
+
+      for (const r of state.repos) {
+        const row = document.createElement('div');
+        row.className = 'row-item';
+        const dt = r.updatedAt ? new Date(r.updatedAt).toLocaleString() : '—';
+        row.innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <strong style="font-size:14px;">${esc(r.repo)}</strong>
+            <span class="pill ${r.canWrite ? 'pill-write' : 'pill-read'}">${r.canWrite ? '✏️ Lecture & Écriture' : '👁 Lecture seule'}</span>
+            <span style="font-size:11.5px;color:var(--text-3);">Modifié le ${dt}</span>
+          </div>
+          <button class="btn btn-ol">Ouvrir →</button>
+        `;
+        row.querySelector('button').onclick = () => openProject(r);
+        box.appendChild(row);
+      }
+    } catch (e) {
+      box.innerHTML = `<div style="color:var(--danger);">Erreur : ${esc(e.message)}</div>`;
+    }
+  }
+  $('btn-refresh-projects').onclick = loadRepos;
+
+  // --- Create New Private Project (Owner) ---
+  function compileWorkflowYml() {
+    return `name: Compile LaTeX PDF
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Detect main tex
+        id: detect
+        run: |
+          MAIN=""
+          for f in main.tex rapport.tex presentation.tex paper.tex report.tex document.tex; do
+            if [ -f "$f" ]; then MAIN="$f"; break; fi
+          done
+          if [ -z "$MAIN" ]; then
+            MAIN=$(grep -rl "\\\\documentclass" --include="*.tex" . | head -n 1 | sed 's|^\\./||')
+          fi
+          echo "file=\${MAIN:-main.tex}" >> $GITHUB_OUTPUT
+      - name: Compile PDF
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: \${{ steps.detect.outputs.file }}
+          latexmk_use_xelatex: false
+          continue_on_error: true
+      - name: Publish preview PDF to pdf-preview branch
+        run: |
+          STEM=$(basename "\${{ steps.detect.outputs.file }}" .tex)
+          DIR=$(dirname "\${{ steps.detect.outputs.file }}")
+          PDF="$DIR/$STEM.pdf"
+          if [ ! -f "$PDF" ]; then PDF=$(find . -maxdepth 2 -name "*.pdf" | head -n 1); fi
+          if [ -n "$PDF" ] && [ -f "$PDF" ]; then
+            mkdir -p /tmp/pdfout
+            cp "$PDF" /tmp/pdfout/preview.pdf
+            git config user.name "LaTeXNC Bot"
+            git config user.email "bot@latexnc.local"
+            git checkout --orphan pdf-preview
+            git rm -rf . || true
+            cp /tmp/pdfout/preview.pdf preview.pdf
+            git add preview.pdf
+            git commit -m "Update PDF preview"
+            git push -f origin pdf-preview
+          fi
+`;
+  }
+
+  $('btn-new-shared-proj').onclick = async () => {
+    const raw = prompt('Nom du nouveau projet privé (ex: projet-tran-h201) :');
+    if (!raw || !raw.trim()) return;
+    const slug = raw.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'projet-latex';
+    try {
+      toast('Création du dépôt privé...');
+      await gh(`/orgs/${encodeURIComponent(state.org)}/repos`, {
+        method: 'POST',
+        body: { name: slug, private: true, auto_init: true, description: `Projet LaTeXNC : ${raw.trim()}` },
+      });
+      await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(slug)}/topics`, {
+        method: 'PUT',
+        body: { names: ['latexnc'] },
+      });
+      const starterTex = `\\documentclass[12pt,a4paper]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage[french]{babel}\n\\usepackage{amsmath,amssymb,graphicx}\n\n\\title{${raw.trim()}}\n\\author{${state.user.login}}\n\\date{\\today}\n\n\\begin{document}\n\\maketitle\n\n\\section{Introduction}\nCommencez votre document LaTeX collaboratif ici.\n\n\\end{document}\n`;
+      await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(slug)}/contents/main.tex`, {
+        method: 'PUT',
+        body: { message: 'Création initiale main.tex', content: utf8ToB64(starterTex) },
+      });
+      try {
+        await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(slug)}/contents/.github/workflows/compile.yml`, {
+          method: 'PUT',
+          body: { message: 'Activation compilation PDF automatique', content: utf8ToB64(compileWorkflowYml()) },
+        });
+      } catch (_) {}
+      toast(`✓ Projet privé « ${slug} » créé !`);
+      await loadRepos();
+    } catch (e) { toast(`Erreur : ${e.message}`, 4500); }
+  };
+
+  // --- Open Shared Project in 3-Pane Studio ---
+  async function openProject(repoObj) {
+    state.activeRepo = { ...repoObj, headSha: '', shas: {} };
+    state.fileCache.clear();
+    state.activeFile = null;
+    state.dirty = false;
+    $('tab-btn-editor').style.display = 'inline-flex';
+    $('ed-proj-name').textContent = repoObj.repo;
+    applyReadOnlyState();
+    switchTab('editor');
+    await refreshProjectFiles(true);
+    await loadCompiledPdf();
+  }
+
+  function applyReadOnlyState() {
+    const ro = !(state.activeRepo && state.activeRepo.canWrite);
+    $('ro-banner').style.display = ro ? 'flex' : 'none';
+    $('code-editor').readOnly = ro;
+    $('btn-save-push').style.display = ro ? 'none' : 'inline-flex';
+    $('ed-file-actions').style.display = ro ? 'none' : 'flex';
+  }
+
+  async function refreshProjectFiles(openMain = false) {
+    if (!state.activeRepo) return;
+    const repo = state.activeRepo.repo;
+    try {
+      const refRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/ref/heads/main`);
+      const headSha = refRes.json.object.sha;
+      const cRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/commits/${headSha}`);
+      const tRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/trees/${cRes.json.tree.sha}?recursive=1`);
+      state.activeRepo.headSha = headSha;
+      state.activeRepo.shas = {};
+      state.files = [];
+      for (const item of (tRes.json.tree || [])) {
+        if (item.type !== 'blob') continue;
+        state.activeRepo.shas[item.path] = item.sha;
+        if (item.path.startsWith('.github/') || item.path === 'README.md') continue;
+        state.files.push({
+          path: item.path,
+          sha: item.sha,
+          isImage: IMAGE_RE.test(item.path),
+          isText: TEXT_RE.test(item.path) || !item.path.includes('.'),
+        });
+      }
+      state.files.sort((a, b) => a.path.localeCompare(b.path));
+      renderFilesList();
+      if (openMain || !state.activeFile) {
+        const pref = state.files.find((f) => f.path === 'main.tex') || state.files.find((f) => f.path.endsWith('.tex')) || state.files[0];
+        if (pref) await openFile(pref.path);
+      }
+    } catch (e) { toast(`Erreur chargement : ${e.message}`, 4500); }
+  }
+
+  function renderFilesList() {
+    const box = $('side-files');
+    const canWrite = Boolean(state.activeRepo && state.activeRepo.canWrite);
+    box.innerHTML = '';
+    for (const f of state.files) {
+      const row = document.createElement('div');
+      row.className = 'tree-row' + (f.path === state.activeFile ? ' active' : '');
+      const ico = f.isImage ? '🖼' : f.path.endsWith('.tex') ? '📄' : f.path.endsWith('.bib') ? '📚' : '📎';
+      row.innerHTML = `<span>${ico}</span><span class="fname" title="${esc(f.path)}">${esc(f.path)}</span>${canWrite ? '<button class="fdel" title="Supprimer">✕</button>' : ''}`;
+      row.onclick = (e) => {
+        if (e.target.classList.contains('fdel')) { e.stopPropagation(); deleteRepoFile(f); return; }
+        openFile(f.path);
+      };
+      box.appendChild(row);
+    }
+  }
+
+  async function openFile(filePath) {
+    if (!state.activeRepo) return;
+    const f = state.files.find((x) => x.path === filePath);
+    if (!f) return;
+    state.activeFile = filePath;
+    state.dirty = false;
+    $('dirty-indicator').style.display = 'none';
+    $('active-file-label').textContent = filePath;
+    renderFilesList();
+
+    try {
+      let cached = state.fileCache.get(filePath);
+      if (!cached || cached.sha !== f.sha) {
+        const blob = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/git/blobs/${f.sha}`);
+        const rawB64 = String(blob.json.content || '').replace(/\s+/g, '');
+        if (f.isImage) {
+          const ext = filePath.split('.').pop().toLowerCase().replace('jpg', 'jpeg');
+          const mime = ext === 'svg' ? 'image/svg+xml' : `image/${ext}`;
+          cached = { sha: f.sha, dataUrl: `data:${mime};base64,${rawB64}` };
+        } else {
+          cached = { sha: f.sha, text: b64ToUtf8(rawB64) };
+        }
+        state.fileCache.set(filePath, cached);
+      }
+
+      if (f.isImage) {
+        $('code-editor').style.display = 'none';
+        $('img-view').style.display = 'flex';
+        $('img-preview').src = cached.dataUrl;
+        $('img-meta').textContent = filePath;
+      } else {
+        $('img-view').style.display = 'none';
+        $('code-editor').style.display = 'block';
+        $('code-editor').value = cached.text || '';
+      }
+    } catch (e) { toast(`Erreur lecture : ${e.message}`, 4000); }
+  }
+
+  $('code-editor').oninput = () => {
+    if (!state.activeRepo || !state.activeRepo.canWrite) return;
+    state.dirty = true;
+    $('dirty-indicator').style.display = 'inline';
+  };
+
+  $('code-editor').addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      if (state.activeRepo && state.activeRepo.canWrite) saveAndPushFile();
+    }
+  });
+
+  async function saveAndPushFile() {
+    if (!state.activeRepo || !state.activeRepo.canWrite || !state.activeFile) return;
+    const f = state.files.find((x) => x.path === state.activeFile);
+    if (!f || f.isImage) return;
+    const btn = $('btn-save-push'); btn.disabled = true; btn.textContent = 'Enregistrement...';
+    try {
+      const content = $('code-editor').value;
+      const apiPath = `/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/${state.activeFile.split('/').map(encodeURIComponent).join('/')}`;
+      const res = await gh(apiPath, {
+        method: 'PUT',
+        body: {
+          message: `Modification de ${state.activeFile} via LaTeXNC Web`,
+          content: utf8ToB64(content),
+          sha: f.sha,
+        },
+      });
+      const newSha = res.json && res.json.content && res.json.content.sha;
+      if (newSha) {
+        f.sha = newSha;
+        state.fileCache.set(state.activeFile, { sha: newSha, text: content });
+      }
+      state.dirty = false;
+      $('dirty-indicator').style.display = 'none';
+      toast('✓ Enregistré ! Compilation PDF GitHub en cours (~20s)...', 4500);
+      pollCompiledPdf();
+    } catch (e) {
+      toast(`Erreur enregistrement : ${e.message}`, 4500);
+    } finally {
+      btn.disabled = false; btn.textContent = '💾 Enregistrer & Compiler';
+    }
+  }
+  $('btn-save-push').onclick = saveAndPushFile;
+  $('btn-sync-pull').onclick = async () => { await refreshProjectFiles(false); if (state.activeFile) await openFile(state.activeFile); await loadCompiledPdf(); toast('✓ Actualisé'); };
+
+  $('btn-add-file').onclick = async () => {
+    if (!state.activeRepo || !state.activeRepo.canWrite) return;
+    const p = prompt('Chemin du nouveau fichier (ex: sections/chap1.tex) :', 'nouveau.tex');
+    if (!p || !p.trim()) return;
+    const clean = p.trim().replace(/^\/+/, '');
+    try {
+      await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/${clean.split('/').map(encodeURIComponent).join('/')}`, {
+        method: 'PUT',
+        body: { message: `Ajout de ${clean}`, content: utf8ToB64(clean.endsWith('.tex') ? '% Nouveau fichier LaTeX\n' : '') },
+      });
+      await refreshProjectFiles(false);
+      await openFile(clean);
+      toast(`✓ ${clean} créé`);
+    } catch (e) { toast(`Erreur : ${e.message}`, 4500); }
+  };
+
+  $('btn-upload-files').onclick = () => { if (state.activeRepo && state.activeRepo.canWrite) $('hidden-upload').click(); };
+  $('hidden-upload').onchange = async (ev) => {
+    const list = Array.from(ev.target.files || []);
+    ev.target.value = '';
+    if (!list.length || !state.activeRepo || !state.activeRepo.canWrite) return;
+    for (const file of list) {
+      const b64 = await new Promise((res) => {
+        const r = new FileReader(); r.onload = () => res(String(r.result || '').split(',')[1] || ''); r.readAsDataURL(file);
+      });
+      const existing = state.files.find((x) => x.path === file.name);
+      try {
+        await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/${encodeURIComponent(file.name)}`, {
+          method: 'PUT',
+          body: { message: `Import de ${file.name}`, content: b64, sha: existing ? existing.sha : undefined },
+        });
+      } catch (e) { toast(`Erreur ${file.name} : ${e.message}`, 4000); }
+    }
+    await refreshProjectFiles(false);
+    toast(`✓ ${list.length} fichier(s) importé(s)`);
+  };
+
+  async function deleteRepoFile(f) {
+    if (!state.activeRepo || !state.activeRepo.canWrite) return;
+    if (!confirm(`Supprimer définitivement « ${f.path} » ?`)) return;
+    try {
+      await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/${f.path.split('/').map(encodeURIComponent).join('/')}`, {
+        method: 'DELETE',
+        body: { message: `Suppression de ${f.path}`, sha: f.sha },
+      });
+      if (state.activeFile === f.path) state.activeFile = null;
+      await refreshProjectFiles(true);
+      toast(`✓ ${f.path} supprimé`);
+    } catch (e) { toast(`Erreur : ${e.message}`, 4500); }
+  }
+
+  // --- PDF Preview (GitHub Actions private PDF + Quick TeXLive.net Preview) ---
+  async function loadCompiledPdf(silent = false) {
+    if (!state.activeRepo) return false;
+    $('pdf-status').textContent = 'Recherche du PDF...';
+    try {
+      const res = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/preview.pdf?ref=pdf-preview`, { okStatuses: [404] });
+      if (res.status === 404 || !res.json || !res.json.sha) {
+        $('pdf-status').textContent = 'Aucun PDF GitHub pour l’instant';
+        return false;
+      }
+      const blobRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/git/blobs/${res.json.sha}`);
+      const bin = atob(String(blobRes.json.content || '').replace(/\s+/g, ''));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      if (state.pdfBlobUrl) URL.revokeObjectURL(state.pdfBlobUrl);
+      state.pdfBlobUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      $('pdf-placeholder').style.display = 'none';
+      $('pdf-frame').style.display = 'block';
+      $('pdf-frame').src = state.pdfBlobUrl;
+      $('btn-dl-pdf').style.display = 'inline-flex';
+      $('pdf-status').textContent = '✓ PDF à jour (GitHub Actions)';
+      return true;
+    } catch (e) {
+      if (!silent) $('pdf-status').textContent = 'PDF indisponible';
+      return false;
+    }
+  }
+
+  function pollCompiledPdf() {
+    clearTimeout(state.pdfPollTimer);
+    let tries = 0;
+    const tick = async () => {
+      tries++;
+      $('pdf-status').textContent = `Compilation GitHub en cours (${tries * 6}s)...`;
+      const ok = await loadCompiledPdf(true);
+      if (tries < 10) {
+        state.pdfPollTimer = setTimeout(tick, 6000);
+      } else if (!ok) {
+        $('pdf-status').textContent = 'Cliquez sur ↻ PDF GitHub dans quelques secondes';
+      }
+    };
+    state.pdfPollTimer = setTimeout(tick, 10000);
+  }
+
+  $('btn-reload-pdf').onclick = () => loadCompiledPdf(false);
+  $('btn-dl-pdf').onclick = () => {
+    if (!state.pdfBlobUrl || !state.activeRepo) return;
+    const a = document.createElement('a'); a.href = state.pdfBlobUrl; a.download = `${state.activeRepo.repo}.pdf`; a.click();
+  };
+
+  // Instant browser preview via HTML form POST to TeXLive.net (zero CORS!)
+  $('btn-quick-preview').onclick = async () => {
+    if (!state.activeRepo) return;
+    const texFiles = state.files.filter((f) => f.isText);
+    if (!texFiles.length) return;
+    $('pdf-status').textContent = 'Aperçu rapide en cours...';
+    const form = $('latexcgi-form');
+    form.innerHTML = '';
+    const addField = (name, val) => {
+      const el = document.createElement(name === 'filecontents[]' ? 'textarea' : 'input');
+      el.name = name; el.value = val;
+      form.appendChild(el);
+    };
+    addField('engine', 'pdflatex');
+    addField('return', 'pdfjs');
+    const mainFile = state.files.find((f) => f.path === 'main.tex') || state.files.find((f) => f.path.endsWith('.tex'));
+    const ordered = [mainFile, ...texFiles.filter((f) => f !== mainFile)].filter(Boolean);
+    for (const f of ordered.slice(0, 15)) {
+      let text = '';
+      if (f.path === state.activeFile && !f.isImage) text = $('code-editor').value;
+      else {
+        let c = state.fileCache.get(f.path);
+        if (!c) {
+          const b = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/git/blobs/${f.sha}`);
+          c = { sha: f.sha, text: b64ToUtf8(b.json.content || '') };
+          state.fileCache.set(f.path, c);
+        }
+        text = c.text || '';
+      }
+      addField('filename[]', f.path === mainFile.path ? 'document.tex' : f.path);
+      addField('filecontents[]', text);
+    }
+    $('pdf-placeholder').style.display = 'none';
+    $('pdf-frame').style.display = 'block';
+    form.submit();
+    $('pdf-status').textContent = '⚡ Aperçu rapide (TeXLive.net)';
+  };
+
+  // --- Sidebar Tabs & Overleaf-style Team History ---
+  document.querySelectorAll('.side-tab').forEach((b) => {
+    b.onclick = () => {
+      document.querySelectorAll('.side-tab').forEach((x) => x.classList.toggle('active', x === b));
+      $('side-files').style.display = b.dataset.stab === 'files' ? 'flex' : 'none';
+      $('side-history').style.display = b.dataset.stab === 'history' ? 'flex' : 'none';
+      if (b.dataset.stab === 'history') loadHistory();
+    };
+  });
+
+  async function loadHistory() {
+    if (!state.activeRepo) return;
+    const box = $('side-history');
+    box.innerHTML = '<div style="color:var(--text-3);padding:6px;">Chargement de l’historique...</div>';
+    try {
+      const res = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/commits?sha=main&per_page=40`);
+      state.commits = Array.isArray(res.json) ? res.json : [];
+      const canWrite = Boolean(state.activeRepo.canWrite);
+      box.innerHTML = '';
+      for (const c of state.commits) {
+        const card = document.createElement('div');
+        card.className = 'ver-card';
+        const author = (c.author && c.author.login) || (c.commit && c.commit.author && c.commit.author.name) || 'équipe';
+        const avatar = (c.author && c.author.avatar_url) || '';
+        const dt = c.commit && c.commit.author && c.commit.author.date ? new Date(c.commit.author.date).toLocaleString() : '';
+        card.innerHTML = `
+          <div style="display:flex;align-items:center;gap:6px;">
+            ${avatar ? `<img class="avatar" style="width:18px;height:18px;" src="${esc(avatar)}" alt="" />` : ''}
+            <strong style="font-size:11.5px;">@${esc(author)}</strong>
+          </div>
+          <div style="font-size:11px;color:var(--text-3);">${esc(dt)}</div>
+          <div style="font-size:11.5px;color:var(--text-2);">${esc((c.commit && c.commit.message) || '')}</div>
+          <div style="display:flex;gap:5px;margin-top:2px;">
+            <button class="btn" data-h="diff" style="padding:2px 7px;font-size:11px;">Comparer</button>
+            ${canWrite ? '<button class="btn btn-ol" data-h="restore" style="padding:2px 7px;font-size:11px;">↺ Restaurer</button>' : ''}
+          </div>
+        `;
+        card.querySelector('[data-h="diff"]').onclick = () => openCommitDiff(c);
+        const rb = card.querySelector('[data-h="restore"]');
+        if (rb) rb.onclick = () => restoreCommit(c);
+        box.appendChild(card);
+      }
+    } catch (e) { box.innerHTML = `<div style="color:var(--danger);padding:6px;">Erreur : ${esc(e.message)}</div>`; }
+  }
+
+  function simpleLineDiff(oldTxt, newTxt) {
+    const a = String(oldTxt || '').replace(/\r\n/g, '\n').split('\n').slice(0, 500);
+    const b = String(newTxt || '').replace(/\r\n/g, '\n').split('\n').slice(0, 500);
+    const m = a.length, n = b.length;
+    const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+    for (let i = m - 1; i >= 0; i--) {
+      for (let j = n - 1; j >= 0; j--) {
+        dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+      }
+    }
+    const ops = [];
+    let i = 0, j = 0;
+    while (i < m && j < n) {
+      if (a[i] === b[j]) { ops.push({ t: 'eq', s: a[i] }); i++; j++; }
+      else if (dp[i + 1][j] >= dp[i][j + 1]) { ops.push({ t: 'del', s: a[i] }); i++; }
+      else { ops.push({ t: 'add', s: b[j] }); j++; }
+    }
+    while (i < m) { ops.push({ t: 'del', s: a[i++] }); }
+    while (j < n) { ops.push({ t: 'add', s: b[j++] }); }
+    return ops;
+  }
+
+  async function openCommitDiff(c, targetFile) {
+    state.selectedCommit = c;
+    const repo = state.activeRepo.repo;
+    const texList = state.files.filter((f) => f.isText).map((f) => f.path);
+    const chosen = targetFile && texList.includes(targetFile) ? targetFile : (state.activeFile && texList.includes(state.activeFile) ? state.activeFile : texList[0]);
+    const sel = $('diff-file-sel');
+    sel.innerHTML = texList.map((f) => `<option value="${esc(f)}" ${f === chosen ? 'selected' : ''}>${esc(f)}</option>`).join('');
+    $('diff-title').textContent = `Version ${c.sha.slice(0, 7)} vs Actuel`;
+    $('btn-diff-restore').style.display = state.activeRepo.canWrite ? 'inline-flex' : 'none';
+    $('diff-body').innerHTML = '<div style="color:var(--text-3);">Chargement du diff...</div>';
+    $('diff-modal').classList.add('open');
+
+    try {
+      const oldRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/contents/${chosen.split('/').map(encodeURIComponent).join('/')}?ref=${c.sha}`, { okStatuses: [404] });
+      const oldTxt = oldRes.status === 200 && oldRes.json && oldRes.json.content ? b64ToUtf8(oldRes.json.content) : '';
+      let curTxt = '';
+      if (chosen === state.activeFile) curTxt = $('code-editor').value;
+      else {
+        const fObj = state.files.find((x) => x.path === chosen);
+        if (fObj) {
+          const b = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/blobs/${fObj.sha}`);
+          curTxt = b64ToUtf8(b.json.content || '');
+        }
+      }
+      const ops = simpleLineDiff(oldTxt, curTxt);
+      $('diff-body').innerHTML = '';
+      for (const op of ops) {
+        const div = document.createElement('div');
+        div.className = 'diff-line' + (op.t === 'add' ? ' diff-add' : op.t === 'del' ? ' diff-del' : '');
+        div.textContent = (op.t === 'add' ? '+ ' : op.t === 'del' ? '- ' : '  ') + op.s;
+        $('diff-body').appendChild(div);
+      }
+    } catch (e) { $('diff-body').innerHTML = `<div style="color:var(--danger);">Erreur : ${esc(e.message)}</div>`; }
+  }
+
+  $('diff-file-sel').onchange = (e) => { if (state.selectedCommit) openCommitDiff(state.selectedCommit, e.target.value); };
+  $('btn-diff-close').onclick = $('btn-diff-cancel').onclick = () => $('diff-modal').classList.remove('open');
+  $('btn-diff-restore').onclick = () => { if (state.selectedCommit) restoreCommit(state.selectedCommit); };
+
+  async function restoreCommit(c) {
+    if (!state.activeRepo || !state.activeRepo.canWrite) return;
+    if (!confirm('Restaurer cette version antérieure ? Un nouveau commit de restauration sera créé (aucun historique perdu).')) return;
+    try {
+      const repo = state.activeRepo.repo;
+      const target = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/commits/${c.sha}`);
+      const ref = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/ref/heads/main`);
+      const dt = c.commit && c.commit.author && c.commit.author.date ? new Date(c.commit.author.date).toLocaleString('fr-FR') : c.sha.slice(0, 7);
+      const nc = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/commits`, {
+        method: 'POST',
+        body: {
+          message: `Restauration de la version du ${dt} par ${state.user.login}`,
+          tree: target.json.tree.sha,
+          parents: [ref.json.object.sha],
+        },
+      });
+      await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/refs/heads/main`, {
+        method: 'PATCH',
+        body: { sha: nc.json.sha, force: false },
+      });
+      $('diff-modal').classList.remove('open');
+      state.fileCache.clear();
+      await refreshProjectFiles(false);
+      if (state.activeFile) await openFile(state.activeFile);
+      await loadHistory();
+      toast('✓ Version restaurée ! Compilation PDF lancée...');
+      pollCompiledPdf();
+    } catch (e) { toast(`Erreur restauration : ${e.message}`, 4500); }
+  }
+
+  // --- Owner: Access Requests ---
+  async function loadRequests() {
+    if (state.role !== 'owner') return;
+    const box = $('requests-list');
+    try {
+      const res = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.hubRepo)}/issues?state=open&labels=demande-acces&per_page=100`, { okStatuses: [404] });
+      state.requests = (Array.isArray(res.json) ? res.json : []).filter((x) => !x.pull_request && x.user);
+      $('req-badge').style.display = state.requests.length ? 'inline-flex' : 'none';
+      $('req-badge').textContent = String(state.requests.length);
+
+      box.innerHTML = '';
+      if (!state.requests.length) {
+        box.innerHTML = '<div class="card" style="color:var(--text-2);">Aucune demande d’accès en attente.</div>';
+        return;
+      }
+      for (const req of state.requests) {
+        const card = document.createElement('div');
+        card.className = 'card';
+        const bodyTxt = String(req.body || '').replace(/### Qui êtes-vous[\s\S]*?\n/i, '').replace(/_No response_/gi, '').trim();
+        const projRows = state.repos.map((r) => `
+          <div class="row-item" style="padding:7px 10px;">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+              <input type="checkbox" class="grant-chk" data-repo="${esc(r.repo)}" />
+              <strong>${esc(r.repo)}</strong>
+            </label>
+            <select class="grant-perm" data-repo="${esc(r.repo)}">
+              <option value="pull">👁 Lecture seule</option>
+              <option value="push">✏️ Lecture &amp; Écriture</option>
+            </select>
+          </div>
+        `).join('') || '<div style="color:var(--text-3);font-size:12px;">Aucun projet partagé disponible.</div>';
+
+        card.innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px;">
+            <img class="avatar" src="${esc(req.user.avatar_url)}" alt="" />
+            <div><strong>@${esc(req.user.login)}</strong><div style="font-size:11px;color:var(--text-3);">${new Date(req.created_at).toLocaleString()}</div></div>
+          </div>
+          ${bodyTxt ? `<div style="padding:8px;border-radius:6px;background:var(--bg-1);font-size:12px;">${esc(bodyTxt)}</div>` : ''}
+          <div style="display:flex;flex-direction:column;gap:6px;">${projRows}</div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button class="btn btn-danger" data-a="deny">✕ Refuser</button>
+            <button class="btn btn-ol" data-a="grant">✅ Accorder</button>
+          </div>
+        `;
+        card.querySelector('[data-a="deny"]').onclick = async () => {
+          try {
+            await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.hubRepo)}/issues/${req.number}/comments`, { method: 'POST', body: { body: 'Demande non retenue.' } });
+            await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.hubRepo)}/issues/${req.number}`, { method: 'PATCH', body: { state: 'closed', state_reason: 'not_planned' } });
+            toast(`Demande de @${req.user.login} refusée`);
+            await loadRequests();
+          } catch (e) { toast(`Erreur : ${e.message}`, 4500); }
+        };
+        card.querySelector('[data-a="grant"]').onclick = async () => {
+          const grants = [];
+          card.querySelectorAll('.grant-chk:checked').forEach((chk) => {
+            const rp = chk.dataset.repo;
+            const perm = card.querySelector(`.grant-perm[data-repo="${CSS.escape(rp)}"]`).value;
+            grants.push({ repo: rp, permission: perm });
+          });
+          if (!grants.length) { toast('Cochez au moins un projet.'); return; }
+          try {
+            for (const g of grants) {
+              await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(g.repo)}/collaborators/${encodeURIComponent(req.user.login)}`, {
+                method: 'PUT',
+                body: { permission: g.permission },
+              });
+            }
+            await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.hubRepo)}/issues/${req.number}/comments`, {
+              method: 'POST',
+              body: { body: '✅ Accès accordé ! Ouvrez simplement le site LaTeXNC et connectez-vous avec GitHub : vos projets autorisés apparaîtront automatiquement.' },
+            });
+            await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.hubRepo)}/issues/${req.number}`, {
+              method: 'PATCH',
+              body: { state: 'closed', state_reason: 'completed' },
+            });
+            toast(`✓ Accès accordé à @${req.user.login} (${grants.length} projet(s))`);
+            await loadRequests();
+          } catch (e) { toast(`Erreur : ${e.message}`, 4500); }
+        };
+        box.appendChild(card);
+      }
+    } catch (e) { box.innerHTML = `<div style="color:var(--danger);">Erreur : ${esc(e.message)}</div>`; }
+  }
+  $('btn-refresh-reqs').onclick = loadRequests;
+
+  // --- Owner: Access Management (Unlimited Collaborators) ---
+  async function populateAccessSelect() {
+    const sel = $('acc-repo-select');
+    sel.innerHTML = state.repos.map((r) => `<option value="${esc(r.repo)}">${esc(r.repo)}</option>`).join('');
+    if (state.repos.length) await loadAccessForRepo(sel.value);
+    else $('access-list').innerHTML = '<div class="card" style="color:var(--text-2);">Aucun projet partagé.</div>';
+  }
+
+  async function loadAccessForRepo(repo) {
+    const box = $('access-list');
+    if (!repo) return;
+    box.innerHTML = '<div style="color:var(--text-3);">Chargement...</div>';
+    try {
+      const collabs = await ghPaginate(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/collaborators?affiliation=outside`);
+      const invs = await ghPaginate(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/invitations`);
+      const all = [
+        ...collabs.map((c) => ({ login: c.login, avatar: c.avatar_url, perm: c.permissions && c.permissions.push ? 'push' : 'pull', pending: false, invId: null })),
+        ...invs.filter((i) => i.invitee).map((i) => ({ login: i.invitee.login, avatar: i.invitee.avatar_url, perm: i.permissions === 'write' || i.permissions === 'admin' ? 'push' : 'pull', pending: true, invId: i.id })),
+      ];
+      box.innerHTML = '';
+      if (!all.length) { box.innerHTML = '<div class="card" style="color:var(--text-2);">Aucun collaborateur externe sur ce projet.</div>'; return; }
+      for (const a of all) {
+        const row = document.createElement('div');
+        row.className = 'row-item';
+        row.innerHTML = `
+          <div style="display:flex;align-items:center;gap:8px;">
+            <img class="avatar" src="${esc(a.avatar)}" alt="" />
+            <strong>@${esc(a.login)}</strong>
+            ${a.pending ? '<span class="pill pill-read">Invitation en attente</span>' : '<span class="pill pill-write">Actif</span>'}
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <select class="perm-sel">
+              <option value="pull" ${a.perm === 'pull' ? 'selected' : ''}>👁 Lecture seule</option>
+              <option value="push" ${a.perm === 'push' ? 'selected' : ''}>✏️ Lecture &amp; Écriture</option>
+            </select>
+            <button class="btn btn-danger">Retirer</button>
+          </div>
+        `;
+        row.querySelector('.perm-sel').onchange = async (e) => {
+          const perm = e.target.value;
+          try {
+            if (a.invId) {
+              await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/invitations/${a.invId}`, { method: 'PATCH', body: { permissions: perm === 'push' ? 'write' : 'read' } });
+            } else {
+              await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/collaborators/${encodeURIComponent(a.login)}`, { method: 'PUT', body: { permission: perm } });
+            }
+            toast(`✓ Droits mis à jour pour @${a.login}`);
+          } catch (err) { toast(`Erreur : ${err.message}`, 4500); loadAccessForRepo(repo); }
+        };
+        row.querySelector('.btn-danger').onclick = async () => {
+          if (!confirm(`Retirer @${a.login} de « ${repo} » ?`)) return;
+          try {
+            if (a.invId) await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/invitations/${a.invId}`, { method: 'DELETE' });
+            else await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/collaborators/${encodeURIComponent(a.login)}`, { method: 'DELETE' });
+            toast(`@${a.login} retiré`);
+            await loadAccessForRepo(repo);
+          } catch (err) { toast(`Erreur : ${err.message}`, 4500); }
+        };
+        box.appendChild(row);
+      }
+    } catch (e) { box.innerHTML = `<div style="color:var(--danger);">Erreur : ${esc(e.message)}</div>`; }
+  }
+
+  $('acc-repo-select').onchange = (e) => loadAccessForRepo(e.target.value);
+  $('btn-acc-refresh').onclick = () => loadAccessForRepo($('acc-repo-select').value);
+  $('btn-acc-add').onclick = async () => {
+    const repo = $('acc-repo-select').value;
+    const login = $('acc-add-login').value.trim().replace(/^@/, '');
+    const perm = $('acc-add-perm').value;
+    if (!repo || !login) return;
+    try {
+      await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/collaborators/${encodeURIComponent(login)}`, { method: 'PUT', body: { permission: perm } });
+      $('acc-add-login').value = '';
+      toast(`✓ Invitation envoyée à @${login}`);
+      await loadAccessForRepo(repo);
+    } catch (e) { toast(`Erreur : ${e.message}`, 4500); }
+  };
+
+  // Boot
+  updateLandingLinks();
+  if (state.token && state.org) {
+    loginWithToken(state.token).catch(() => {
+      localStorage.removeItem('latexnc_token');
+      state.token = '';
+    });
+  }
+})();
+</script>
+</body>
+</html>
