@@ -678,13 +678,25 @@ html[data-theme="light"] {
     border-radius: var(--rad-sm); cursor: pointer;
     font-size: var(--text-sm); color: var(--text-2);
     transition: background var(--tr-fast), color var(--tr-fast);
+    user-select: none;
   }
   .tree-row:hover { background: var(--bg-surface-hover); color: var(--text-1); }
   .tree-row.active {
     background: var(--ol-green-soft); color: var(--ol-green-text);
     font-weight: var(--fw-semibold);
   }
+  .tree-row.folder-selected {
+    background: var(--accent-bg); color: var(--text-1);
+  }
   .tree-row .fname { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tree-row .caret { width: 12px; text-align: center; font-size: 10px; color: var(--text-3); flex-shrink: 0; }
+  .tree-row .row-acts { display: none; align-items: center; gap: 2px; flex-shrink: 0; }
+  .tree-row:hover .row-acts { display: inline-flex; }
+  .tree-row .fmini {
+    background: none; border: none; color: var(--text-2);
+    cursor: pointer; font-size: var(--text-xs); padding: 2px 4px; border-radius: var(--rad-xs);
+  }
+  .tree-row .fmini:hover { background: var(--bg-3); color: var(--text-1); }
   .tree-row .fdel {
     display: none; background: none; border: none; color: var(--danger);
     cursor: pointer; font-size: var(--text-xs); padding: 2px 4px; border-radius: var(--rad-xs);
@@ -693,7 +705,7 @@ html[data-theme="light"] {
 
   .editor-col {
     flex: 1; min-width: 260px; display: flex; flex-direction: column;
-    border-right: 1px solid var(--divider-bg); background: var(--ed-bg);
+    border-right: 1px solid var(--divider-bg); background: var(--ed-bg); min-height: 0;
   }
   .ro-banner {
     display: none; align-items: center; gap: var(--sp-2);
@@ -707,14 +719,58 @@ html[data-theme="light"] {
     background: var(--bg-toolbar); border-bottom: 1px solid var(--border-1);
     flex-wrap: wrap;
   }
+  /* Overleaf 2025 Syntax-Highlighted LaTeX Editor */
+  .code-shell {
+    flex: 1; min-height: 0; display: flex; position: relative;
+    overflow: hidden; background: var(--ed-bg);
+  }
+  .code-gutter {
+    width: 46px; flex-shrink: 0; overflow: hidden; user-select: none;
+    padding: 14px 8px 14px 4px; text-align: right;
+    background: var(--ed-gutter); color: var(--ed-gutter-text);
+    border-right: 1px solid var(--border-1);
+    font-family: var(--font-mono); font-size: var(--ed-size); line-height: var(--ed-lh);
+  }
+  .code-gutter .gl { height: calc(var(--ed-size) * var(--ed-lh)); }
+  .code-gutter .gl.active-jump {
+    color: var(--ol-green-text); font-weight: var(--fw-bold);
+    background: var(--ol-green-soft); border-radius: var(--rad-xs);
+    padding-right: 3px;
+  }
+  .code-stage { flex: 1; min-width: 0; position: relative; overflow: hidden; }
+  .code-highlight, .code-area {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    margin: 0; padding: 14px 16px; border: none; border-radius: 0;
+    font-family: var(--font-mono); font-size: var(--ed-size); line-height: var(--ed-lh);
+    tab-size: 2; white-space: pre; overflow: auto;
+    letter-spacing: 0; word-spacing: 0; font-variant-ligatures: none;
+  }
+  .code-highlight {
+    pointer-events: none; z-index: 1; color: var(--ed-text); background: var(--ed-bg);
+  }
   .code-area {
-    flex: 1; width: 100%; border: none; border-radius: 0; resize: none;
-    padding: 14px 16px; background: var(--ed-bg); color: var(--ed-text);
-    font-family: var(--font-mono); font-size: var(--ed-size);
-    line-height: var(--ed-lh); tab-size: 2;
+    z-index: 2; resize: none; background: transparent;
+    color: transparent; caret-color: var(--ed-text);
+    -webkit-text-fill-color: transparent;
   }
   .code-area:focus { box-shadow: none; border: none; }
-  .code-area::selection { background: var(--ed-selection); }
+  .code-area::selection { background: var(--ed-selection); color: transparent; }
+  .tok-cmd { color: var(--syn-cmd); font-weight: var(--fw-medium); }
+  .tok-env { color: var(--syn-env); font-weight: var(--fw-semibold); }
+  .tok-math { color: var(--syn-math); }
+  .tok-comment { color: var(--syn-comment); font-style: italic; }
+  .tok-brace { color: var(--syn-brace); }
+  .tok-opt { color: var(--syn-opt); }
+  .tok-label { color: var(--syn-label); text-decoration: underline dotted; }
+  @keyframes webSyncFade {
+    0% { background: var(--ol-green-soft); }
+    75% { background: var(--ol-green-soft); }
+    100% { background: transparent; }
+  }
+  .code-line-flash {
+    display: inline-block; min-width: 100%; border-radius: var(--rad-xs);
+    animation: webSyncFade 1.5s ease-out forwards;
+  }
   .img-view {
     flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center;
     gap: 10px; padding: var(--sp-4); overflow: auto; background: var(--bg-1);
@@ -728,13 +784,30 @@ html[data-theme="light"] {
   /* PDF Viewer Chrome (Overleaf 2025 #2F3A4C Dark / #F4F5F6 Light) */
   .preview-col {
     flex: 1; min-width: 260px; display: flex; flex-direction: column;
-    background: var(--pdf-canvas-bg);
+    background: var(--pdf-canvas-bg); min-height: 0;
   }
   .prev-bar {
     display: flex; align-items: center; gap: 6px;
     min-height: var(--dim-pdf-toolbar-h); padding: 4px 10px;
     background: var(--bg-pdf-toolbar); border-bottom: 1px solid var(--border-1);
     flex-wrap: wrap;
+  }
+  .pdf-pages-wrap {
+    flex: 1; display: none; flex-direction: column; align-items: center;
+    gap: 16px; padding: 18px 16px; overflow: auto; background: var(--pdf-canvas-bg);
+  }
+  .pdf-pages-wrap.busy { cursor: wait; }
+  .pdf-page-card {
+    position: relative; background: var(--pdf-page-bg);
+    box-shadow: var(--shadow-pdf-page); border-radius: var(--rad-xs);
+    overflow: hidden; flex-shrink: 0;
+  }
+  .pdf-page-card canvas { display: block; }
+  .pdf-page-badge {
+    position: absolute; right: 8px; bottom: 8px;
+    background: var(--pdf-page-badge-bg); color: var(--text-on-brand);
+    font-size: var(--text-xs); font-weight: var(--fw-semibold);
+    padding: 2px 7px; border-radius: var(--rad-pill); pointer-events: none;
   }
   .pdf-frame { flex: 1; width: 100%; border: none; background: var(--pdf-canvas-bg); }
   .pdf-placeholder {
@@ -801,6 +874,7 @@ html[data-theme="light"] {
     .editor-col, .preview-col { min-height: 360px; border-right: none; }
   }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js" defer></script>
 </head>
 <body>
 
@@ -900,6 +974,7 @@ html[data-theme="light"] {
           <span id="ed-proj-name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Projet</span>
           <div style="display:flex;gap:2px;" id="ed-file-actions">
             <button class="btn btn-ghost" id="btn-add-file" title="Nouveau fichier">+📄</button>
+            <button class="btn btn-ghost" id="btn-add-folder" title="Nouveau dossier (ex: images, chapitres)">+📁</button>
             <button class="btn btn-ghost" id="btn-upload-files" title="Importer fichiers / images">⬆</button>
           </div>
           <input type="file" id="hidden-upload" multiple style="display:none;" />
@@ -921,7 +996,13 @@ html[data-theme="light"] {
           <button class="btn" id="btn-sync-pull" title="Récupérer les dernières modifications de l'équipe">↻ Actualiser</button>
           <button class="btn btn-ol" id="btn-save-push" title="Enregistrer sur GitHub et lancer la compilation PDF (Ctrl+S)">💾 Enregistrer &amp; Compiler</button>
         </div>
-        <textarea class="code-area" id="code-editor" spellcheck="false"></textarea>
+        <div class="code-shell" id="code-shell">
+          <div class="code-gutter" id="code-gutter" aria-hidden="true"></div>
+          <div class="code-stage">
+            <pre class="code-highlight" id="code-highlight" aria-hidden="true"></pre>
+            <textarea class="code-area" id="code-editor" spellcheck="false"></textarea>
+          </div>
+        </div>
         <div class="img-view" id="img-view">
           <img id="img-preview" alt="Aperçu" />
           <div id="img-meta" style="font-size:12px;color:var(--text-2);"></div>
@@ -930,17 +1011,22 @@ html[data-theme="light"] {
 
       <section class="preview-col">
         <div class="prev-bar">
-          <strong style="font-size:12px;">Aperçu PDF</strong>
-          <span id="pdf-status" style="font-size:11.5px;color:var(--text-2);"></span>
+          <button class="btn btn-ol" id="btn-quick-preview" title="Recompiler rapidement le PDF (TeXLive.net)">↻ Recompiler</button>
+          <button class="btn" id="btn-reload-pdf" title="Recharger le PDF compilé par GitHub Actions (avec SyncTeX)">↻ PDF GitHub</button>
+          <button class="btn" id="btn-dl-pdf" style="display:none;" title="Télécharger le PDF">⬇ PDF</button>
+          <div id="pdf-zoom-box" style="display:none;align-items:center;gap:3px;">
+            <button class="btn btn-ghost" id="btn-pdf-zout" title="Zoom arrière">−</button>
+            <span id="pdf-zoom-lbl" style="font-size:11.5px;min-width:38px;text-align:center;color:var(--text-2);">100%</span>
+            <button class="btn btn-ghost" id="btn-pdf-zin" title="Zoom avant">+</button>
+          </div>
           <div class="spacer"></div>
-          <button class="btn" id="btn-quick-preview" title="Aperçu rapide dans le navigateur via TeXLive.net">⚡ Aperçu rapide</button>
-          <button class="btn" id="btn-reload-pdf" title="Recharger le PDF compilé par GitHub Actions">↻ PDF GitHub</button>
-          <button class="btn btn-ol" id="btn-dl-pdf" style="display:none;">⬇ PDF</button>
+          <span id="pdf-status" style="font-size:11.5px;color:var(--text-2);"></span>
         </div>
         <div class="pdf-placeholder" id="pdf-placeholder">
           <div style="font-weight:700;color:var(--text-1);">Aperçu PDF prêt</div>
-          <div style="font-size:12px;max-width:340px;">Cliquez sur <strong>💾 Enregistrer &amp; Compiler</strong> (compilation TeX Live complète sur GitHub avec images et classes ULB) ou sur <strong>⚡ Aperçu rapide</strong> pour un rendu instantané.</div>
+          <div style="font-size:12px;max-width:360px;">Cliquez sur <strong>↻ Recompiler</strong> pour un rendu instantané ou sur <strong>💾 Enregistrer &amp; Compiler</strong> (compilation TeX Live complète sur GitHub avec images, classes ULB et SyncTeX).</div>
         </div>
+        <div class="pdf-pages-wrap" id="pdf-pages-wrap"></div>
         <iframe class="pdf-frame" id="pdf-frame" name="pdf-frame" style="display:none;"></iframe>
         <form id="latexcgi-form" action="https://texlive.net/cgi-bin/latexcgi" method="POST" target="pdf-frame" enctype="multipart/form-data" style="display:none;"></form>
       </section>
@@ -1045,7 +1131,15 @@ html[data-theme="light"] {
     commits: [],
     selectedCommit: null,
     pdfBlobUrl: null,
+    pdfBytes: null,
+    pdfZoom: 1.0,
     pdfPollTimer: null,
+    collapsedFolders: new Set(),
+    selectedFolder: '',
+    uploadTargetFolder: '',
+    jumpHighlightLine: null,
+    jumpClearTimer: null,
+    synctexData: null,
   };
 
   const $ = (id) => document.getElementById(id);
@@ -1219,11 +1313,16 @@ html[data-theme="light"] {
       const hubL = state.hubRepo.toLowerCase();
       state.repos = all
         .filter((r) => r.owner && r.owner.login.toLowerCase() === orgL && r.name.toLowerCase() !== hubL && Array.isArray(r.topics) && r.topics.includes('latexnc'))
-        .map((r) => ({
-          repo: r.name,
-          canWrite: Boolean(r.permissions && r.permissions.push),
-          updatedAt: r.pushed_at || r.updated_at || '',
-        }))
+        .map((r) => {
+          const desc = r.description || '';
+          const m = desc.match(/^Projet LaTeXNC\s*:\s*(.+)$/i);
+          return {
+            repo: r.name,
+            displayName: m ? m[1].trim() : r.name,
+            canWrite: Boolean(r.permissions && r.permissions.push),
+            updatedAt: r.pushed_at || r.updated_at || '',
+          };
+        })
         .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
 
       box.innerHTML = '';
@@ -1240,9 +1339,10 @@ html[data-theme="light"] {
         const row = document.createElement('div');
         row.className = 'row-item';
         const dt = r.updatedAt ? new Date(r.updatedAt).toLocaleString() : '—';
+        const label = r.displayName || r.repo;
         row.innerHTML = `
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <strong style="font-size:14px;">${esc(r.repo)}</strong>
+            <strong style="font-size:14px;">${esc(label)}</strong>
             <span class="pill ${r.canWrite ? 'pill-write' : 'pill-read'}">${r.canWrite ? '✏️ Lecture & Écriture' : '👁 Lecture seule'}</span>
             <span style="font-size:11.5px;color:var(--text-3);">Modifié le ${dt}</span>
           </div>
@@ -1289,22 +1389,30 @@ jobs:
         with:
           root_file: \${{ steps.detect.outputs.file }}
           latexmk_use_xelatex: false
+          args: -pdf -latexoption="-file-line-error -interaction=nonstopmode -synctex=1"
           continue_on_error: true
       - name: Publish preview PDF to pdf-preview branch
         run: |
           STEM=$(basename "\${{ steps.detect.outputs.file }}" .tex)
           DIR=$(dirname "\${{ steps.detect.outputs.file }}")
           PDF="$DIR/$STEM.pdf"
+          SYNCTEX="$DIR/$STEM.synctex.gz"
           if [ ! -f "$PDF" ]; then PDF=$(find . -maxdepth 2 -name "*.pdf" | head -n 1); fi
+          if [ ! -f "$SYNCTEX" ]; then SYNCTEX=$(find . -maxdepth 2 -name "*.synctex.gz" | head -n 1); fi
           if [ -n "$PDF" ] && [ -f "$PDF" ]; then
             mkdir -p /tmp/pdfout
             cp "$PDF" /tmp/pdfout/preview.pdf
+            if [ -n "$SYNCTEX" ] && [ -f "$SYNCTEX" ]; then cp "$SYNCTEX" /tmp/pdfout/preview.synctex.gz; fi
             git config user.name "LaTeXNC Bot"
             git config user.email "bot@latexnc.local"
             git checkout --orphan pdf-preview
             git rm -rf . || true
             cp /tmp/pdfout/preview.pdf preview.pdf
             git add preview.pdf
+            if [ -f /tmp/pdfout/preview.synctex.gz ]; then
+              cp /tmp/pdfout/preview.synctex.gz preview.synctex.gz
+              git add preview.synctex.gz
+            fi
             git commit -m "Update PDF preview"
             git push -f origin pdf-preview
           fi
@@ -1347,8 +1455,16 @@ jobs:
     state.fileCache.clear();
     state.activeFile = null;
     state.dirty = false;
+    state.selectedFolder = '';
+    state.synctexData = null;
+    state.pdfBytes = null;
+    $('pdf-pages-wrap').innerHTML = '';
+    $('pdf-pages-wrap').style.display = 'none';
+    $('pdf-zoom-box').style.display = 'none';
+    $('pdf-frame').style.display = 'none';
+    $('pdf-placeholder').style.display = 'flex';
     $('tab-btn-editor').style.display = 'inline-flex';
-    $('ed-proj-name').textContent = repoObj.repo;
+    $('ed-proj-name').textContent = repoObj.displayName || repoObj.repo;
     applyReadOnlyState();
     switchTab('editor');
     await refreshProjectFiles(true);
@@ -1394,27 +1510,168 @@ jobs:
     } catch (e) { toast(`Erreur chargement : ${e.message}`, 4500); }
   }
 
+  // --- Overleaf-Style LaTeX Syntax Highlighter & Line Gutter ---
+  function highlightLatex(src, jumpLine = null) {
+    const lines = String(src || '').replace(/\r\n/g, '\n').split('\n');
+    const out = new Array(lines.length);
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      let codePart = line, commentPart = '';
+      for (let j = 0; j < line.length; j++) {
+        if (line[j] === '%' && (j === 0 || line[j - 1] !== '\\')) {
+          codePart = line.slice(0, j); commentPart = line.slice(j); break;
+        }
+      }
+      let html = esc(codePart);
+      html = html.replace(/(\$[^$]+\$|\\\([^)]*\\\))/g, '<span class="tok-math">$1</span>');
+      html = html.replace(/(\\(?:begin|end))(\{[^}]*\})/g, '<span class="tok-env">$1</span><span class="tok-brace">$2</span>');
+      html = html.replace(/(\\(?:label|ref|eqref|pageref|cite[a-z]*))(\{[^}]*\})/g, '<span class="tok-cmd">$1</span><span class="tok-label">$2</span>');
+      html = html.replace(/(\\[a-zA-Z@]+\*?)/g, '<span class="tok-cmd">$1</span>');
+      html = html.replace(/(\[[^\]]*\])/g, '<span class="tok-opt">$1</span>');
+      if (commentPart) html += `<span class="tok-comment">${esc(commentPart)}</span>`;
+      if (jumpLine && i + 1 === jumpLine) {
+        html = `<span class="code-line-flash">${html || ' '}</span>`;
+      }
+      out[i] = html;
+    }
+    return out.join('\n') + '\n';
+  }
+
+  function renderWebEditor() {
+    const ed = $('code-editor');
+    const src = ed.value || '';
+    $('code-highlight').innerHTML = highlightLatex(src, state.jumpHighlightLine);
+    const n = src.split('\n').length;
+    const g = [];
+    for (let i = 1; i <= n; i++) {
+      g.push(`<div class="gl${state.jumpHighlightLine === i ? ' active-jump' : ''}">${i}</div>`);
+    }
+    $('code-gutter').innerHTML = g.join('');
+    syncWebScroll();
+  }
+
+  function syncWebScroll() {
+    const ed = $('code-editor');
+    $('code-highlight').scrollTop = ed.scrollTop;
+    $('code-highlight').scrollLeft = ed.scrollLeft;
+    $('code-gutter').scrollTop = ed.scrollTop;
+  }
+
+  function expandParentsOf(filePath) {
+    const parts = String(filePath || '').split('/');
+    let cur = '';
+    for (let i = 0; i < parts.length - 1; i++) {
+      cur = cur ? `${cur}/${parts[i]}` : parts[i];
+      state.collapsedFolders.delete(cur);
+    }
+  }
+
+  function jumpWebToLine(lineNum, hintWord = '') {
+    if (!lineNum || lineNum < 1) return;
+    const ed = $('code-editor');
+    const lines = ed.value.replace(/\r\n/g, '\n').split('\n');
+    const idx = Math.max(0, Math.min(lines.length - 1, lineNum - 1));
+    let offset = 0;
+    for (let i = 0; i < idx; i++) offset += lines[i].length + 1;
+    let selEnd = offset;
+    if (hintWord && hintWord.length >= 2) {
+      const posInLine = lines[idx].toLowerCase().indexOf(hintWord.toLowerCase());
+      if (posInLine >= 0) {
+        offset += posInLine;
+        selEnd = offset + hintWord.length;
+      }
+    }
+    ed.focus();
+    ed.setSelectionRange(offset, selEnd);
+    const linePx = parseFloat(getComputedStyle(ed).lineHeight) || 19.5;
+    ed.scrollTop = Math.max(0, idx * linePx - ed.clientHeight * 0.45);
+    state.jumpHighlightLine = idx + 1;
+    renderWebEditor();
+    clearTimeout(state.jumpClearTimer);
+    state.jumpClearTimer = setTimeout(() => {
+      state.jumpHighlightLine = null;
+      renderWebEditor();
+    }, 1550);
+  }
+
+  // --- Overleaf-Style Collapsible Folder Tree ---
   function renderFilesList() {
     const box = $('side-files');
     const canWrite = Boolean(state.activeRepo && state.activeRepo.canWrite);
     box.innerHTML = '';
+
+    // Build nested folder tree from flat GitHub paths (hide .gitkeep while preserving empty folders)
+    const root = { dirs: new Map(), files: [] };
     for (const f of state.files) {
-      const row = document.createElement('div');
-      row.className = 'tree-row' + (f.path === state.activeFile ? ' active' : '');
-      const ico = f.isImage ? '🖼' : f.path.endsWith('.tex') ? '📄' : f.path.endsWith('.bib') ? '📚' : '📎';
-      row.innerHTML = `<span>${ico}</span><span class="fname" title="${esc(f.path)}">${esc(f.path)}</span>${canWrite ? '<button class="fdel" title="Supprimer">✕</button>' : ''}`;
-      row.onclick = (e) => {
-        if (e.target.classList.contains('fdel')) { e.stopPropagation(); deleteRepoFile(f); return; }
-        openFile(f.path);
-      };
-      box.appendChild(row);
+      const parts = f.path.split('/').filter(Boolean);
+      let node = root;
+      let curPath = '';
+      for (let i = 0; i < parts.length - 1; i++) {
+        curPath = curPath ? `${curPath}/${parts[i]}` : parts[i];
+        if (!node.dirs.has(parts[i])) {
+          node.dirs.set(parts[i], { name: parts[i], path: curPath, dirs: new Map(), files: [] });
+        }
+        node = node.dirs.get(parts[i]);
+      }
+      const base = parts[parts.length - 1];
+      if (base !== '.gitkeep') {
+        node.files.push({ ...f, name: base });
+      }
     }
+
+    const renderNode = (node, depth) => {
+      const sortedDirs = Array.from(node.dirs.values()).sort((a, b) => a.name.localeCompare(b.name));
+      for (const d of sortedDirs) {
+        const collapsed = state.collapsedFolders.has(d.path);
+        const row = document.createElement('div');
+        row.className = 'tree-row' + (state.selectedFolder === d.path ? ' folder-selected' : '');
+        row.style.paddingLeft = `${8 + depth * 14}px`;
+        row.innerHTML = `
+          <span class="caret">${collapsed ? '▸' : '▾'}</span>
+          <span>📁</span>
+          <span class="fname" title="${esc(d.path)}">${esc(d.name)}</span>
+          ${canWrite ? `<span class="row-acts"><button class="fmini" data-fa="newfile" title="Nouveau fichier dans ${esc(d.path)}">+📄</button><button class="fmini" data-fa="upload" title="Importer dans ${esc(d.path)}">⬆</button></span>` : ''}
+        `;
+        row.onclick = (e) => {
+          const actBtn = e.target.closest('[data-fa]');
+          if (actBtn) {
+            e.stopPropagation();
+            if (actBtn.dataset.fa === 'newfile') createNewFileInFolder(d.path);
+            else if (actBtn.dataset.fa === 'upload') { state.uploadTargetFolder = d.path; $('hidden-upload').click(); }
+            return;
+          }
+          state.selectedFolder = state.selectedFolder === d.path ? '' : d.path;
+          if (collapsed) state.collapsedFolders.delete(d.path);
+          else state.collapsedFolders.add(d.path);
+          renderFilesList();
+        };
+        box.appendChild(row);
+        if (!collapsed) renderNode(d, depth + 1);
+      }
+
+      const sortedFiles = [...node.files].sort((a, b) => a.name.localeCompare(b.name));
+      for (const f of sortedFiles) {
+        const row = document.createElement('div');
+        row.className = 'tree-row' + (f.path === state.activeFile ? ' active' : '');
+        row.style.paddingLeft = `${8 + depth * 14 + (depth > 0 ? 12 : 0)}px`;
+        const ico = f.isImage ? '🖼' : f.path.endsWith('.tex') ? '📄' : f.path.endsWith('.bib') ? '📚' : '📎';
+        row.innerHTML = `<span>${ico}</span><span class="fname" title="${esc(f.path)}">${esc(f.name)}</span>${canWrite ? '<button class="fdel" title="Supprimer">✕</button>' : ''}`;
+        row.onclick = (e) => {
+          if (e.target.classList.contains('fdel')) { e.stopPropagation(); deleteRepoFile(f); return; }
+          openFile(f.path);
+        };
+        box.appendChild(row);
+      }
+    };
+
+    renderNode(root, 0);
   }
 
   async function openFile(filePath) {
     if (!state.activeRepo) return;
     const f = state.files.find((x) => x.path === filePath);
     if (!f) return;
+    expandParentsOf(filePath);
     state.activeFile = filePath;
     state.dirty = false;
     $('dirty-indicator').style.display = 'none';
@@ -1437,28 +1694,38 @@ jobs:
       }
 
       if (f.isImage) {
-        $('code-editor').style.display = 'none';
+        $('code-shell').style.display = 'none';
         $('img-view').style.display = 'flex';
         $('img-preview').src = cached.dataUrl;
         $('img-meta').textContent = filePath;
       } else {
         $('img-view').style.display = 'none';
-        $('code-editor').style.display = 'block';
+        $('code-shell').style.display = 'flex';
         $('code-editor').value = cached.text || '';
+        renderWebEditor();
       }
     } catch (e) { toast(`Erreur lecture : ${e.message}`, 4000); }
   }
 
   $('code-editor').oninput = () => {
+    renderWebEditor();
     if (!state.activeRepo || !state.activeRepo.canWrite) return;
     state.dirty = true;
     $('dirty-indicator').style.display = 'inline';
   };
+  $('code-editor').addEventListener('scroll', syncWebScroll);
 
   $('code-editor').addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
       if (state.activeRepo && state.activeRepo.canWrite) saveAndPushFile();
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      const ed = $('code-editor');
+      const s = ed.selectionStart, end = ed.selectionEnd;
+      ed.value = ed.value.slice(0, s) + '  ' + ed.value.slice(end);
+      ed.setSelectionRange(s + 2, s + 2);
+      ed.dispatchEvent(new Event('input'));
     }
   });
 
@@ -1496,41 +1763,73 @@ jobs:
   $('btn-save-push').onclick = saveAndPushFile;
   $('btn-sync-pull').onclick = async () => { await refreshProjectFiles(false); if (state.activeFile) await openFile(state.activeFile); await loadCompiledPdf(); toast('✓ Actualisé'); };
 
-  $('btn-add-file').onclick = async () => {
+  async function createNewFileInFolder(folderPrefix = '') {
     if (!state.activeRepo || !state.activeRepo.canWrite) return;
-    const p = prompt('Chemin du nouveau fichier (ex: sections/chap1.tex) :', 'nouveau.tex');
+    const def = folderPrefix ? `${folderPrefix}/nouveau.tex` : (state.selectedFolder ? `${state.selectedFolder}/nouveau.tex` : 'nouveau.tex');
+    const p = prompt('Chemin du nouveau fichier (ex: chapitres/intro.tex) :', def);
     if (!p || !p.trim()) return;
-    const clean = p.trim().replace(/^\/+/, '');
+    const clean = p.trim().replace(/^\/+/, '').replace(/\/+/g, '/');
     try {
       await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/${clean.split('/').map(encodeURIComponent).join('/')}`, {
         method: 'PUT',
         body: { message: `Ajout de ${clean}`, content: utf8ToB64(clean.endsWith('.tex') ? '% Nouveau fichier LaTeX\n' : '') },
       });
+      expandParentsOf(clean);
       await refreshProjectFiles(false);
       await openFile(clean);
       toast(`✓ ${clean} créé`);
     } catch (e) { toast(`Erreur : ${e.message}`, 4500); }
+  }
+
+  $('btn-add-file').onclick = () => createNewFileInFolder('');
+
+  $('btn-add-folder').onclick = async () => {
+    if (!state.activeRepo || !state.activeRepo.canWrite) return;
+    const def = state.selectedFolder ? `${state.selectedFolder}/images` : 'images';
+    const raw = prompt('Nom du nouveau dossier (ex: images, figures, chapitres) :', def);
+    if (!raw || !raw.trim()) return;
+    const clean = raw.trim().replace(/^\/+|\/+$/g, '').replace(/\/+/g, '/');
+    if (!clean || clean.includes('..')) { toast('Nom de dossier invalide.', 3500); return; }
+    const keepPath = `${clean}/.gitkeep`;
+    try {
+      await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/${keepPath.split('/').map(encodeURIComponent).join('/')}`, {
+        method: 'PUT',
+        body: { message: `Création du dossier ${clean}/`, content: utf8ToB64('') },
+      });
+      state.selectedFolder = clean;
+      expandParentsOf(keepPath);
+      await refreshProjectFiles(false);
+      toast(`✓ Dossier « ${clean}/ » créé`);
+    } catch (e) { toast(`Erreur création dossier : ${e.message}`, 4500); }
   };
 
-  $('btn-upload-files').onclick = () => { if (state.activeRepo && state.activeRepo.canWrite) $('hidden-upload').click(); };
+  $('btn-upload-files').onclick = () => {
+    if (state.activeRepo && state.activeRepo.canWrite) {
+      state.uploadTargetFolder = state.selectedFolder || '';
+      $('hidden-upload').click();
+    }
+  };
   $('hidden-upload').onchange = async (ev) => {
     const list = Array.from(ev.target.files || []);
     ev.target.value = '';
     if (!list.length || !state.activeRepo || !state.activeRepo.canWrite) return;
+    const prefix = state.uploadTargetFolder ? `${state.uploadTargetFolder}/` : '';
+    state.uploadTargetFolder = '';
     for (const file of list) {
       const b64 = await new Promise((res) => {
         const r = new FileReader(); r.onload = () => res(String(r.result || '').split(',')[1] || ''); r.readAsDataURL(file);
       });
-      const existing = state.files.find((x) => x.path === file.name);
+      const destPath = `${prefix}${file.name}`;
+      const existing = state.files.find((x) => x.path === destPath);
       try {
-        await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/${encodeURIComponent(file.name)}`, {
+        await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/${destPath.split('/').map(encodeURIComponent).join('/')}`, {
           method: 'PUT',
-          body: { message: `Import de ${file.name}`, content: b64, sha: existing ? existing.sha : undefined },
+          body: { message: `Import de ${destPath}`, content: b64, sha: existing ? existing.sha : undefined },
         });
       } catch (e) { toast(`Erreur ${file.name} : ${e.message}`, 4000); }
     }
     await refreshProjectFiles(false);
-    toast(`✓ ${list.length} fichier(s) importé(s)`);
+    toast(`✓ ${list.length} fichier(s) importé(s)${prefix ? ` dans ${prefix}` : ''}`);
   };
 
   async function deleteRepoFile(f) {
@@ -1547,7 +1846,166 @@ jobs:
     } catch (e) { toast(`Erreur : ${e.message}`, 4500); }
   }
 
-  // --- PDF Preview (GitHub Actions private PDF + Quick TeXLive.net Preview) ---
+  // --- Pure-JS SyncTeX Parser (for GitHub Actions preview.synctex.gz) ---
+  function parseWebSynctex(text) {
+    const inputs = new Map();
+    const pages = new Map(); // page -> [{ tag, line, x, y, w, h }]
+    let unit = 1, mag = 1000, curPage = 0;
+    const lines = String(text || '').split(/\r?\n/);
+    for (const ln of lines) {
+      if (ln.startsWith('Input:')) {
+        const idx = ln.indexOf(':', 6);
+        if (idx > 6) {
+          const tag = parseInt(ln.slice(6, idx), 10);
+          let file = ln.slice(idx + 1).trim().replace(/\\/g, '/').replace(/^\/github\/workspace\//i, '').replace(/^\.\//, '');
+          inputs.set(tag, file);
+        }
+      } else if (ln.startsWith('Unit:')) unit = parseFloat(ln.slice(5)) || 1;
+      else if (ln.startsWith('Magnification:')) mag = parseFloat(ln.slice(14)) || 1000;
+      else if (ln.startsWith('{')) {
+        curPage = parseInt(ln.slice(1), 10) || 0;
+        if (curPage && !pages.has(curPage)) pages.set(curPage, []);
+      } else if (curPage && /^[vhxkgr$\[]/.test(ln)) {
+        const m = ln.match(/^[vhxkgr$\[](\d+),(\d+):(-?\d+),(-?\d+)(?::(-?\d+),(-?\d+))?/);
+        if (m) {
+          const scale = (unit * (mag / 1000)) / 65536;
+          pages.get(curPage).push({
+            tag: parseInt(m[1], 10),
+            line: parseInt(m[2], 10),
+            x: parseInt(m[3], 10) * scale,
+            y: parseInt(m[4], 10) * scale,
+            w: m[5] ? parseInt(m[5], 10) * scale : 0,
+            h: m[6] ? parseInt(m[6], 10) * scale : 12,
+          });
+        }
+      }
+    }
+    return { inputs, pages };
+  }
+
+  function lookupWebSynctex(page, xPt, yPt) {
+    if (!state.synctexData) return { ok: false, code: 'NO_SYNCTEX_DATA' };
+    const recs = state.synctexData.pages.get(page) || [];
+    if (!recs.length) return { ok: false, code: 'NO_MATCH' };
+    let best = null, bestDist = Infinity;
+    for (const r of recs) {
+      const dx = r.w > 0 && xPt >= r.x && xPt <= r.x + r.w ? 0 : Math.min(Math.abs(xPt - r.x), Math.abs(xPt - (r.x + r.w)));
+      const dy = Math.abs(yPt - r.y);
+      const dist = dx + dy * 2.2;
+      if (dist < bestDist) { bestDist = dist; best = r; }
+    }
+    if (!best || bestDist > 60) return { ok: false, code: 'NO_MATCH' };
+    const raw = state.synctexData.inputs.get(best.tag) || '';
+    const match = state.files.find((f) => f.path === raw || raw.endsWith('/' + f.path));
+    if (!match) {
+      if (/\.(bbl|aux|toc|cls|sty)$/i.test(raw)) return { ok: false, code: 'GENERATED_FILE', raw };
+      return { ok: false, code: 'NO_MATCH' };
+    }
+    return { ok: true, file: match.path, line: best.line };
+  }
+
+  async function loadWebSynctex() {
+    state.synctexData = null;
+    if (!state.activeRepo || typeof DecompressionStream === 'undefined') return;
+    try {
+      const res = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/preview.synctex.gz?ref=pdf-preview`, { okStatuses: [404] });
+      if (res.status !== 200 || !res.json || !res.json.sha) return;
+      const blobRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/git/blobs/${res.json.sha}`);
+      const bin = atob(String(blobRes.json.content || '').replace(/\s+/g, ''));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const ds = new DecompressionStream('gzip');
+      const text = await new Response(new Blob([bytes]).stream().pipeThrough(ds)).text();
+      state.synctexData = parseWebSynctex(text);
+    } catch (_) {}
+  }
+
+  async function handleWebPdfReverseJump(pageNum, xPt, yPt) {
+    if (window.getSelection) window.getSelection().removeAllRanges();
+    if (!state.synctexData) {
+      toast('Aucune donnée SyncTeX. Cliquez sur « 💾 Enregistrer & Compiler » pour générer SyncTeX.', 3800);
+      return;
+    }
+    const hit = lookupWebSynctex(pageNum, xPt, yPt);
+    if (!hit.ok) {
+      if (hit.code === 'GENERATED_FILE') toast('Cette position provient d’un fichier généré et ne peut pas être éditée ici.', 3500);
+      else toast('Aucune correspondance source trouvée à cet endroit.', 2600);
+      return;
+    }
+    if (hit.file !== state.activeFile) await openFile(hit.file);
+    jumpWebToLine(hit.line);
+    if (state.dirty) toast(`SyncTeX → ${hit.file}:${hit.line} (PDF peut être décalé — recompilez pour actualiser)`, 3800);
+    else toast(`SyncTeX → ${hit.file}:${hit.line}`, 2200);
+  }
+
+  async function renderPdfWithPdfJs(bytes) {
+    if (!window.pdfjsLib) return false;
+    try {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+      const pdf = await window.pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
+      const wrap = $('pdf-pages-wrap');
+      wrap.innerHTML = '';
+      wrap.style.display = 'flex';
+      $('pdf-frame').style.display = 'none';
+      $('pdf-placeholder').style.display = 'none';
+      $('pdf-zoom-box').style.display = 'inline-flex';
+      $('pdf-zoom-lbl').textContent = `${Math.round(state.pdfZoom * 100)}%`;
+
+      const containerW = Math.max(300, wrap.clientWidth - 40);
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const baseVp = page.getViewport({ scale: 1 });
+        const fitScale = (containerW / baseVp.width) * state.pdfZoom;
+        const vp = page.getViewport({ scale: fitScale });
+        const card = document.createElement('div');
+        card.className = 'pdf-page-card';
+        card.style.width = `${Math.round(vp.width)}px`;
+        card.style.height = `${Math.round(vp.height)}px`;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(vp.width * dpr);
+        canvas.height = Math.round(vp.height * dpr);
+        canvas.style.width = `${Math.round(vp.width)}px`;
+        canvas.style.height = `${Math.round(vp.height)}px`;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+        const badge = document.createElement('div');
+        badge.className = 'pdf-page-badge';
+        badge.textContent = `${p} / ${pdf.numPages}`;
+        card.appendChild(canvas);
+        card.appendChild(badge);
+
+        const triggerJump = (clientX, clientY) => {
+          const rect = canvas.getBoundingClientRect();
+          const xPt = Math.max(0, (clientX - rect.left) / fitScale);
+          const yPt = Math.max(0, (clientY - rect.top) / fitScale);
+          handleWebPdfReverseJump(p, xPt, yPt);
+        };
+        card.ondblclick = (ev) => triggerJump(ev.clientX, ev.clientY);
+        let lastTap = 0;
+        card.ontouchend = (ev) => {
+          const now = Date.now();
+          if (now - lastTap < 320 && ev.changedTouches && ev.changedTouches[0]) {
+            ev.preventDefault();
+            triggerJump(ev.changedTouches[0].clientX, ev.changedTouches[0].clientY);
+          }
+          lastTap = now;
+        };
+        wrap.appendChild(card);
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  $('btn-pdf-zin').onclick = () => { state.pdfZoom = Math.min(2.2, +(state.pdfZoom + 0.15).toFixed(2)); if (state.pdfBytes) renderPdfWithPdfJs(state.pdfBytes); };
+  $('btn-pdf-zout').onclick = () => { state.pdfZoom = Math.max(0.5, +(state.pdfZoom - 0.15).toFixed(2)); if (state.pdfBytes) renderPdfWithPdfJs(state.pdfBytes); };
+
+  // --- PDF Preview (GitHub Actions private PDF + Quick TeXLive.net Recompile) ---
   async function loadCompiledPdf(silent = false) {
     if (!state.activeRepo) return false;
     $('pdf-status').textContent = 'Recherche du PDF...';
@@ -1561,13 +2019,20 @@ jobs:
       const bin = atob(String(blobRes.json.content || '').replace(/\s+/g, ''));
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      state.pdfBytes = bytes;
       if (state.pdfBlobUrl) URL.revokeObjectURL(state.pdfBlobUrl);
       state.pdfBlobUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-      $('pdf-placeholder').style.display = 'none';
-      $('pdf-frame').style.display = 'block';
-      $('pdf-frame').src = state.pdfBlobUrl;
       $('btn-dl-pdf').style.display = 'inline-flex';
-      $('pdf-status').textContent = '✓ PDF à jour (GitHub Actions)';
+      const usedPdfJs = await renderPdfWithPdfJs(bytes);
+      if (!usedPdfJs) {
+        $('pdf-pages-wrap').style.display = 'none';
+        $('pdf-zoom-box').style.display = 'none';
+        $('pdf-placeholder').style.display = 'none';
+        $('pdf-frame').style.display = 'block';
+        $('pdf-frame').src = `${state.pdfBlobUrl}#navpanes=0&toolbar=0`;
+      }
+      await loadWebSynctex();
+      $('pdf-status').textContent = state.synctexData ? '✓ PDF + SyncTeX' : '✓ PDF à jour';
       return true;
     } catch (e) {
       if (!silent) $('pdf-status').textContent = 'PDF indisponible';
@@ -1580,12 +2045,12 @@ jobs:
     let tries = 0;
     const tick = async () => {
       tries++;
-      $('pdf-status').textContent = `Compilation GitHub en cours (${tries * 6}s)...`;
+      $('pdf-status').textContent = `Compilation GitHub (${tries * 6}s)...`;
       const ok = await loadCompiledPdf(true);
       if (tries < 10) {
         state.pdfPollTimer = setTimeout(tick, 6000);
       } else if (!ok) {
-        $('pdf-status').textContent = 'Cliquez sur ↻ PDF GitHub dans quelques secondes';
+        $('pdf-status').textContent = 'Cliquez sur ↻ PDF GitHub';
       }
     };
     state.pdfPollTimer = setTimeout(tick, 10000);
@@ -1597,42 +2062,50 @@ jobs:
     const a = document.createElement('a'); a.href = state.pdfBlobUrl; a.download = `${state.activeRepo.repo}.pdf`; a.click();
   };
 
-  // Instant browser preview via HTML form POST to TeXLive.net (zero CORS!)
+  // Instant browser Recompile via HTML form POST to TeXLive.net (return=pdf without extra PDF.js sidebar!)
   $('btn-quick-preview').onclick = async () => {
     if (!state.activeRepo) return;
-    const texFiles = state.files.filter((f) => f.isText);
+    const texFiles = state.files.filter((f) => f.isText && !f.path.endsWith('/.gitkeep'));
     if (!texFiles.length) return;
-    $('pdf-status').textContent = 'Aperçu rapide en cours...';
-    const form = $('latexcgi-form');
-    form.innerHTML = '';
-    const addField = (name, val) => {
-      const el = document.createElement(name === 'filecontents[]' ? 'textarea' : 'input');
-      el.name = name; el.value = val;
-      form.appendChild(el);
-    };
-    addField('engine', 'pdflatex');
-    addField('return', 'pdfjs');
-    const mainFile = state.files.find((f) => f.path === 'main.tex') || state.files.find((f) => f.path.endsWith('.tex'));
-    const ordered = [mainFile, ...texFiles.filter((f) => f !== mainFile)].filter(Boolean);
-    for (const f of ordered.slice(0, 15)) {
-      let text = '';
-      if (f.path === state.activeFile && !f.isImage) text = $('code-editor').value;
-      else {
-        let c = state.fileCache.get(f.path);
-        if (!c) {
-          const b = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/git/blobs/${f.sha}`);
-          c = { sha: f.sha, text: b64ToUtf8(b.json.content || '') };
-          state.fileCache.set(f.path, c);
+    const btn = $('btn-quick-preview');
+    btn.disabled = true; btn.textContent = 'Compilation...';
+    $('pdf-status').textContent = 'Recompilation en cours...';
+    try {
+      const form = $('latexcgi-form');
+      form.innerHTML = '';
+      const addField = (name, val) => {
+        const el = document.createElement(name === 'filecontents[]' ? 'textarea' : 'input');
+        el.name = name; el.value = val;
+        form.appendChild(el);
+      };
+      addField('engine', 'pdflatex');
+      addField('return', 'pdf');
+      const mainFile = state.files.find((f) => f.path === 'main.tex') || state.files.find((f) => f.path.endsWith('.tex'));
+      const ordered = [mainFile, ...texFiles.filter((f) => f !== mainFile)].filter(Boolean);
+      for (const f of ordered.slice(0, 15)) {
+        let text = '';
+        if (f.path === state.activeFile && !f.isImage) text = $('code-editor').value;
+        else {
+          let c = state.fileCache.get(f.path);
+          if (!c) {
+            const b = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/git/blobs/${f.sha}`);
+            c = { sha: f.sha, text: b64ToUtf8(b.json.content || '') };
+            state.fileCache.set(f.path, c);
+          }
+          text = c.text || '';
         }
-        text = c.text || '';
+        addField('filename[]', f.path === mainFile.path ? 'document.tex' : f.path);
+        addField('filecontents[]', text);
       }
-      addField('filename[]', f.path === mainFile.path ? 'document.tex' : f.path);
-      addField('filecontents[]', text);
+      $('pdf-pages-wrap').style.display = 'none';
+      $('pdf-zoom-box').style.display = 'none';
+      $('pdf-placeholder').style.display = 'none';
+      $('pdf-frame').style.display = 'block';
+      form.submit();
+      $('pdf-status').textContent = '✓ Recompilé';
+    } finally {
+      setTimeout(() => { btn.disabled = false; btn.textContent = '↻ Recompiler'; }, 1200);
     }
-    $('pdf-placeholder').style.display = 'none';
-    $('pdf-frame').style.display = 'block';
-    form.submit();
-    $('pdf-status').textContent = '⚡ Aperçu rapide (TeXLive.net)';
   };
 
   // --- Sidebar Tabs & Overleaf-style Team History ---
@@ -1858,8 +2331,12 @@ jobs:
 
   // --- Owner: Access Management (Unlimited Collaborators) ---
   async function populateAccessSelect() {
+    await loadRepos();
     const sel = $('acc-repo-select');
-    sel.innerHTML = state.repos.map((r) => `<option value="${esc(r.repo)}">${esc(r.repo)}</option>`).join('');
+    sel.innerHTML = state.repos.map((r) => {
+      const label = r.displayName || r.repo;
+      return `<option value="${esc(r.repo)}">${esc(label)}</option>`;
+    }).join('');
     if (state.repos.length) await loadAccessForRepo(sel.value);
     else $('access-list').innerHTML = '<div class="card" style="color:var(--text-2);">Aucun projet partagé.</div>';
   }
