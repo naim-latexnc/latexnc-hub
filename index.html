@@ -1362,9 +1362,9 @@ html[data-theme="light"] {
       <span id="user-login" class="notranslate" translate="no" style="font-weight:600;font-size:12.5px;"></span>
       <span class="pill" id="user-role-pill"></span>
       <select class="lang-sel notranslate" translate="no" id="lang-select" title="Langue d'affichage / Display language">
-        <option value="fr">🇫🇷 Français</option>
-        <option value="en">🇬🇧 English</option>
-        <option value="gt">🌐 Google Traduction…</option>
+        <option value="fr">Français</option>
+        <option value="en">English</option>
+        <option value="gt">Autres langues (Google)…</option>
       </select>
       <button class="btn btn-ghost" id="btn-theme-toggle" title="Changer de thème (Clair / Sombre)">☀</button>
       <button class="btn btn-ghost" id="btn-logout" data-i18n="logout" title="Se déconnecter">Déconnexion</button>
@@ -4767,6 +4767,7 @@ jobs:
     document.documentElement.lang = uiLang === 'en' ? 'en' : 'fr';
     document.querySelectorAll('[data-i18n]').forEach((n) => { if (d[n.dataset.i18n]) n.textContent = d[n.dataset.i18n]; });
     if (typeof renderWebOutline === 'function') renderWebOutline();
+    if (window.lncSetEn) window.lncSetEn(uiLang === 'en');
   }
   let gtLoaded = false;
   function loadGoogleTranslate() {
@@ -4834,6 +4835,95 @@ jobs:
       state.token = '';
     });
   }
+})();
+</script>
+<script>
+(() => {
+  const EN = {
+    'Mes projets':'My projects','📁 Mes projets':'📁 My projects','📝 Éditeur':'📝 Editor','Éditeur':'Editor','🔔 Demandes':'🔔 Requests','🔐 Gérer les accès':'🔐 Manage access','Déconnexion':'Log out','Se déconnecter':'Log out',
+    'Projets autorisés':'Authorized projects','Seuls les projets privés auxquels vous avez accès apparaissent ici.':'Only private projects you can access appear here.',
+    '+ Nouveau projet privé':'+ New private project','↻ Actualiser':'↻ Refresh','Actualiser':'Refresh','Lecture seule':'Read only','Demandes d’accès en attente':'Pending access requests',
+    'Projets privés de l’organisation auxquels vous êtes autorisé(e) à accéder.':'Private organization projects you are allowed to access.','Projet :':'Project:','+ Ajouter':'+ Add',
+    '↻ Recompiler':'↻ Recompile','Recompiler':'Recompile','Compilation...':'Compiling...','Aperçu PDF prêt':'PDF preview ready','✓ Enregistré':'✓ Saved','Modification…':'Editing…','Sauvegarde…':'Saving…','⚠ Non enregistré':'⚠ Not saved',
+    'Fermer':'Close','Annuler':'Cancel','Supprimer':'Delete','🗑 Supprimer':'🗑 Delete','Confirmer la suppression':'Confirm deletion','Comparer':'Compare','↺ Restaurer':'↺ Restore','↺ Restaurer cette version':'↺ Restore this version','Comparaison':'Comparison',
+    'Zoom panneau':'Panel zoom','Projets':'Projects','Menu':'Menu','Historique':'History','Fichiers':'Files','Arborescence':'File tree','Plan du fichier':'File outline','Aucune section':'No sections',
+    'Nouveau fichier':'New file','Nouveau dossier':'New folder','Importer':'Upload','Historique des versions':'Version history','Menu du projet':'Project menu','Télécharger':'Download','Actions':'Actions',
+    'Paramètres de compilation':'Compile settings','Paramètres de l\'éditeur':'Editor settings','Compilateur':'Compiler','Document principal':'Main document','Thème global':'Global theme','Thème éditeur':'Editor theme','Taille police':'Font size','Interligne':'Line spacing',
+    'Aperçu math':'Math preview','Langue':'Language','Retour à la ligne (Word wrap)':'Word wrap','Auto-complétion':'Autocomplete','Fermeture auto des accolades':'Auto-close brackets','Vérification syntaxique (lint)':'Syntax check (lint)','Correcteur orthographique':'Spell checker',
+    'Sombre':'Dark','Clair':'Light','Large':'Wide','Éditeur seul':'Editor only','PDF seul':'PDF only','Éditeur + PDF':'Editor + PDF','Visuel':'Visual','Paragraphe':'Paragraph','Chapitre':'Chapter',
+    'Suivant':'Next','Remplacer':'Replace','Tout':'All','Enregistrer':'Save','Logs & Sorties':'Logs & outputs','Problèmes':'Problems','Log brut':'Raw log','Prêt':'Ready','Aucun aperçu PDF':'No PDF preview','Recompiler maintenant':'Recompile now',
+    'Mes Projets LaTeXNC':'My LaTeXNC projects','+ Nouveau projet':'+ New project','← Retour à l\'éditeur':'← Back to editor','Tous les projets':'All projects','Nom du projet':'Project name','Modifié':'Modified','Recherche projet':'Project search','Révision':'Review','Nommées':'Named','Équipe (GitHub)':'Team (GitHub)','Largeur':'Width','Hauteur':'Height','Locaux':'Local','Partagés':'Shared',
+    '✉️ Demander l’accès (connexion GitHub)':'✉️ Request access (GitHub sign-in)','🔑 Se connecter avec GitHub':'🔑 Sign in with GitHub','Se connecter →':'Sign in →','Appliquer':'Apply','Configuration de l’organisation':'Organization setup','☀ Thème':'☀ Theme',
+    'Statistiques & Nombre de mots':'Statistics & word count','Chargement de l’historique...':'Loading history...','Chargement du diff...':'Loading diff...','Aucune différence sur ce fichier.':'No differences in this file.',
+    'Autres langues (Google)…':'Other languages (Google)…','Google Traduction (toutes langues)':'Google Translate (all languages)',
+    'Annuler (Ctrl+Z)':'Undo (Ctrl+Z)','Rétablir (Ctrl+Y)':'Redo (Ctrl+Y)','Changer de thème (Clair / Sombre)':'Change theme (Light / Dark)','Télécharger le PDF':'Download PDF','Recompiler le PDF':'Recompile PDF','Rechercher...':'Search...','Remplacer par...':'Replace with...','Rechercher un projet...':'Search for a project...',
+    'Nouveau fichier, dossier ou importer':'New file, folder or upload','Fermer le panneau latéral':'Close side panel','Tout replier / déplier':'Collapse / expand all','Options':'Options','Renommer':'Rename','Télécharger (.zip)':'Download (.zip)',
+    '📄 Nouveau fichier':'📄 New file','📁 Nouveau dossier':'📁 New folder','✎ Renommer':'✎ Rename','⬇ Télécharger':'⬇ Download','↗ Déplacer vers…':'↗ Move to…','✎ Renommer le dossier':'✎ Rename folder','🗑 Supprimer le dossier':'🗑 Delete folder',
+    '📄 Nouveau fichier dans ce dossier':'📄 New file in this folder','📁 Nouveau dossier dans ce dossier':'📁 New folder in this folder','⬆ Importer dans ce dossier':'⬆ Upload into this folder','⬆ Importer des fichiers':'⬆ Upload files'
+  };
+  const PAT = [
+    [/^(\d+) sélectionné\(s\)$/, '$1 selected'], [/^✓ (.+) créé$/, '✓ $1 created'], [/^✓ (\d+) élément\(s\) supprimé\(s\)$/, '✓ $1 item(s) deleted'],
+    [/^✓ (\d+) élément\(s\) déplacé\(s\)$/, '✓ $1 item(s) moved'], [/^Version (\w+) vs Actuel$/, 'Version $1 vs Current'], [/^Erreur : (.+)$/, 'Error: $1'], [/^✓ Dossier « (.+) » créé$/, '✓ Folder « $1 » created'],
+  ];
+  const ATTRS = ['title', 'placeholder', 'aria-label'];
+  const saved = new Map();
+  let on = false, obs = null, busy = false;
+  const skip = (el) => !el || el.closest('[translate="no"],.notranslate,textarea,pre,script,style,code,.code-highlight,.code-gutter');
+  const tr = (s) => {
+    const k = s.trim(); if (!k) return null;
+    let r = EN[k];
+    if (!r) for (const [re, rep] of PAT) if (re.test(k)) { r = k.replace(re, rep); break; }
+    return r ? s.replace(k, r) : null;
+  };
+  function doText(n) {
+    if (skip(n.parentElement)) return;
+    const o = saved.has(n) ? null : tr(n.nodeValue);
+    if (o) { saved.set(n, n.nodeValue); n.nodeValue = o; }
+    else if (saved.has(n)) { const r = tr(n.nodeValue); if (r) { n.nodeValue = r; } }
+  }
+  function doEl(el) {
+    if (skip(el)) return;
+    for (const a of ATTRS) {
+      const v = el.getAttribute && el.getAttribute(a); if (!v) continue;
+      const r = tr(v); if (r) { const m = saved.get(el) || {}; if (!(a in m)) m[a] = v; saved.set(el, m); el.setAttribute(a, r); }
+    }
+  }
+  function walk(root) {
+    busy = true;
+    try {
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+      let n = w.currentNode;
+      while (n) { if (n.nodeType === 3) doText(n); else if (n.nodeType === 1) doEl(n); n = w.nextNode(); }
+    } finally { busy = false; }
+  }
+  function revert() {
+    busy = true;
+    for (const [k, v] of saved) {
+      if (k.nodeType === 3) k.nodeValue = v;
+      else for (const a in v) k.setAttribute(a, v[a]);
+    }
+    saved.clear(); busy = false;
+  }
+  window.lncSetEn = (flag) => {
+    if (flag === on) { if (on) walk(document.body); return; }
+    on = !!flag;
+    if (on) {
+      walk(document.body);
+      obs = new MutationObserver((muts) => {
+        if (busy) return;
+        busy = true;
+        try {
+          for (const m of muts) {
+            if (m.type === 'characterData') doText(m.target);
+            else if (m.type === 'attributes') doEl(m.target);
+            else m.addedNodes.forEach((x) => { if (x.nodeType === 3) doText(x); else if (x.nodeType === 1) walk(x); });
+          }
+        } finally { busy = false; }
+      });
+      obs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+    } else { if (obs) obs.disconnect(); obs = null; revert(); }
+  };
+  try { if (localStorage.getItem('latexnc_ui_lang') === 'en') window.lncSetEn(true); } catch (_) {}
 })();
 </script>
 </body>
