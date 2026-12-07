@@ -1411,7 +1411,7 @@ html[data-theme="light"] {
             <button class="ol-icon-btn ol-plus-btn" id="btn-tree-plus" title="Nouveau fichier, dossier ou importer" aria-haspopup="menu" aria-expanded="false">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </button>
-            <button class="ol-icon-btn" id="btn-tree-collapse-all" title="Tout replier / déplier">
+            <button class="ol-icon-btn" id="btn-tree-sort" title="Trier" aria-haspopup="menu">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="9" y2="18"/></svg>
             </button>
             <button class="ol-icon-btn" id="btn-tree-close" title="Fermer le panneau latéral">
@@ -1422,6 +1422,11 @@ html[data-theme="light"] {
             <button class="ol-plus-item" id="btn-add-file" data-i18n="newFile">Nouveau fichier</button>
             <button class="ol-plus-item" id="btn-add-folder" data-i18n="newFolder">Nouveau dossier</button>
             <button class="ol-plus-item" id="btn-upload-files" data-i18n="upload">Importer</button>
+          </div>
+          <div class="ol-plus-menu" id="tree-sort-menu" role="menu" style="right:40px;min-width:190px;">
+            <div style="padding:8px 16px 4px;font-size:13px;color:var(--text-2);">Trier par</div>
+            <button class="ol-plus-item" id="sort-name" style="justify-content:space-between;"><span>Nom</span><span id="sort-name-arrow"></span></button>
+            <button class="ol-plus-item" id="sort-type" style="justify-content:space-between;"><span>Type de fichier</span><span id="sort-type-arrow"></span></button>
           </div>
           <input type="file" id="hidden-upload" multiple style="display:none;" />
         </div>
@@ -2961,7 +2966,17 @@ jobs:
     const PDF_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
 
     const renderNode = (node, depth) => {
-      const sortedDirs = Array.from(node.dirs.values()).sort((a, b) => natCmp.compare(a.name, b.name));
+      const cmpTree = (a, b) => {
+        const s = state.treeSort || { by: 'name', dir: 1 };
+        if (s.by === 'type') {
+          const ea = (a.name.includes('.') ? a.name.split('.').pop() : '').toLowerCase();
+          const eb = (b.name.includes('.') ? b.name.split('.').pop() : '').toLowerCase();
+          const c = natCmp.compare(ea, eb);
+          if (c) return c * s.dir;
+        }
+        return natCmp.compare(a.name, b.name) * s.dir;
+      };
+      const sortedDirs = Array.from(node.dirs.values()).sort(cmpTree);
       for (const d of sortedDirs) {
         const collapsed = state.collapsedFolders.has(d.path);
         const flatItem = { path: d.path, name: d.name, isDir: true, depth };
@@ -3002,7 +3017,7 @@ jobs:
         if (!collapsed) renderNode(d, depth + 1);
       }
 
-      const sortedFiles = [...node.files].sort((a, b) => natCmp.compare(a.name, b.name));
+      const sortedFiles = [...node.files].sort(cmpTree);
       for (const f of sortedFiles) {
         const flatItem = { ...f, isDir: false, depth };
         state.visibleTreeItems.push(flatItem);
@@ -3210,8 +3225,22 @@ jobs:
       if (err) { toast(err, 4000); return; }
     }
     const keepPath = `${clean}/.gitkeep`;
+    if (state.files.some((f) => f.path === keepPath || f.path.startsWith(`${clean}/`))) {
+      state.collapsedFolders.delete(clean); saveTreeCollapseState(); state.selectedFolder = clean; renderFilesList();
+      toast(`Le dossier « ${clean}/ » existe déjà.`, 3500);
+      return;
+    }
     try {
-      await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/${keepPath.split('/').map(encodeURIComponent).join('/')}`, {
+      const apiPath = `/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/${keepPath.split('/').map(encodeURIComponent).join('/')}`;
+      const existing = await gh(apiPath, { okStatuses: [404] });
+      if (existing.status === 200 && existing.json && existing.json.sha) {
+        state.selectedFolder = clean;
+        expandParentsOf(keepPath);
+        await refreshProjectFiles(false);
+        toast(`Le dossier « ${clean}/ » existe déjà.`, 3500);
+        return;
+      }
+      await gh(apiPath, {
         method: 'PUT',
         body: { message: `Création du dossier ${clean}/`, content: utf8ToB64('') },
       });
@@ -3434,7 +3463,16 @@ jobs:
     if (!p || !p.trim()) return;
     const clean = p.trim().replace(/^\/+/, '').replace(/\/+/g, '/');
     try {
-      await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/${clean.split('/').map(encodeURIComponent).join('/')}`, {
+      const apiPath = `/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/${clean.split('/').map(encodeURIComponent).join('/')}`;
+      const existing = await gh(apiPath, { okStatuses: [404] });
+      if (existing.status === 200 && existing.json && existing.json.sha) {
+        expandParentsOf(clean);
+        await refreshProjectFiles(false);
+        await openFile(clean);
+        toast(`Le fichier « ${clean} » existe déjà.`, 3500);
+        return;
+      }
+      await gh(apiPath, {
         method: 'PUT',
         body: { message: `Ajout de ${clean}`, content: utf8ToB64(clean.endsWith('.tex') ? '% Nouveau fichier LaTeX\n' : '') },
       });
@@ -3872,6 +3910,29 @@ jobs:
     if (!e.target.closest('#tree-plus-menu') && !e.target.closest('#btn-tree-plus')) closePlusMenu();
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePlusMenu(); });
+
+  // --- Sort menu (Name / File type, click again to reverse) ---
+  state.treeSort = (() => { try { return JSON.parse(localStorage.getItem('latexnc_tree_sort') || '') || { by: 'name', dir: 1 }; } catch (_) { return { by: 'name', dir: 1 }; } })();
+  function paintSort() {
+    const s = state.treeSort;
+    const arrow = (d) => d === 1 ? '↓' : '↑';
+    $('sort-name-arrow').textContent = s.by === 'name' ? arrow(s.dir) : '';
+    $('sort-type-arrow').textContent = s.by === 'type' ? arrow(s.dir) : '';
+    $('sort-name').style.fontWeight = s.by === 'name' ? '700' : '500';
+    $('sort-type').style.fontWeight = s.by === 'type' ? '700' : '500';
+  }
+  function setSort(by) {
+    const s = state.treeSort;
+    state.treeSort = s.by === by ? { by, dir: -s.dir } : { by, dir: 1 };
+    try { localStorage.setItem('latexnc_tree_sort', JSON.stringify(state.treeSort)); } catch (_) {}
+    paintSort(); renderFilesList();
+  }
+  paintSort();
+  $('btn-tree-sort').onclick = (e) => { e.stopPropagation(); closePlusMenu(); $('tree-sort-menu').classList.toggle('open'); };
+  $('sort-name').onclick = (e) => { e.stopPropagation(); setSort('name'); };
+  $('sort-type').onclick = (e) => { e.stopPropagation(); setSort('type'); };
+  document.addEventListener('click', (e) => { if (!e.target.closest('#tree-sort-menu') && !e.target.closest('#btn-tree-sort')) $('tree-sort-menu').classList.remove('open'); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('tree-sort-menu').classList.remove('open'); });
 
   if ($('btn-tree-collapse-all')) {
     $('btn-tree-collapse-all').onclick = () => {
@@ -4857,7 +4918,7 @@ jobs:
     'Statistiques & Nombre de mots':'Statistics & word count','Chargement de l’historique...':'Loading history...','Chargement du diff...':'Loading diff...','Aucune différence sur ce fichier.':'No differences in this file.',
     'Autres langues (Google)…':'Other languages (Google)…','Google Traduction (toutes langues)':'Google Translate (all languages)',
     'Annuler (Ctrl+Z)':'Undo (Ctrl+Z)','Rétablir (Ctrl+Y)':'Redo (Ctrl+Y)','Changer de thème (Clair / Sombre)':'Change theme (Light / Dark)','Télécharger le PDF':'Download PDF','Recompiler le PDF':'Recompile PDF','Rechercher...':'Search...','Remplacer par...':'Replace with...','Rechercher un projet...':'Search for a project...',
-    'Nouveau fichier, dossier ou importer':'New file, folder or upload','Fermer le panneau latéral':'Close side panel','Tout replier / déplier':'Collapse / expand all','Options':'Options','Renommer':'Rename','Télécharger (.zip)':'Download (.zip)',
+    'Nouveau fichier, dossier ou importer':'New file, folder or upload','Trier par':'Sort by','Nom':'Name','Type de fichier':'File type','Trier':'Sort','Fermer le panneau latéral':'Close side panel','Tout replier / déplier':'Collapse / expand all','Options':'Options','Renommer':'Rename','Télécharger (.zip)':'Download (.zip)',
     '📄 Nouveau fichier':'📄 New file','📁 Nouveau dossier':'📁 New folder','✎ Renommer':'✎ Rename','⬇ Télécharger':'⬇ Download','↗ Déplacer vers…':'↗ Move to…','✎ Renommer le dossier':'✎ Rename folder','🗑 Supprimer le dossier':'🗑 Delete folder',
     '📄 Nouveau fichier dans ce dossier':'📄 New file in this folder','📁 Nouveau dossier dans ce dossier':'📁 New folder in this folder','⬆ Importer dans ce dossier':'⬆ Upload into this folder','⬆ Importer des fichiers':'⬆ Upload files'
   };
