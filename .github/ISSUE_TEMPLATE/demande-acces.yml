@@ -1,0 +1,19 @@
+name: Demande d'accès
+description: Demandez l'accès aux projets LaTeXNC de cet espace privé.
+title: "Demande d'accès"
+labels:
+  - demande-acces
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Votre identifiant GitHub sera automatiquement transmis au propriétaire.
+        ⚠️ Ce formulaire est public : n'y indiquez aucune information confidentielle.
+  - type: textarea
+    id: message
+    attributes:
+      label: Qui êtes-vous / pourquoi demandez-vous l'accès ? (optionnel)
+      description: Exemple — Prénom Nom, binôme ou groupe du cours.
+      placeholder: Bonjour, je souhaite collaborer sur notre projet LaTeX.
+    validations:
+      required: false
