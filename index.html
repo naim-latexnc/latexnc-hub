@@ -3068,10 +3068,29 @@ jobs:
   }
   function applyHistoryEntry(entry) {
     const ed = $('code-editor');
-    ed.value = entry.text;
-    ed.focus();
-    const p = Math.min(entry.text.length, entry.pos || 0);
-    ed.setSelectionRange(p, p);
+    const prevScrollTop = ed.scrollTop;
+    const prevScrollLeft = ed.scrollLeft;
+    const prevText = ed.value;
+    const nextText = entry.text;
+    // Keep cursor at exact edit spot (or previous cursor position), never jumping to line 1!
+    let targetPos = typeof entry.pos === 'number' && entry.pos > 0 ? entry.pos : ed.selectionStart || 0;
+    if (prevText !== nextText) {
+      let diffPos = 0;
+      const minLen = Math.min(prevText.length, nextText.length);
+      while (diffPos < minLen && prevText[diffPos] === nextText[diffPos]) diffPos++;
+      targetPos = diffPos;
+    }
+    targetPos = Math.max(0, Math.min(nextText.length, targetPos));
+    ed.value = nextText;
+    try { ed.focus({ preventScroll: true }); } catch (_) { ed.focus(); }
+    ed.setSelectionRange(targetPos, targetPos);
+    ed.scrollTop = prevScrollTop;
+    ed.scrollLeft = prevScrollLeft;
+    requestAnimationFrame(() => {
+      ed.scrollTop = prevScrollTop;
+      ed.scrollLeft = prevScrollLeft;
+      syncWebScroll();
+    });
     updateWebActiveLine();
     renderWebEditor();
     state.dirty = true;
@@ -3444,20 +3463,78 @@ jobs:
     }
   }
 
-  function pollCompiledPdf() {
+  async function ensureCompileWorkflow() {
+    if (!state.activeRepo || !state.activeRepo.canWrite) return;
+    const apiPath = `/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/.github/workflows/compile.yml`;
+    const check = await gh(apiPath, { okStatuses: [404] });
+    if (check.status === 404) {
+      await gh(apiPath, {
+        method: 'PUT',
+        body: { message: 'Activation compilation TeX Live complète (LaTeXNC)', content: utf8ToB64(compileWorkflowYml()) },
+      });
+    }
+  }
+
+  function extractIncludedGraphics(texSrc) {
+    const uncommented = String(texSrc || '').replace(/(^|[^\\])%.*$/gm, '$1');
+    const out = [];
+    const re = /\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}/g;
+    let m;
+    while ((m = re.exec(uncommented)) !== null) {
+      const p = m[1].trim().replace(/^\.\//, '');
+      if (p) out.push(p);
+    }
+    return Array.from(new Set(out));
+  }
+
+  function hasProjectFileForGraphic(refPath) {
+    const low = refPath.toLowerCase();
+    return state.files.some((f) => {
+      const fl = f.path.toLowerCase();
+      return fl === low || fl === `${low}.pdf` || fl === `${low}.png` || fl === `${low}.jpg` || fl === `${low}.jpeg`;
+    });
+  }
+
+  async function waitAndLoadGitHubPdf(triggerTimeMs) {
     clearTimeout(state.pdfPollTimer);
+    const repo = state.activeRepo.repo;
     let tries = 0;
-    const tick = async () => {
+    const poll = async () => {
       tries++;
-      $('pdf-status').textContent = `Compilation GitHub (${tries * 6}s)...`;
-      const ok = await loadCompiledPdf(true);
-      if (tries < 10) {
-        state.pdfPollTimer = setTimeout(tick, 6000);
-      } else if (!ok) {
-        $('pdf-status').textContent = 'Cliquez sur ↻ Recompiler';
+      try {
+        const runs = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/actions/runs?per_page=3`, { okStatuses: [403, 404] });
+        const list = (runs.json && runs.json.workflow_runs) || [];
+        const recent = list.find((r) => new Date(r.created_at).getTime() >= triggerTimeMs - 15000) || list[0];
+        if (recent) {
+          if (recent.status === 'queued') $('pdf-status').textContent = `⏳ TeX Live en file (${tries * 4}s)…`;
+          else if (recent.status === 'in_progress') $('pdf-status').textContent = `⚙ Compilation TeX Live + figures (${tries * 4}s)…`;
+          else if (recent.status === 'completed') {
+            if (recent.conclusion === 'success') {
+              const ok = await loadCompiledPdf(true);
+              if (ok) { toast('✓ PDF compilé avec toutes les figures !', 3000); return; }
+            } else {
+              $('pdf-status').textContent = '⚠ Erreur compilation TeX Live';
+              toast('Erreur lors de la compilation GitHub Actions (vérifiez vos fichiers/figures).', 5000);
+              return;
+            }
+          }
+        } else {
+          $('pdf-status').textContent = `⚙ Compilation TeX Live (${tries * 4}s)…`;
+        }
+      } catch (_) {
+        $('pdf-status').textContent = `⚙ Compilation TeX Live (${tries * 4}s)…`;
+      }
+      if (tries < 35) {
+        state.pdfPollTimer = setTimeout(poll, 4000);
+      } else {
+        await loadCompiledPdf(true);
       }
     };
-    state.pdfPollTimer = setTimeout(tick, 10000);
+    state.pdfPollTimer = setTimeout(poll, 4000);
+  }
+
+  function pollCompiledPdf() {
+    waitAndLoadGitHubPdf(Date.now());
   }
 
   $('btn-dl-pdf').onclick = () => {
@@ -3465,7 +3542,8 @@ jobs:
     const a = document.createElement('a'); a.href = state.pdfBlobUrl; a.download = `${state.activeRepo.repo}.pdf`; a.click();
   };
 
-  // Instant browser Recompile via HTML form POST to TeXLive.net (return=pdf without extra PDF.js sidebar!)
+  // Smart Recompile: uses full TeX Live on GitHub Actions when project has images/PDFs/classes,
+  // or instant TeXLive.net for pure-text docs (with draft fallback if referenced figures aren't uploaded yet!)
   $('btn-quick-preview').onclick = async () => {
     if (!state.activeRepo) return;
     const texFiles = state.files.filter((f) => f.isText && !f.path.endsWith('/.gitkeep'));
@@ -3474,6 +3552,42 @@ jobs:
     btn.disabled = true; btn.textContent = 'Compilation...';
     $('pdf-status').textContent = 'Recompilation en cours...';
     try {
+      const mainFile = state.files.find((f) => f.path === 'main.tex') || state.files.find((f) => f.path.endsWith('.tex'));
+      const activeText = state.activeFile && !state.files.find((x) => x.path === state.activeFile && x.isImage)
+        ? $('code-editor').value
+        : '';
+      const gfxRefs = extractIncludedGraphics(activeText);
+      const missingGfx = gfxRefs.filter((p) => !hasProjectFileForGraphic(p));
+      const hasPresentGfx = gfxRefs.some((p) => hasProjectFileForGraphic(p));
+      const hasBinaryAssets = state.files.some((f) => f.isImage || f.path.toLowerCase().endsWith('.pdf') || f.path.toLowerCase().endsWith('.cls') || f.path.toLowerCase().endsWith('.bib'));
+
+      // Case 1: Project has uploaded figures/classes/bib -> compile via real TeX Live (GitHub Actions) so binary images & subfolders render cleanly!
+      if ((hasPresentGfx || (hasBinaryAssets && !missingGfx.length)) && state.activeRepo.canWrite) {
+        const t0 = Date.now();
+        $('pdf-status').textContent = '⚙ Envoi vers TeX Live (figures incluses)…';
+        await ensureCompileWorkflow().catch(() => {});
+        let triggeredBySave = false;
+        if (state.dirty) {
+          await saveAndPushFile(true);
+          triggeredBySave = true;
+        }
+        if (!triggeredBySave) {
+          await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/actions/workflows/compile.yml/dispatches`, {
+            method: 'POST',
+            okStatuses: [204, 404, 422],
+            body: { ref: 'main' },
+          });
+        }
+        toast('⚙ Compilation TeX Live complète avec vos figures (~20–30s)…', 4500);
+        waitAndLoadGitHubPdf(t0);
+        return;
+      }
+
+      // Case 2: Figures are referenced in LaTeX but NOT uploaded in the project yet -> warn user + compile in draft mode so preview doesn't crash!
+      if (missingGfx.length) {
+        toast(`⚠ Figure(s) manquante(s) dans le projet : ${missingGfx.slice(0, 3).join(', ')}${missingGfx.length > 3 ? '…' : ''} — glissez votre dossier figures/ dans la colonne de gauche ! (Aperçu brouillon affiché)`, 7000);
+      }
+
       const form = $('latexcgi-form');
       form.innerHTML = '';
       const addField = (name, val) => {
@@ -3483,7 +3597,6 @@ jobs:
       };
       addField('engine', 'pdflatex');
       addField('return', 'pdf');
-      const mainFile = state.files.find((f) => f.path === 'main.tex') || state.files.find((f) => f.path.endsWith('.tex'));
       const ordered = [mainFile, ...texFiles.filter((f) => f !== mainFile)].filter(Boolean);
       for (const f of ordered.slice(0, 15)) {
         let text = '';
@@ -3497,6 +3610,10 @@ jobs:
           }
           text = c.text || '';
         }
+        // If figures are missing locally, pass draft to graphicx ONLY in the preview copy so TeXLive.net renders clean placeholder boxes instead of crashing
+        if (f.path === mainFile.path && missingGfx.length) {
+          text = `\\PassOptionsToPackage{draft}{graphicx}\n${text}`;
+        }
         addField('filename[]', f.path === mainFile.path ? 'document.tex' : f.path);
         addField('filecontents[]', text);
       }
@@ -3506,7 +3623,7 @@ jobs:
       applyPdfZoom(state.pdfZoom);
       form.submit();
       if (state.dirty) saveAndPushFile(true);
-      $('pdf-status').textContent = '✓ Recompilé';
+      $('pdf-status').textContent = missingGfx.length ? '⚠ Aperçu brouillon (figures manquantes)' : '✓ Recompilé';
     } finally {
       setTimeout(() => { btn.disabled = false; btn.textContent = '↻ Recompiler'; }, 1200);
     }
