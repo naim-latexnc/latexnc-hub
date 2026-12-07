@@ -88,6 +88,7 @@
   --dim-pdf-toolbar-h: 36px;
   --dim-divider-w: 6px;
   --dim-tree-row-h: 28px;
+  --dim-tree-indent: 14px;
   --dim-dash-side-w: 240px;
   --dim-dash-row-h: 48px;
   --dim-modal-sm: 440px;
@@ -193,22 +194,41 @@
   --diff-add-bg: rgba(24, 88, 54, 0.48);
   --diff-del-bg: rgba(248, 113, 113, 0.22);
 
-  /* Code Editor Surface & Syntax (Overleaf 2025 Dark) */
-  --ed-bg: var(--n-900);
-  --ed-gutter: var(--n-900);
+  /* File Tree Interactive States (Dark Chrome — measured #205938 active green) */
+  --tree-selected-bg: #205938;
+  --tree-selected-text: #ffffff;
+  --tree-multi-bg: rgba(97, 175, 239, 0.20);
+  --tree-multi-border: rgba(97, 175, 239, 0.55);
+  --tree-drop-bg: rgba(9, 136, 66, 0.28);
+  --tree-drop-border: #098842;
+
+  /* Code Editor Surface & Syntax — DEFAULT: Overleaf 2025 Pure White Light Theme */
+  --ed-bg: #ffffff;
+  --ed-gutter: #f2f2f2;
+  --ed-gutter-border: #e4e8ee;
   --ed-gutter-text: #6e757f;
-  --ed-text: #e6eaed;
-  --ed-active-line: #434759;
-  --ed-selection: rgba(97, 175, 239, 0.32);
+  --ed-gutter-active: #3c3a3b;
+  --ed-text: #1b222c;
+  --ed-active-line: #ededed;
+  --ed-selection: rgba(31, 111, 235, 0.20);
+  --ed-synctex-jump: rgba(9, 136, 66, 0.16);
   --ed-size: 13px;
   --ed-lh: 1.5;
-  --syn-cmd: #c678dd;
-  --syn-env: #e5c07b;
-  --syn-math: #7fcca1;
-  --syn-comment: #6e757f;
-  --syn-brace: #afb5c0;
-  --syn-opt: #9897d0;
-  --syn-label: #61afef;
+  --syn-cmd: #1f1fa8;
+  --syn-env: #1f1fa8;
+  --syn-env-name: #7a1e48;
+  --syn-heading: #1b222c;
+  --syn-math: #2d6b35;
+  --syn-comment: #5f7569;
+  --syn-brace: #495365;
+  --syn-opt: #0f6e7a;
+  --syn-label: #6b21a8;
+  --syn-url: #1d5fb8;
+  --syn-verb: #8c3b2b;
+  --syn-verb-bg: #f4f5f6;
+  --syn-special: #a65000;
+  --syn-num: #0b6e4f;
+  --syn-invalid: #c62828;
 
   /* Scrollbar (Dark) */
   --scroll-track: transparent;
@@ -286,20 +306,39 @@ html[data-theme="light"] {
   --diff-add-bg: #e5f5ec;
   --diff-del-bg: #fdecec;
 
-  /* Code Editor Surface & Syntax (Overleaf 2025 Light) */
-  --ed-bg: var(--n-white);
-  --ed-gutter: var(--n-white);
-  --ed-gutter-text: var(--n-500);
-  --ed-text: var(--n-900);
-  --ed-active-line: #f0f4f8;
-  --ed-selection: rgba(29, 95, 184, 0.18);
-  --syn-cmd: #7a2e8c;
-  --syn-env: #9a5b00;
-  --syn-math: #098842;
-  --syn-comment: #677283;
+  /* File Tree Interactive States (Light Chrome) */
+  --tree-selected-bg: #e5f5ec;
+  --tree-selected-text: #065a2b;
+  --tree-multi-bg: #ebf3fe;
+  --tree-multi-border: #1d5fb8;
+  --tree-drop-bg: #e5f5ec;
+  --tree-drop-border: #098842;
+
+  /* Code Editor Surface & Syntax (Overleaf 2025 Light Default) */
+  --ed-bg: #ffffff;
+  --ed-gutter: #f2f2f2;
+  --ed-gutter-border: #e4e8ee;
+  --ed-gutter-text: #6e757f;
+  --ed-gutter-active: #3c3a3b;
+  --ed-text: #1b222c;
+  --ed-active-line: #ededed;
+  --ed-selection: rgba(31, 111, 235, 0.20);
+  --ed-synctex-jump: rgba(9, 136, 66, 0.16);
+  --syn-cmd: #1f1fa8;
+  --syn-env: #1f1fa8;
+  --syn-env-name: #7a1e48;
+  --syn-heading: #1b222c;
+  --syn-math: #2d6b35;
+  --syn-comment: #5f7569;
   --syn-brace: #495365;
-  --syn-opt: #1d5fb8;
-  --syn-label: #0f62fe;
+  --syn-opt: #0f6e7a;
+  --syn-label: #6b21a8;
+  --syn-url: #1d5fb8;
+  --syn-verb: #8c3b2b;
+  --syn-verb-bg: #f4f5f6;
+  --syn-special: #a65000;
+  --syn-num: #0b6e4f;
+  --syn-invalid: #c62828;
 
   /* Scrollbar (Light) */
   --scroll-track: transparent;
@@ -358,91 +397,195 @@ html[data-theme="light"] {
     --shadow-pdf-page: 0 2px 10px rgba(15, 23, 42, 0.18);
     --diff-add-bg: #e5f5ec;
     --diff-del-bg: #fdecec;
-    --ed-bg: var(--n-white);
-    --ed-gutter: var(--n-white);
-    --ed-gutter-text: var(--n-500);
-    --ed-text: var(--n-900);
-    --ed-active-line: #f0f4f8;
-    --ed-selection: rgba(29, 95, 184, 0.18);
-    --syn-cmd: #7a2e8c;
-    --syn-env: #9a5b00;
-    --syn-math: #098842;
-    --syn-comment: #677283;
+    --tree-selected-bg: #e5f5ec;
+    --tree-selected-text: #065a2b;
+    --tree-multi-bg: #ebf3fe;
+    --tree-multi-border: #1d5fb8;
+    --tree-drop-bg: #e5f5ec;
+    --tree-drop-border: #098842;
+    --ed-bg: #ffffff;
+    --ed-gutter: #f2f2f2;
+    --ed-gutter-border: #e4e8ee;
+    --ed-gutter-text: #6e757f;
+    --ed-gutter-active: #3c3a3b;
+    --ed-text: #1b222c;
+    --ed-active-line: #ededed;
+    --ed-selection: rgba(31, 111, 235, 0.20);
+    --ed-synctex-jump: rgba(9, 136, 66, 0.16);
+    --syn-cmd: #1f1fa8;
+    --syn-env: #1f1fa8;
+    --syn-env-name: #7a1e48;
+    --syn-heading: #1b222c;
+    --syn-math: #2d6b35;
+    --syn-comment: #5f7569;
     --syn-brace: #495365;
-    --syn-opt: #1d5fb8;
-    --syn-label: #0f62fe;
+    --syn-opt: #0f6e7a;
+    --syn-label: #6b21a8;
+    --syn-url: #1d5fb8;
+    --syn-verb: #8c3b2b;
+    --syn-verb-bg: #f4f5f6;
+    --syn-special: #a65000;
+    --syn-num: #0b6e4f;
+    --syn-invalid: #c62828;
     --scroll-thumb: rgba(73, 83, 101, 0.22);
     --scroll-thumb-hover: rgba(73, 83, 101, 0.38);
   }
 }
 
 /* ============================================================================
- * INDEPENDENT CODE EDITOR THEMES (Selectable in Settings -> Appearance)
+ * INDEPENDENT CODE EDITOR THEMES (Selectable in Settings -> Editor Theme)
  * ============================================================================ */
+.ed-theme-dark {
+  --ed-bg: #1b222c;
+  --ed-gutter: #1a222d;
+  --ed-gutter-border: #26303c;
+  --ed-gutter-text: #6e757f;
+  --ed-gutter-active: #e6eaed;
+  --ed-text: #e6eaed;
+  --ed-active-line: #2c3645;
+  --ed-selection: rgba(97, 175, 239, 0.32);
+  --ed-synctex-jump: rgba(24, 88, 54, 0.55);
+  --syn-cmd: #7cc4fa;
+  --syn-env: #c678dd;
+  --syn-env-name: #e5c07b;
+  --syn-heading: #ffffff;
+  --syn-math: #7fcca1;
+  --syn-comment: #7f8c9b;
+  --syn-brace: #afb5c0;
+  --syn-opt: #d19a66;
+  --syn-label: #c084fc;
+  --syn-url: #61afef;
+  --syn-verb: #f8a5a5;
+  --syn-verb-bg: #26303c;
+  --syn-special: #f9d28e;
+  --syn-num: #98c379;
+  --syn-invalid: #f87171;
+}
 .ed-theme-monokai {
   --ed-bg: #272822;
   --ed-gutter: #22231e;
+  --ed-gutter-border: #3a3932;
   --ed-gutter-text: #75715e;
+  --ed-gutter-active: #f8f8f2;
   --ed-text: #f8f8f2;
   --ed-active-line: #3e3d32;
+  --ed-selection: rgba(166, 226, 46, 0.22);
   --syn-cmd: #66d9ef;
   --syn-env: #f92672;
+  --syn-env-name: #e6db74;
+  --syn-heading: #ffffff;
   --syn-math: #a6e22e;
   --syn-comment: #75715e;
   --syn-brace: #e6db74;
   --syn-opt: #ae81ff;
+  --syn-label: #fd971f;
+  --syn-url: #66d9ef;
+  --syn-verb: #f92672;
+  --syn-verb-bg: #3e3d32;
+  --syn-special: #fd971f;
+  --syn-num: #ae81ff;
+  --syn-invalid: #f92672;
 }
 .ed-theme-solarized {
   --ed-bg: #002b36;
   --ed-gutter: #073642;
+  --ed-gutter-border: #0e4a59;
   --ed-gutter-text: #586e75;
+  --ed-gutter-active: #eee8d5;
   --ed-text: #93a1a1;
   --ed-active-line: #073642;
+  --ed-selection: rgba(38, 139, 210, 0.30);
   --syn-cmd: #268bd2;
   --syn-env: #cb4b16;
+  --syn-env-name: #b58900;
+  --syn-heading: #eee8d5;
   --syn-math: #2aa198;
   --syn-comment: #586e75;
   --syn-brace: #b58900;
   --syn-opt: #d33682;
+  --syn-label: #6c71c4;
+  --syn-url: #268bd2;
+  --syn-verb: #dc322f;
+  --syn-verb-bg: #073642;
+  --syn-special: #cb4b16;
+  --syn-num: #859900;
+  --syn-invalid: #dc322f;
 }
 .ed-theme-nord {
   --ed-bg: #2e3440;
   --ed-gutter: #292e39;
+  --ed-gutter-border: #3b4252;
   --ed-gutter-text: #616e88;
+  --ed-gutter-active: #eceff4;
   --ed-text: #eceff4;
   --ed-active-line: #3b4252;
+  --ed-selection: rgba(136, 192, 208, 0.25);
   --syn-cmd: #88c0d0;
   --syn-env: #b48ead;
+  --syn-env-name: #ebcb8b;
+  --syn-heading: #eceff4;
   --syn-math: #a3be8c;
   --syn-comment: #616e88;
   --syn-brace: #ebcb8b;
   --syn-opt: #d08770;
+  --syn-label: #81a1c1;
+  --syn-url: #88c0d0;
+  --syn-verb: #bf616a;
+  --syn-verb-bg: #3b4252;
+  --syn-special: #d08770;
+  --syn-num: #b48ead;
+  --syn-invalid: #bf616a;
 }
 .ed-theme-dracula {
   --ed-bg: #282a36;
   --ed-gutter: #242631;
+  --ed-gutter-border: #44475a;
   --ed-gutter-text: #6272a4;
+  --ed-gutter-active: #f8f8f2;
   --ed-text: #f8f8f2;
   --ed-active-line: #44475a;
+  --ed-selection: rgba(189, 147, 249, 0.28);
   --syn-cmd: #8be9fd;
   --syn-env: #ff79c6;
+  --syn-env-name: #f1fa8c;
+  --syn-heading: #ffffff;
   --syn-math: #50fa7b;
   --syn-comment: #6272a4;
   --syn-brace: #f1fa8c;
   --syn-opt: #bd93f9;
+  --syn-label: #ffb86c;
+  --syn-url: #8be9fd;
+  --syn-verb: #ff5555;
+  --syn-verb-bg: #44475a;
+  --syn-special: #ffb86c;
+  --syn-num: #bd93f9;
+  --syn-invalid: #ff5555;
 }
 .ed-theme-light {
   --ed-bg: #ffffff;
-  --ed-gutter: #ffffff;
-  --ed-gutter-text: #8f96a3;
+  --ed-gutter: #f2f2f2;
+  --ed-gutter-border: #e4e8ee;
+  --ed-gutter-text: #6e757f;
+  --ed-gutter-active: #3c3a3b;
   --ed-text: #1b222c;
-  --ed-active-line: #f0f4f8;
-  --syn-cmd: #7a2e8c;
-  --syn-env: #9a5b00;
-  --syn-math: #098842;
-  --syn-comment: #677283;
+  --ed-active-line: #ededed;
+  --ed-selection: rgba(31, 111, 235, 0.20);
+  --ed-synctex-jump: rgba(9, 136, 66, 0.16);
+  --syn-cmd: #1f1fa8;
+  --syn-env: #1f1fa8;
+  --syn-env-name: #7a1e48;
+  --syn-heading: #1b222c;
+  --syn-math: #2d6b35;
+  --syn-comment: #5f7569;
   --syn-brace: #495365;
-  --syn-opt: #1d5fb8;
+  --syn-opt: #0f6e7a;
+  --syn-label: #6b21a8;
+  --syn-url: #1d5fb8;
+  --syn-verb: #8c3b2b;
+  --syn-verb-bg: #f4f5f6;
+  --syn-special: #a65000;
+  --syn-num: #0b6e4f;
+  --syn-invalid: #c62828;
 }
 
 /* ============================================================================
@@ -643,16 +786,38 @@ html[data-theme="light"] {
   }
   .row-item:hover { border-color: var(--border-2); background: var(--bg-surface-hover); }
 
-  /* Studio Workspace (Overleaf 2025 3-Pane Editor) */
+  /* Studio Workspace (Overleaf 2025 3-Pane Editor with Horizontal Resizable Splitters) */
   .studio { flex: 1; min-height: 0; display: flex; overflow: hidden; }
-  .sidebar {
-    width: var(--dim-sidebar-w); min-width: var(--dim-sidebar-min);
-    background: var(--bg-sidebar); border-right: 1px solid var(--border-1);
-    display: flex; flex-direction: column; flex-shrink: 0;
+  body.resizing { cursor: col-resize !important; user-select: none !important; }
+  body.resizing iframe { pointer-events: none !important; }
+  .pane-splitter {
+    width: var(--dim-divider-w); flex-shrink: 0; cursor: col-resize; position: relative;
+    background: transparent; z-index: var(--z-splitter);
   }
+  .pane-splitter::before {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px;
+    transform: translateX(-50%); background: var(--divider-bg);
+    transition: background var(--tr-fast), width var(--tr-fast);
+  }
+  .pane-splitter:hover::before, .pane-splitter.dragging::before {
+    width: 3px; background: var(--divider-hover);
+  }
+  .sidebar {
+    width: var(--dim-sidebar-w); min-width: 160px; max-width: 480px;
+    background: var(--bg-sidebar); display: flex; flex-direction: column;
+    flex-shrink: 0; position: relative;
+  }
+  .drop-overlay {
+    display: none; position: absolute; inset: 4px; z-index: var(--z-popover);
+    background: var(--tree-drop-bg); border: 2px dashed var(--tree-drop-border);
+    border-radius: var(--rad-lg); align-items: center; justify-content: center;
+    text-align: center; padding: 14px; font-weight: var(--fw-bold);
+    color: var(--text-1); pointer-events: none;
+  }
+  .sidebar.ext-drag .drop-overlay { display: flex; }
   .side-head {
     display: flex; align-items: center; justify-content: space-between;
-    height: var(--dim-ed-toolbar-h); padding: 0 10px;
+    height: var(--dim-ed-toolbar-h); padding: 0 8px 0 10px;
     border-bottom: 1px solid var(--border-1);
     font-weight: var(--fw-bold); font-size: var(--text-xs);
     text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-2);
@@ -668,44 +833,80 @@ html[data-theme="light"] {
     color: var(--ol-green-text); border-bottom-color: var(--ol-green);
     background: var(--ol-green-soft);
   }
+  .tree-sel-bar {
+    display: none; align-items: center; gap: 4px; padding: 4px 8px;
+    background: var(--bg-toolbar); border-bottom: 1px solid var(--border-1);
+    font-size: var(--text-xs); color: var(--text-2);
+  }
+  .tree-sel-bar.show { display: flex; }
   .side-body {
     flex: 1; overflow-y: auto; padding: 6px;
-    display: flex; flex-direction: column; gap: 2px;
+    display: flex; flex-direction: column; gap: 1px; outline: none;
   }
   .tree-row {
     display: flex; align-items: center; gap: 6px;
-    height: var(--dim-tree-row-h); padding: 0 8px;
+    height: var(--dim-tree-row-h); padding: 0 6px 0 8px;
     border-radius: var(--rad-sm); cursor: pointer;
     font-size: var(--text-sm); color: var(--text-2);
-    transition: background var(--tr-fast), color var(--tr-fast);
-    user-select: none;
+    border: 1px solid transparent;
+    transition: background var(--tr-fast), color var(--tr-fast), border-color var(--tr-fast);
+    user-select: none; flex-shrink: 0;
   }
   .tree-row:hover { background: var(--bg-surface-hover); color: var(--text-1); }
   .tree-row.active {
-    background: var(--ol-green-soft); color: var(--ol-green-text);
+    background: var(--tree-selected-bg); color: var(--tree-selected-text);
     font-weight: var(--fw-semibold);
   }
-  .tree-row.folder-selected {
-    background: var(--accent-bg); color: var(--text-1);
+  .tree-row.multi-sel:not(.active) {
+    background: var(--tree-multi-bg); border-color: var(--tree-multi-border); color: var(--text-1);
   }
+  .tree-row.drop-target {
+    background: var(--tree-drop-bg) !important; border-color: var(--tree-drop-border) !important; color: var(--text-1) !important;
+  }
+  .tree-row.kb-focus { box-shadow: inset 0 0 0 1.5px var(--focus-ring); }
   .tree-row .fname { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tree-row .caret { width: 12px; text-align: center; font-size: 10px; color: var(--text-3); flex-shrink: 0; }
-  .tree-row .row-acts { display: none; align-items: center; gap: 2px; flex-shrink: 0; }
-  .tree-row:hover .row-acts { display: inline-flex; }
-  .tree-row .fmini {
-    background: none; border: none; color: var(--text-2);
-    cursor: pointer; font-size: var(--text-xs); padding: 2px 4px; border-radius: var(--rad-xs);
+  .tree-row .caret {
+    width: 14px; text-align: center; font-size: 10px; color: inherit; opacity: 0.78;
+    flex-shrink: 0; display: inline-block; transition: transform var(--tr-fast);
   }
-  .tree-row .fmini:hover { background: var(--bg-3); color: var(--text-1); }
-  .tree-row .fdel {
-    display: none; background: none; border: none; color: var(--danger);
-    cursor: pointer; font-size: var(--text-xs); padding: 2px 4px; border-radius: var(--rad-xs);
+  .tree-row .caret.open { transform: rotate(90deg); }
+  .tree-row .fmore {
+    opacity: 0; background: none; border: none; color: inherit;
+    cursor: pointer; font-size: 15px; line-height: 1; font-weight: var(--fw-bold);
+    width: 22px; height: 22px; border-radius: var(--rad-sm);
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    transition: opacity var(--tr-fast), background var(--tr-fast);
   }
-  .tree-row:hover .fdel { display: inline-block; }
+  .tree-row:hover .fmore, .tree-row.active .fmore, .tree-row:focus-within .fmore { opacity: 1; }
+  .tree-row .fmore:hover { background: rgba(128,128,128,0.22); }
+  .tree-inline-inp {
+    flex: 1; min-width: 40px; height: 22px; padding: 1px 6px !important;
+    font-size: var(--text-sm) !important; border-radius: var(--rad-xs) !important;
+  }
+
+  /* Overleaf-style Context Menu */
+  .ctx-menu {
+    display: none; position: fixed; z-index: var(--z-popover);
+    min-width: 210px; padding: 5px;
+    background: var(--bg-surface); border: 1px solid var(--border-2);
+    border-radius: var(--rad-lg); box-shadow: var(--shadow-lg);
+    flex-direction: column; gap: 2px;
+  }
+  .ctx-menu.open { display: flex; }
+  .ctx-item {
+    display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+    padding: 7px 10px; border: none; border-radius: var(--rad-sm);
+    background: transparent; color: var(--text-1); font-size: var(--text-sm);
+    cursor: pointer; transition: background var(--tr-fast);
+  }
+  .ctx-item:hover { background: var(--bg-surface-hover); }
+  .ctx-item.danger { color: var(--danger); }
+  .ctx-item.danger:hover { background: var(--danger-bg); }
+  .ctx-sep { height: 1px; background: var(--border-1); margin: 3px 4px; }
 
   .editor-col {
-    flex: 1; min-width: 260px; display: flex; flex-direction: column;
-    border-right: 1px solid var(--divider-bg); background: var(--ed-bg); min-height: 0;
+    flex: 1 1 50%; min-width: 220px; display: flex; flex-direction: column;
+    background: var(--ed-bg); min-height: 0;
   }
   .ro-banner {
     display: none; align-items: center; gap: var(--sp-2);
@@ -719,28 +920,29 @@ html[data-theme="light"] {
     background: var(--bg-toolbar); border-bottom: 1px solid var(--border-1);
     flex-wrap: wrap;
   }
-  /* Overleaf 2025 Syntax-Highlighted LaTeX Editor */
+  /* Overleaf 2025 Pure White (Default) & Dark Syntax-Highlighted LaTeX Editor */
   .code-shell {
     flex: 1; min-height: 0; display: flex; position: relative;
     overflow: hidden; background: var(--ed-bg);
   }
   .code-gutter {
-    width: 46px; flex-shrink: 0; overflow: hidden; user-select: none;
-    padding: 14px 8px 14px 4px; text-align: right;
+    width: 48px; flex-shrink: 0; overflow: hidden; user-select: none;
+    padding: 12px 8px 48px 4px; text-align: right;
     background: var(--ed-gutter); color: var(--ed-gutter-text);
-    border-right: 1px solid var(--border-1);
+    border-right: 1px solid var(--ed-gutter-border);
     font-family: var(--font-mono); font-size: var(--ed-size); line-height: var(--ed-lh);
   }
   .code-gutter .gl { height: calc(var(--ed-size) * var(--ed-lh)); }
+  .code-gutter .gl.cur-line { color: var(--ed-gutter-active); font-weight: var(--fw-semibold); }
   .code-gutter .gl.active-jump {
     color: var(--ol-green-text); font-weight: var(--fw-bold);
-    background: var(--ol-green-soft); border-radius: var(--rad-xs);
+    background: var(--ed-synctex-jump); border-radius: var(--rad-xs);
     padding-right: 3px;
   }
-  .code-stage { flex: 1; min-width: 0; position: relative; overflow: hidden; }
+  .code-stage { flex: 1; min-width: 0; position: relative; overflow: hidden; background: var(--ed-bg); }
   .code-highlight, .code-area {
     position: absolute; inset: 0; width: 100%; height: 100%;
-    margin: 0; padding: 14px 16px; border: none; border-radius: 0;
+    margin: 0; padding: 12px 16px 48px 14px; border: none; border-radius: 0;
     font-family: var(--font-mono); font-size: var(--ed-size); line-height: var(--ed-lh);
     tab-size: 2; white-space: pre; overflow: auto;
     letter-spacing: 0; word-spacing: 0; font-variant-ligatures: none;
@@ -751,20 +953,28 @@ html[data-theme="light"] {
   .code-area {
     z-index: 2; resize: none; background: transparent;
     color: transparent; caret-color: var(--ed-text);
-    -webkit-text-fill-color: transparent;
+    -webkit-text-fill-color: transparent; outline: none;
   }
-  .code-area:focus { box-shadow: none; border: none; }
+  .code-area:focus, .code-area:focus-visible { outline: none !important; box-shadow: none !important; border: none !important; }
   .code-area::selection { background: var(--ed-selection); color: transparent; }
   .tok-cmd { color: var(--syn-cmd); font-weight: var(--fw-medium); }
   .tok-env { color: var(--syn-env); font-weight: var(--fw-semibold); }
+  .tok-env-name { color: var(--syn-env-name); font-weight: var(--fw-semibold); }
+  .tok-heading { color: var(--syn-heading); font-weight: var(--fw-bold); }
   .tok-math { color: var(--syn-math); }
   .tok-comment { color: var(--syn-comment); font-style: italic; }
   .tok-brace { color: var(--syn-brace); }
   .tok-opt { color: var(--syn-opt); }
   .tok-label { color: var(--syn-label); text-decoration: underline dotted; }
+  .tok-url { color: var(--syn-url); text-decoration: underline; }
+  .tok-verb { color: var(--syn-verb); background: var(--syn-verb-bg); border-radius: 2px; }
+  .tok-special { color: var(--syn-special); font-weight: var(--fw-semibold); }
+  .tok-num { color: var(--syn-num); }
+  .tok-invalid { color: var(--syn-invalid); text-decoration: wavy underline var(--syn-invalid); }
+  .code-line-active { display: inline-block; min-width: 100%; background: var(--ed-active-line); }
   @keyframes webSyncFade {
-    0% { background: var(--ol-green-soft); }
-    75% { background: var(--ol-green-soft); }
+    0% { background: var(--ed-synctex-jump); }
+    75% { background: var(--ed-synctex-jump); }
     100% { background: transparent; }
   }
   .code-line-flash {
@@ -783,7 +993,7 @@ html[data-theme="light"] {
 
   /* PDF Viewer Chrome (Overleaf 2025 #2F3A4C Dark / #F4F5F6 Light) */
   .preview-col {
-    flex: 1; min-width: 260px; display: flex; flex-direction: column;
+    flex: 1 1 50%; min-width: 220px; display: flex; flex-direction: column;
     background: var(--pdf-canvas-bg); min-height: 0;
   }
   .prev-bar {
@@ -966,10 +1176,11 @@ html[data-theme="light"] {
     </div>
   </div>
 
-  <!-- PANEL: EDITOR (3 PANES) -->
+  <!-- PANEL: EDITOR (3 PANES WITH HORIZONTAL SPLITTERS) -->
   <div class="panel" id="panel-editor">
-    <div class="studio">
-      <aside class="sidebar">
+    <div class="studio" id="studio-shell">
+      <aside class="sidebar" id="ed-sidebar">
+        <div class="drop-overlay" id="tree-drop-overlay">📂 Déposez vos fichiers ou dossiers pour importer</div>
         <div class="side-head">
           <span id="ed-proj-name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Projet</span>
           <div style="display:flex;gap:2px;" id="ed-file-actions">
@@ -983,20 +1194,35 @@ html[data-theme="light"] {
           <button class="side-tab active" data-stab="files">Fichiers</button>
           <button class="side-tab" data-stab="history">Historique</button>
         </div>
-        <div class="side-body" id="side-files"></div>
+        <div class="tree-sel-bar" id="tree-sel-bar">
+          <span id="tree-sel-count">0 sélectionné(s)</span>
+          <div class="spacer"></div>
+          <button class="btn btn-ghost btn-danger" id="btn-tree-del-sel" style="height:22px;padding:0 6px;font-size:11px;">🗑 Supprimer</button>
+        </div>
+        <div class="side-body" id="side-files" role="tree" tabindex="0"></div>
         <div class="side-body" id="side-history" style="display:none;"></div>
       </aside>
 
-      <section class="editor-col">
+      <div class="pane-splitter" id="split-side-ed" title="Glisser horizontalement pour redimensionner Fichiers / Code"></div>
+
+      <section class="editor-col" id="ed-code-col">
         <div class="ro-banner" id="ro-banner">👁 <strong>Lecture seule</strong> — vous pouvez consulter les fichiers, voir l’historique et le PDF, mais pas modifier.</div>
         <div class="ed-bar">
           <strong id="active-file-label" style="font-family:var(--font-mono);font-size:12px;">—</strong>
           <span id="dirty-indicator" style="display:none;color:var(--warn);font-size:11px;font-weight:700;">● modifié</span>
           <div class="spacer"></div>
+          <select id="ed-theme-sel" title="Thème de l'éditeur de code (indépendant du thème global)" style="height:28px;padding:0 8px;font-size:11.5px;">
+            <option value="light">Éditeur : Overleaf Blanc</option>
+            <option value="dark">Éditeur : Overleaf Sombre</option>
+            <option value="monokai">Éditeur : Monokai</option>
+            <option value="solarized">Éditeur : Solarized</option>
+            <option value="nord">Éditeur : Nord</option>
+            <option value="dracula">Éditeur : Dracula</option>
+          </select>
           <button class="btn" id="btn-sync-pull" title="Récupérer les dernières modifications de l'équipe">↻ Actualiser</button>
           <button class="btn btn-ol" id="btn-save-push" title="Enregistrer sur GitHub et lancer la compilation PDF (Ctrl+S)">💾 Enregistrer &amp; Compiler</button>
         </div>
-        <div class="code-shell" id="code-shell">
+        <div class="code-shell ed-theme-light" id="code-shell">
           <div class="code-gutter" id="code-gutter" aria-hidden="true"></div>
           <div class="code-stage">
             <pre class="code-highlight" id="code-highlight" aria-hidden="true"></pre>
@@ -1006,13 +1232,15 @@ html[data-theme="light"] {
         <div class="img-view" id="img-view">
           <img id="img-preview" alt="Aperçu" />
           <div id="img-meta" style="font-size:12px;color:var(--text-2);"></div>
+          <button class="btn" id="btn-img-dl">⬇ Télécharger</button>
         </div>
       </section>
 
-      <section class="preview-col">
+      <div class="pane-splitter" id="split-ed-pdf" title="Glisser horizontalement pour redimensionner Code / Aperçu PDF"></div>
+
+      <section class="preview-col" id="ed-pdf-col">
         <div class="prev-bar">
-          <button class="btn btn-ol" id="btn-quick-preview" title="Recompiler rapidement le PDF (TeXLive.net)">↻ Recompiler</button>
-          <button class="btn" id="btn-reload-pdf" title="Recharger le PDF compilé par GitHub Actions (avec SyncTeX)">↻ PDF GitHub</button>
+          <button class="btn btn-ol" id="btn-quick-preview" title="Recompiler le PDF">↻ Recompiler</button>
           <button class="btn" id="btn-dl-pdf" style="display:none;" title="Télécharger le PDF">⬇ PDF</button>
           <div id="pdf-zoom-box" style="display:none;align-items:center;gap:3px;">
             <button class="btn btn-ghost" id="btn-pdf-zout" title="Zoom arrière">−</button>
@@ -1087,6 +1315,23 @@ html[data-theme="light"] {
   </div>
 </div>
 
+<div class="ctx-menu" id="tree-ctx-menu" role="menu"></div>
+
+<!-- DELETE CONFIRM MODAL -->
+<div class="modal-bg" id="del-modal">
+  <div class="modal" style="max-width:var(--dim-modal-sm);">
+    <div class="modal-head">
+      <span>Confirmer la suppression</span>
+      <button class="btn btn-ghost" id="btn-del-close" style="margin-left:auto;">✕</button>
+    </div>
+    <div class="modal-body" id="del-modal-body"></div>
+    <div class="modal-foot">
+      <button class="btn" id="btn-del-cancel">Annuler</button>
+      <button class="btn btn-danger" id="btn-del-confirm">Supprimer</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1136,10 +1381,16 @@ html[data-theme="light"] {
     pdfPollTimer: null,
     collapsedFolders: new Set(),
     selectedFolder: '',
+    selectedPaths: new Set(),
+    lastSelectedPath: '',
+    focusedTreePath: '',
+    visibleTreeItems: [],
     uploadTargetFolder: '',
     jumpHighlightLine: null,
+    activeLineNum: 1,
     jumpClearTimer: null,
     synctexData: null,
+    dragPaths: [],
   };
 
   const $ = (id) => document.getElementById(id);
@@ -1456,6 +1707,9 @@ jobs:
     state.activeFile = null;
     state.dirty = false;
     state.selectedFolder = '';
+    state.selectedPaths = new Set();
+    state.focusedTreePath = '';
+    loadTreeCollapseState();
     state.synctexData = null;
     state.pdfBytes = null;
     $('pdf-pages-wrap').innerHTML = '';
@@ -1510,41 +1764,99 @@ jobs:
     } catch (e) { toast(`Erreur chargement : ${e.message}`, 4500); }
   }
 
-  // --- Overleaf-Style LaTeX Syntax Highlighter & Line Gutter ---
-  function highlightLatex(src, jumpLine = null) {
+  // --- Overleaf-Style LaTeX & BibTeX Syntax Highlighter + Line Gutter ---
+  function highlightBibLine(line) {
+    let html = esc(line);
+    html = html.replace(/^(\s*@[a-zA-Z]+)(\s*\{)([^,\s}]+)/, '<span class="tok-env">$1</span><span class="tok-brace">$2</span><span class="tok-math">$3</span>');
+    html = html.replace(/^(\s*)([a-zA-Z0-9_-]+)(\s*=)/, '$1<span class="tok-opt">$2</span>$3');
+    html = html.replace(/\b(\d{4}|\d+(?:\.\d+)?)\b/g, '<span class="tok-num">$1</span>');
+    return html;
+  }
+
+  function highlightLatex(src, jumpLine = null, activeLine = null, isBib = false) {
     const lines = String(src || '').replace(/\r\n/g, '\n').split('\n');
     const out = new Array(lines.length);
+    let inMathBlock = false;
+    let inVerbatim = false;
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
-      let codePart = line, commentPart = '';
-      for (let j = 0; j < line.length; j++) {
-        if (line[j] === '%' && (j === 0 || line[j - 1] !== '\\')) {
-          codePart = line.slice(0, j); commentPart = line.slice(j); break;
+      let html = '';
+      if (isBib) {
+        html = highlightBibLine(line);
+      } else {
+        let codePart = line, commentPart = '';
+        if (!inVerbatim) {
+          for (let j = 0; j < line.length; j++) {
+            if (line[j] === '%' && (j === 0 || line[j - 1] !== '\\')) {
+              codePart = line.slice(0, j); commentPart = line.slice(j); break;
+            }
+          }
+        }
+        if (/\\begin\{verbatim\*?\}/.test(codePart)) inVerbatim = true;
+        if (inVerbatim && !/\\begin\{verbatim\*?\}|\\end\{verbatim\*?\}/.test(codePart)) {
+          html = `<span class="tok-verb">${esc(line)}</span>`;
+        } else {
+          if (/\\end\{verbatim\*?\}/.test(codePart)) inVerbatim = false;
+          if (/\\begin\{(?:equation|align|gather|multline|eqnarray)\*?\}|\\\[/.test(codePart)) inMathBlock = true;
+          html = esc(codePart);
+          if (inMathBlock && !/\\(?:begin|end)\{/.test(codePart) && !/\\\[|\\\]/.test(codePart)) {
+            html = `<span class="tok-math">${html}</span>`;
+          } else {
+            // \verb|...|
+            html = html.replace(/(\\verb\*?)([^a-zA-Z\s])(.*?)(\2)/g, '<span class="tok-cmd">$1</span><span class="tok-verb">$2$3$4</span>');
+            // Inline math $...$ and \(...\)
+            html = html.replace(/(\$[^$]+\$|\\\([^)]*\\\))/g, '<span class="tok-math">$1</span>');
+            // Section headings bold
+            html = html.replace(/(\\(?:part|chapter|(?:sub)*section|paragraph|frametitle)\*?)(\{)([^}]*)(\})/g, '<span class="tok-cmd">$1</span><span class="tok-brace">$2</span><span class="tok-heading">$3</span><span class="tok-brace">$4</span>');
+            // \begin{env} / \end{env}
+            html = html.replace(/(\\(?:begin|end))(\{)([^}]*)(\})/g, '<span class="tok-env">$1</span><span class="tok-brace">$2</span><span class="tok-env-name">$3</span><span class="tok-brace">$4</span>');
+            // \url{...} / \href{...}
+            html = html.replace(/(\\(?:url|href))(\{)([^}]*)(\})/g, '<span class="tok-cmd">$1</span><span class="tok-brace">$2</span><span class="tok-url">$3</span><span class="tok-brace">$4</span>');
+            // \label / \ref / \cite
+            html = html.replace(/(\\(?:label|ref|eqref|pageref|cite[a-z]*))(\{[^}]*\})/g, '<span class="tok-cmd">$1</span><span class="tok-label">$2</span>');
+            // Generic LaTeX commands
+            html = html.replace(/(\\[a-zA-Z@]+\*?)/g, '<span class="tok-cmd">$1</span>');
+            // Optional arguments [...]
+            html = html.replace(/(\[[^\]]*\])/g, '<span class="tok-opt">$1</span>');
+            // Special chars & \\ ~ ^ _
+            html = html.replace(/(&amp;|\\\\|[~^_])/g, '<span class="tok-special">$1</span>');
+          }
+          if (/\\end\{(?:equation|align|gather|multline|eqnarray)\*?\}|\\\]/.test(codePart)) inMathBlock = false;
+          if (commentPart) html += `<span class="tok-comment">${esc(commentPart)}</span>`;
         }
       }
-      let html = esc(codePart);
-      html = html.replace(/(\$[^$]+\$|\\\([^)]*\\\))/g, '<span class="tok-math">$1</span>');
-      html = html.replace(/(\\(?:begin|end))(\{[^}]*\})/g, '<span class="tok-env">$1</span><span class="tok-brace">$2</span>');
-      html = html.replace(/(\\(?:label|ref|eqref|pageref|cite[a-z]*))(\{[^}]*\})/g, '<span class="tok-cmd">$1</span><span class="tok-label">$2</span>');
-      html = html.replace(/(\\[a-zA-Z@]+\*?)/g, '<span class="tok-cmd">$1</span>');
-      html = html.replace(/(\[[^\]]*\])/g, '<span class="tok-opt">$1</span>');
-      if (commentPart) html += `<span class="tok-comment">${esc(commentPart)}</span>`;
       if (jumpLine && i + 1 === jumpLine) {
         html = `<span class="code-line-flash">${html || ' '}</span>`;
+      } else if (activeLine && i + 1 === activeLine) {
+        html = `<span class="code-line-active">${html || ' '}</span>`;
       }
       out[i] = html;
     }
     return out.join('\n') + '\n';
   }
 
+  function updateWebActiveLine() {
+    const ed = $('code-editor');
+    const pos = ed.selectionStart || 0;
+    const ln = ed.value.slice(0, pos).split('\n').length;
+    if (ln !== state.activeLineNum) {
+      state.activeLineNum = ln;
+      renderWebEditor();
+    }
+  }
+
   function renderWebEditor() {
     const ed = $('code-editor');
     const src = ed.value || '';
-    $('code-highlight').innerHTML = highlightLatex(src, state.jumpHighlightLine);
+    const isBib = Boolean(state.activeFile && state.activeFile.toLowerCase().endsWith('.bib'));
+    $('code-highlight').innerHTML = highlightLatex(src, state.jumpHighlightLine, state.activeLineNum, isBib);
     const n = src.split('\n').length;
     const g = [];
     for (let i = 1; i <= n; i++) {
-      g.push(`<div class="gl${state.jumpHighlightLine === i ? ' active-jump' : ''}">${i}</div>`);
+      let cls = 'gl';
+      if (state.jumpHighlightLine === i) cls += ' active-jump';
+      else if (state.activeLineNum === i) cls += ' cur-line';
+      g.push(`<div class="${cls}">${i}</div>`);
     }
     $('code-gutter').innerHTML = g.join('');
     syncWebScroll();
@@ -1557,6 +1869,84 @@ jobs:
     $('code-gutter').scrollTop = ed.scrollTop;
   }
 
+  // Independent Editor Theme Switcher (Default: Overleaf Pure White #FFFFFF)
+  function applyEditorTheme(themeName) {
+    const t = themeName || 'light';
+    const shell = $('code-shell');
+    if (!shell) return;
+    shell.className = `code-shell ed-theme-${t}`;
+    if ($('ed-theme-sel')) $('ed-theme-sel').value = t;
+    try { localStorage.setItem('latexnc_web_ed_theme', t); } catch (_) {}
+  }
+  applyEditorTheme((() => { try { return localStorage.getItem('latexnc_web_ed_theme') || 'light'; } catch (_) { return 'light'; } })());
+  if ($('ed-theme-sel')) $('ed-theme-sel').onchange = (e) => applyEditorTheme(e.target.value);
+
+  // --- Horizontal Resizable Splitters (Sidebar <-> Code <-> PDF) ---
+  function initWebSplitters() {
+    const side = $('ed-sidebar');
+    const codeCol = $('ed-code-col');
+    const pdfCol = $('ed-pdf-col');
+    const sp1 = $('split-side-ed');
+    const sp2 = $('split-ed-pdf');
+    try {
+      const sw = parseInt(localStorage.getItem('latexnc_web_side_w') || '', 10);
+      if (sw >= 160 && sw <= 480) side.style.width = `${sw}px`;
+      const ep = parseFloat(localStorage.getItem('latexnc_web_ed_pct') || '');
+      if (ep >= 22 && ep <= 78) {
+        codeCol.style.flex = `0 0 ${ep}%`;
+        pdfCol.style.flex = `1 1 ${100 - ep}%`;
+      }
+    } catch (_) {}
+
+    const startDrag = (splitter, onMove) => (ev) => {
+      ev.preventDefault();
+      document.body.classList.add('resizing');
+      splitter.classList.add('dragging');
+      const move = (e) => onMove(e.clientX);
+      const up = () => {
+        document.body.classList.remove('resizing');
+        splitter.classList.remove('dragging');
+        window.removeEventListener('mousemove', move);
+        window.removeEventListener('mouseup', up);
+      };
+      window.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', up);
+    };
+
+    sp1.addEventListener('mousedown', startDrag(sp1, (cx) => {
+      const studioRect = $('studio-shell').getBoundingClientRect();
+      const w = Math.max(160, Math.min(480, Math.round(cx - studioRect.left)));
+      side.style.width = `${w}px`;
+      try { localStorage.setItem('latexnc_web_side_w', String(w)); } catch (_) {}
+    }));
+
+    sp2.addEventListener('mousedown', startDrag(sp2, (cx) => {
+      const studioRect = $('studio-shell').getBoundingClientRect();
+      const sideW = side.getBoundingClientRect().width + sp1.getBoundingClientRect().width;
+      const avail = Math.max(300, studioRect.width - sideW - sp2.getBoundingClientRect().width);
+      const rel = cx - (studioRect.left + sideW);
+      const pct = Math.max(22, Math.min(78, (rel / avail) * 100));
+      codeCol.style.flex = `0 0 ${pct.toFixed(2)}%`;
+      pdfCol.style.flex = `1 1 ${(100 - pct).toFixed(2)}%`;
+      try { localStorage.setItem('latexnc_web_ed_pct', pct.toFixed(2)); } catch (_) {}
+    }));
+  }
+  initWebSplitters();
+
+  const natCmp = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+  function saveTreeCollapseState() {
+    if (!state.activeRepo) return;
+    try { localStorage.setItem(`latexnc_web_tree_${state.activeRepo.repo}`, JSON.stringify(Array.from(state.collapsedFolders))); } catch (_) {}
+  }
+  function loadTreeCollapseState() {
+    state.collapsedFolders = new Set();
+    if (!state.activeRepo) return;
+    try {
+      const raw = localStorage.getItem(`latexnc_web_tree_${state.activeRepo.repo}`);
+      if (raw) JSON.parse(raw).forEach((p) => state.collapsedFolders.add(p));
+    } catch (_) {}
+  }
+
   function expandParentsOf(filePath) {
     const parts = String(filePath || '').split('/');
     let cur = '';
@@ -1564,6 +1954,20 @@ jobs:
       cur = cur ? `${cur}/${parts[i]}` : parts[i];
       state.collapsedFolders.delete(cur);
     }
+    saveTreeCollapseState();
+  }
+
+  function validateTreeName(name, siblings = [], exclude = '') {
+    if (!name || !name.trim()) return 'Le nom ne peut pas être vide.';
+    if (name !== name.trim()) return 'Le nom ne peut pas commencer ni finir par un espace.';
+    if (name.length > 150) return 'Le nom est trop long (max 150 caractères).';
+    if (name === '.' || name === '..' || /[/\\\x00-\x1F\x7F]/.test(name)) return 'Le nom contient des caractères non autorisés.';
+    const low = name.toLowerCase();
+    const ex = String(exclude || '').toLowerCase();
+    if (siblings.some((s) => s.toLowerCase() !== ex && s.toLowerCase() === low)) {
+      return 'Un fichier ou dossier avec ce nom existe déjà dans ce dossier.';
+    }
+    return '';
   }
 
   function jumpWebToLine(lineNum, hintWord = '') {
@@ -1585,6 +1989,7 @@ jobs:
     ed.setSelectionRange(offset, selEnd);
     const linePx = parseFloat(getComputedStyle(ed).lineHeight) || 19.5;
     ed.scrollTop = Math.max(0, idx * linePx - ed.clientHeight * 0.45);
+    state.activeLineNum = idx + 1;
     state.jumpHighlightLine = idx + 1;
     renderWebEditor();
     clearTimeout(state.jumpClearTimer);
@@ -1594,13 +1999,231 @@ jobs:
     }, 1550);
   }
 
-  // --- Overleaf-Style Collapsible Folder Tree ---
+  // --- Atomic GitHub Git Data API Tree Commit (for recursive folder delete, rename, move) ---
+  async function commitTreeTransform(transformFn, message) {
+    const repo = state.activeRepo.repo;
+    const refRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/ref/heads/main`);
+    const headSha = refRes.json.object.sha;
+    const commitRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/commits/${headSha}`);
+    const baseTreeSha = commitRes.json.tree.sha;
+    const treeRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/trees/${baseTreeSha}?recursive=1`);
+    const entries = (treeRes.json.tree || []).filter((x) => x.type === 'blob');
+    const nextTree = transformFn(entries);
+    const newTreeRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/trees`, {
+      method: 'POST',
+      body: { tree: nextTree.map((e) => ({ path: e.path, mode: e.mode || '100644', type: 'blob', sha: e.sha })) },
+    });
+    const newCommitRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/commits`, {
+      method: 'POST',
+      body: { message, tree: newTreeRes.json.sha, parents: [headSha] },
+    });
+    await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/refs/heads/main`, {
+      method: 'PATCH',
+      body: { sha: newCommitRes.json.sha, force: false },
+    });
+  }
+
+  let pendingDelItems = [];
+  function openDeleteConfirmModal(items) {
+    if (!state.activeRepo || !state.activeRepo.canWrite || !items.length) return;
+    pendingDelItems = items;
+    const hasDir = items.some((x) => x.isDir);
+    const listHtml = items.map((x) => `<div style="padding:3px 0;font-family:var(--font-mono);font-size:12px;">${x.isDir ? '📁' : '📄'} ${esc(x.path)}${x.isDir ? '/' : ''}</div>`).join('');
+    $('del-modal-body').innerHTML = `
+      <div style="margin-bottom:8px;">Voulez-vous supprimer définitivement ${items.length > 1 ? `ces <strong>${items.length} éléments</strong>` : 'cet élément'} ?</div>
+      <div style="background:var(--bg-2);border:1px solid var(--border-1);border-radius:var(--rad-md);padding:8px 10px;max-height:180px;overflow-y:auto;">${listHtml}</div>
+      ${hasDir ? '<div style="margin-top:8px;color:var(--warn);font-size:12px;">⚠ Tout le contenu des dossiers sélectionnés sera également supprimé (visible dans l’Historique).</div>' : ''}
+    `;
+    $('del-modal').classList.add('open');
+  }
+  $('btn-del-close').onclick = $('btn-del-cancel').onclick = () => { $('del-modal').classList.remove('open'); pendingDelItems = []; };
+  $('btn-del-confirm').onclick = async () => {
+    const items = [...pendingDelItems];
+    $('del-modal').classList.remove('open');
+    pendingDelItems = [];
+    if (!items.length || !state.activeRepo) return;
+    try {
+      toast('Suppression en cours...');
+      await commitTreeTransform((blobs) => blobs.filter((b) => !items.some((it) => it.isDir ? (b.path === it.path || b.path.startsWith(`${it.path}/`)) : b.path === it.path)), `Suppression de ${items.map((x) => x.path).join(', ')}`);
+      for (const it of items) {
+        if (state.activeFile && (it.isDir ? state.activeFile.startsWith(`${it.path}/`) : state.activeFile === it.path)) {
+          state.activeFile = null;
+        }
+        state.selectedPaths.delete(it.path);
+      }
+      await refreshProjectFiles(true);
+      toast(`✓ ${items.length} élément(s) supprimé(s)`);
+    } catch (e) { toast(`Erreur suppression : ${e.message}`, 4500); }
+  };
+
+  async function renameTreeItem(item) {
+    if (!state.activeRepo || !state.activeRepo.canWrite) return;
+    const oldBase = item.path.split('/').pop();
+    const parent = item.path.includes('/') ? item.path.slice(0, item.path.lastIndexOf('/')) : '';
+    const raw = prompt(`Renommer « ${oldBase} » en :`, oldBase);
+    if (raw === null || raw === oldBase) return;
+    const sibs = state.visibleTreeItems.filter((x) => (x.path.includes('/') ? x.path.slice(0, x.path.lastIndexOf('/')) : '') === parent).map((x) => x.name);
+    const err = validateTreeName(raw, sibs, oldBase);
+    if (err) { toast(err, 4000); return; }
+    const nextPath = parent ? `${parent}/${raw}` : raw;
+    try {
+      toast('Renommage...');
+      await commitTreeTransform((blobs) => blobs.map((b) => {
+        if (item.isDir && b.path.startsWith(`${item.path}/`)) return { ...b, path: `${nextPath}${b.path.slice(item.path.length)}` };
+        if (!item.isDir && b.path === item.path) return { ...b, path: nextPath };
+        return b;
+      }), `Renommage ${item.path} -> ${nextPath}`);
+      if (state.activeFile === item.path) state.activeFile = nextPath;
+      else if (item.isDir && state.activeFile && state.activeFile.startsWith(`${item.path}/`)) {
+        state.activeFile = `${nextPath}${state.activeFile.slice(item.path.length)}`;
+      }
+      await refreshProjectFiles(false);
+      if (state.activeFile) await openFile(state.activeFile);
+      toast(`✓ Renommé en « ${raw} »`);
+    } catch (e) { toast(`Erreur renommage : ${e.message}`, 4500); }
+  }
+
+  async function moveTreeItems(items, targetFolder) {
+    if (!state.activeRepo || !state.activeRepo.canWrite || !items.length) return;
+    const dst = String(targetFolder || '').replace(/^\/+|\/+$/g, '');
+    const moves = [];
+    for (const it of items) {
+      const parent = it.path.includes('/') ? it.path.slice(0, it.path.lastIndexOf('/')) : '';
+      if (parent.toLowerCase() === dst.toLowerCase()) continue;
+      if (it.isDir && (dst.toLowerCase() === it.path.toLowerCase() || dst.toLowerCase().startsWith(`${it.path.toLowerCase()}/`))) {
+        toast('Impossible de déplacer un dossier dans lui-même.', 3500);
+        return;
+      }
+      const base = it.path.split('/').pop();
+      const nextPath = dst ? `${dst}/${base}` : base;
+      const collision = state.files.some((f) => f.path.toLowerCase() === nextPath.toLowerCase() || f.path.toLowerCase().startsWith(`${nextPath.toLowerCase()}/`));
+      if (collision) {
+        toast(`Un élément « ${base} » existe déjà dans ${dst || 'la racine'}.`, 4000);
+        return;
+      }
+      moves.push({ ...it, nextPath });
+    }
+    if (!moves.length) return;
+    try {
+      toast('Déplacement en cours...');
+      await commitTreeTransform((blobs) => blobs.map((b) => {
+        for (const mv of moves) {
+          if (mv.isDir && b.path.startsWith(`${mv.path}/`)) return { ...b, path: `${mv.nextPath}${b.path.slice(mv.path.length)}` };
+          if (!mv.isDir && b.path === mv.path) return { ...b, path: mv.nextPath };
+        }
+        return b;
+      }), `Déplacement vers ${dst || '/'}`);
+      for (const mv of moves) {
+        if (state.activeFile === mv.path) state.activeFile = mv.nextPath;
+        else if (mv.isDir && state.activeFile && state.activeFile.startsWith(`${mv.path}/`)) {
+          state.activeFile = `${mv.nextPath}${state.activeFile.slice(mv.path.length)}`;
+        }
+      }
+      if (dst) state.collapsedFolders.delete(dst);
+      await refreshProjectFiles(false);
+      if (state.activeFile) $('active-file-label').textContent = state.activeFile;
+      toast(`✓ ${moves.length} élément(s) déplacé(s)`);
+    } catch (e) { toast(`Erreur déplacement : ${e.message}`, 4500); }
+  }
+
+  async function downloadSingleRepoFile(f) {
+    try {
+      const blob = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/git/blobs/${f.sha}`);
+      const bin = atob(String(blob.json.content || '').replace(/\s+/g, ''));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([bytes]));
+      const a = document.createElement('a'); a.href = url; a.download = f.path.split('/').pop(); a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (e) { toast(`Erreur téléchargement : ${e.message}`, 4000); }
+  }
+
+  // --- Overleaf Context Menu (⋮ three-dots button + Right-Click) ---
+  function closeTreeCtxMenu() { $('tree-ctx-menu').classList.remove('open'); }
+  document.addEventListener('click', (e) => { if (!e.target.closest('#tree-ctx-menu') && !e.target.closest('.fmore')) closeTreeCtxMenu(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTreeCtxMenu(); });
+
+  function showTreeCtxMenu(x, y, targetItem) {
+    const menu = $('tree-ctx-menu');
+    const canWrite = Boolean(state.activeRepo && state.activeRepo.canWrite);
+    const items = [];
+    const multiItems = state.selectedPaths.size > 1 && targetItem && state.selectedPaths.has(targetItem.path)
+      ? state.visibleTreeItems.filter((v) => state.selectedPaths.has(v.path))
+      : null;
+
+    if (multiItems && multiItems.length > 1) {
+      if (canWrite) {
+        items.push({ label: `🗑 Supprimer la sélection (${multiItems.length})`, danger: true, fn: () => openDeleteConfirmModal(multiItems) });
+      }
+    } else if (!targetItem) {
+      if (canWrite) {
+        items.push({ label: '📄 Nouveau fichier', fn: () => createNewFileInFolder('') });
+        items.push({ label: '📁 Nouveau dossier', fn: () => createNewFolderIn('') });
+        items.push({ label: '⬆ Importer des fichiers', fn: () => { state.uploadTargetFolder = ''; $('hidden-upload').click(); } });
+      }
+    } else if (targetItem.isDir) {
+      if (canWrite) {
+        items.push({ label: '📄 Nouveau fichier dans ce dossier', fn: () => createNewFileInFolder(targetItem.path) });
+        items.push({ label: '📁 Nouveau dossier dans ce dossier', fn: () => createNewFolderIn(targetItem.path) });
+        items.push({ label: '⬆ Importer dans ce dossier', fn: () => { state.uploadTargetFolder = targetItem.path; $('hidden-upload').click(); } });
+        items.push({ sep: true });
+        items.push({ label: '✎ Renommer le dossier', fn: () => renameTreeItem(targetItem) });
+        items.push({ label: '↗ Déplacer vers…', fn: () => { const dst = prompt('Dossier de destination (vide = racine) :', ''); if (dst !== null) moveTreeItems([targetItem], dst); } });
+        items.push({ sep: true });
+        items.push({ label: '🗑 Supprimer le dossier', danger: true, fn: () => openDeleteConfirmModal([targetItem]) });
+      }
+    } else {
+      if (canWrite) {
+        items.push({ label: '✎ Renommer', fn: () => renameTreeItem(targetItem) });
+        items.push({ label: '↗ Déplacer vers…', fn: () => { const dst = prompt('Dossier de destination (vide = racine) :', ''); if (dst !== null) moveTreeItems([targetItem], dst); } });
+      }
+      items.push({ label: '⬇ Télécharger', fn: () => downloadSingleRepoFile(targetItem) });
+      if (canWrite) {
+        items.push({ sep: true });
+        items.push({ label: '🗑 Supprimer', danger: true, fn: () => openDeleteConfirmModal([targetItem]) });
+      }
+    }
+    if (!items.length) return;
+    menu.innerHTML = '';
+    for (const it of items) {
+      if (it.sep) {
+        const s = document.createElement('div'); s.className = 'ctx-sep'; menu.appendChild(s); continue;
+      }
+      const b = document.createElement('button');
+      b.className = 'ctx-item' + (it.danger ? ' danger' : '');
+      b.textContent = it.label;
+      b.onclick = () => { closeTreeCtxMenu(); it.fn(); };
+      menu.appendChild(b);
+    }
+    menu.classList.add('open');
+    const mw = menu.offsetWidth || 220, mh = menu.offsetHeight || 180;
+    menu.style.left = `${Math.max(6, Math.min(window.innerWidth - mw - 8, x))}px`;
+    menu.style.top = `${Math.max(6, Math.min(window.innerHeight - mh - 8, y))}px`;
+  }
+
+  function updateTreeSelBar() {
+    const canWrite = Boolean(state.activeRepo && state.activeRepo.canWrite);
+    const bar = $('tree-sel-bar');
+    if (canWrite && state.selectedPaths.size > 1) {
+      $('tree-sel-count').textContent = `${state.selectedPaths.size} sélectionné(s)`;
+      bar.classList.add('show');
+    } else {
+      bar.classList.remove('show');
+    }
+  }
+  $('btn-tree-del-sel').onclick = () => {
+    const items = state.visibleTreeItems.filter((v) => state.selectedPaths.has(v.path));
+    openDeleteConfirmModal(items);
+  };
+
+  // --- Overleaf-Style Nested Expandable File Tree (Natural Sort, DnD, Multi-Select, ⋮ Menu, Keyboard) ---
   function renderFilesList() {
     const box = $('side-files');
     const canWrite = Boolean(state.activeRepo && state.activeRepo.canWrite);
     box.innerHTML = '';
+    state.visibleTreeItems = [];
+    const mainFile = (state.files.find((f) => f.path === 'main.tex') || state.files.find((f) => f.path.endsWith('.tex')) || {}).path || '';
 
-    // Build nested folder tree from flat GitHub paths (hide .gitkeep while preserving empty folders)
     const root = { dirs: new Map(), files: [] };
     for (const f of state.files) {
       const parts = f.path.split('/').filter(Boolean);
@@ -1609,62 +2232,316 @@ jobs:
       for (let i = 0; i < parts.length - 1; i++) {
         curPath = curPath ? `${curPath}/${parts[i]}` : parts[i];
         if (!node.dirs.has(parts[i])) {
-          node.dirs.set(parts[i], { name: parts[i], path: curPath, dirs: new Map(), files: [] });
+          node.dirs.set(parts[i], { name: parts[i], path: curPath, isDir: true, dirs: new Map(), files: [] });
         }
         node = node.dirs.get(parts[i]);
       }
       const base = parts[parts.length - 1];
       if (base !== '.gitkeep') {
-        node.files.push({ ...f, name: base });
+        node.files.push({ ...f, name: base, isDir: false });
       }
     }
 
+    let springTimer = null;
+    const attachDnd = (row, item) => {
+      if (!canWrite) return;
+      row.draggable = true;
+      row.ondragstart = (ev) => {
+        const dragList = state.selectedPaths.has(item.path) && state.selectedPaths.size > 1
+          ? state.visibleTreeItems.filter((v) => state.selectedPaths.has(v.path))
+          : [item];
+        state.dragPaths = dragList;
+        ev.dataTransfer.effectAllowed = 'move';
+        ev.dataTransfer.setData('text/plain', dragList.map((d) => d.path).join('\n'));
+      };
+      row.ondragend = () => { state.dragPaths = []; clearTimeout(springTimer); };
+      if (item.isDir) {
+        row.ondragover = (ev) => {
+          ev.preventDefault();
+          row.classList.add('drop-target');
+          if (state.collapsedFolders.has(item.path) && !springTimer) {
+            springTimer = setTimeout(() => {
+              state.collapsedFolders.delete(item.path);
+              saveTreeCollapseState();
+              renderFilesList();
+            }, 700);
+          }
+        };
+        row.ondragleave = () => { row.classList.remove('drop-target'); clearTimeout(springTimer); springTimer = null; };
+        row.ondrop = async (ev) => {
+          ev.preventDefault(); ev.stopPropagation();
+          row.classList.remove('drop-target'); clearTimeout(springTimer); springTimer = null;
+          if (ev.dataTransfer.items && ev.dataTransfer.files && ev.dataTransfer.files.length) {
+            await uploadDroppedItems(ev.dataTransfer.items, item.path);
+          } else if (state.dragPaths.length) {
+            await moveTreeItems(state.dragPaths, item.path);
+          }
+        };
+      }
+    };
+
     const renderNode = (node, depth) => {
-      const sortedDirs = Array.from(node.dirs.values()).sort((a, b) => a.name.localeCompare(b.name));
+      const sortedDirs = Array.from(node.dirs.values()).sort((a, b) => natCmp.compare(a.name, b.name));
       for (const d of sortedDirs) {
         const collapsed = state.collapsedFolders.has(d.path);
+        const flatItem = { path: d.path, name: d.name, isDir: true, depth };
+        state.visibleTreeItems.push(flatItem);
         const row = document.createElement('div');
-        row.className = 'tree-row' + (state.selectedFolder === d.path ? ' folder-selected' : '');
+        row.className = 'tree-row'
+          + (state.selectedPaths.has(d.path) ? ' multi-sel' : '')
+          + (state.focusedTreePath === d.path ? ' kb-focus' : '');
+        row.setAttribute('role', 'treeitem');
+        row.setAttribute('aria-expanded', String(!collapsed));
+        row.setAttribute('aria-selected', String(state.selectedPaths.has(d.path)));
+        row.setAttribute('aria-level', String(depth + 1));
         row.style.paddingLeft = `${8 + depth * 14}px`;
         row.innerHTML = `
-          <span class="caret">${collapsed ? '▸' : '▾'}</span>
-          <span>📁</span>
+          <span class="caret ${collapsed ? '' : 'open'}">▸</span>
+          <span>${collapsed ? '📁' : '📂'}</span>
           <span class="fname" title="${esc(d.path)}">${esc(d.name)}</span>
-          ${canWrite ? `<span class="row-acts"><button class="fmini" data-fa="newfile" title="Nouveau fichier dans ${esc(d.path)}">+📄</button><button class="fmini" data-fa="upload" title="Importer dans ${esc(d.path)}">⬆</button></span>` : ''}
+          ${canWrite ? '<button class="fmore" title="Options du dossier (ajouter fichier, dossier, supprimer)">⋮</button>' : ''}
         `;
         row.onclick = (e) => {
-          const actBtn = e.target.closest('[data-fa]');
-          if (actBtn) {
+          if (e.target.closest('.fmore')) {
             e.stopPropagation();
-            if (actBtn.dataset.fa === 'newfile') createNewFileInFolder(d.path);
-            else if (actBtn.dataset.fa === 'upload') { state.uploadTargetFolder = d.path; $('hidden-upload').click(); }
+            const r = e.target.getBoundingClientRect();
+            showTreeCtxMenu(r.right, r.bottom + 2, flatItem);
             return;
           }
-          state.selectedFolder = state.selectedFolder === d.path ? '' : d.path;
-          if (collapsed) state.collapsedFolders.delete(d.path);
-          else state.collapsedFolders.add(d.path);
-          renderFilesList();
+          handleTreeRowClick(e, flatItem);
+          if (!e.ctrlKey && !e.metaKey && !e.shiftKey) {
+            if (collapsed) state.collapsedFolders.delete(d.path);
+            else state.collapsedFolders.add(d.path);
+            saveTreeCollapseState();
+            state.selectedFolder = d.path;
+            renderFilesList();
+          }
         };
+        row.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); showTreeCtxMenu(e.clientX, e.clientY, flatItem); };
+        attachDnd(row, flatItem);
         box.appendChild(row);
         if (!collapsed) renderNode(d, depth + 1);
       }
 
-      const sortedFiles = [...node.files].sort((a, b) => a.name.localeCompare(b.name));
+      const sortedFiles = [...node.files].sort((a, b) => natCmp.compare(a.name, b.name));
       for (const f of sortedFiles) {
+        const flatItem = { ...f, isDir: false, depth };
+        state.visibleTreeItems.push(flatItem);
+        const isMain = f.path === mainFile;
         const row = document.createElement('div');
-        row.className = 'tree-row' + (f.path === state.activeFile ? ' active' : '');
-        row.style.paddingLeft = `${8 + depth * 14 + (depth > 0 ? 12 : 0)}px`;
-        const ico = f.isImage ? '🖼' : f.path.endsWith('.tex') ? '📄' : f.path.endsWith('.bib') ? '📚' : '📎';
-        row.innerHTML = `<span>${ico}</span><span class="fname" title="${esc(f.path)}">${esc(f.name)}</span>${canWrite ? '<button class="fdel" title="Supprimer">✕</button>' : ''}`;
+        row.className = 'tree-row'
+          + (f.path === state.activeFile ? ' active' : '')
+          + (state.selectedPaths.has(f.path) && f.path !== state.activeFile ? ' multi-sel' : '')
+          + (state.focusedTreePath === f.path ? ' kb-focus' : '');
+        row.setAttribute('role', 'treeitem');
+        row.setAttribute('aria-selected', String(f.path === state.activeFile || state.selectedPaths.has(f.path)));
+        row.setAttribute('aria-level', String(depth + 1));
+        row.style.paddingLeft = `${8 + depth * 14 + 14}px`;
+        const ico = isMain ? '★' : f.isImage ? '🖼' : f.path.endsWith('.pdf') ? '📕' : f.path.endsWith('.tex') ? '📄' : f.path.endsWith('.bib') ? '📚' : '📎';
+        row.innerHTML = `
+          <span>${ico}</span>
+          <span class="fname" title="${esc(f.path)}">${esc(f.name)}</span>
+          <button class="fmore" title="Options du fichier">⋮</button>
+        `;
         row.onclick = (e) => {
-          if (e.target.classList.contains('fdel')) { e.stopPropagation(); deleteRepoFile(f); return; }
-          openFile(f.path);
+          if (e.target.closest('.fmore')) {
+            e.stopPropagation();
+            const r = e.target.getBoundingClientRect();
+            showTreeCtxMenu(r.right, r.bottom + 2, flatItem);
+            return;
+          }
+          handleTreeRowClick(e, flatItem);
+          if (!e.ctrlKey && !e.metaKey && !e.shiftKey) {
+            state.selectedFolder = f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/')) : '';
+            openFile(f.path);
+          }
         };
+        row.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); showTreeCtxMenu(e.clientX, e.clientY, flatItem); };
+        attachDnd(row, flatItem);
         box.appendChild(row);
       }
     };
 
     renderNode(root, 0);
+    updateTreeSelBar();
+  }
+
+  function handleTreeRowClick(e, item) {
+    state.focusedTreePath = item.path;
+    if (e.shiftKey && state.lastSelectedPath) {
+      const idxA = state.visibleTreeItems.findIndex((x) => x.path === state.lastSelectedPath);
+      const idxB = state.visibleTreeItems.findIndex((x) => x.path === item.path);
+      if (idxA >= 0 && idxB >= 0) {
+        const [lo, hi] = idxA < idxB ? [idxA, idxB] : [idxB, idxA];
+        for (let i = lo; i <= hi; i++) state.selectedPaths.add(state.visibleTreeItems[i].path);
+        renderFilesList();
+        return;
+      }
+    }
+    if (e.ctrlKey || e.metaKey) {
+      if (state.selectedPaths.has(item.path)) state.selectedPaths.delete(item.path);
+      else state.selectedPaths.add(item.path);
+      state.lastSelectedPath = item.path;
+      renderFilesList();
+      return;
+    }
+    state.selectedPaths = new Set([item.path]);
+    state.lastSelectedPath = item.path;
+  }
+
+  // Empty-area click, right-click, root drop & keyboard navigation on #side-files
+  $('side-files').onclick = (e) => {
+    if (e.target === $('side-files')) {
+      state.selectedPaths.clear();
+      state.selectedFolder = '';
+      renderFilesList();
+    }
+  };
+  $('side-files').oncontextmenu = (e) => {
+    if (e.target === $('side-files')) {
+      e.preventDefault();
+      showTreeCtxMenu(e.clientX, e.clientY, null);
+    }
+  };
+  $('side-files').onkeydown = (e) => {
+    if (!state.visibleTreeItems.length) return;
+    const idx = Math.max(0, state.visibleTreeItems.findIndex((x) => x.path === state.focusedTreePath));
+    const cur = state.visibleTreeItems[idx];
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      const nxt = state.visibleTreeItems[Math.min(state.visibleTreeItems.length - 1, idx + 1)];
+      if (nxt) { state.focusedTreePath = nxt.path; renderFilesList(); }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      const prv = state.visibleTreeItems[Math.max(0, idx - 1)];
+      if (prv) { state.focusedTreePath = prv.path; renderFilesList(); }
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      state.focusedTreePath = state.visibleTreeItems[0].path; renderFilesList();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      state.focusedTreePath = state.visibleTreeItems[state.visibleTreeItems.length - 1].path; renderFilesList();
+    } else if (e.key === 'ArrowRight' && cur && cur.isDir) {
+      e.preventDefault();
+      if (state.collapsedFolders.has(cur.path)) { state.collapsedFolders.delete(cur.path); saveTreeCollapseState(); renderFilesList(); }
+    } else if (e.key === 'ArrowLeft' && cur) {
+      e.preventDefault();
+      if (cur.isDir && !state.collapsedFolders.has(cur.path)) { state.collapsedFolders.add(cur.path); saveTreeCollapseState(); renderFilesList(); }
+      else if (cur.path.includes('/')) { state.focusedTreePath = cur.path.slice(0, cur.path.lastIndexOf('/')); renderFilesList(); }
+    } else if (e.key === 'Enter' && cur) {
+      e.preventDefault();
+      if (cur.isDir) { state.collapsedFolders.has(cur.path) ? state.collapsedFolders.delete(cur.path) : state.collapsedFolders.add(cur.path); saveTreeCollapseState(); renderFilesList(); }
+      else openFile(cur.path);
+    } else if (e.key === 'F2' && cur) {
+      e.preventDefault();
+      renameTreeItem(cur);
+    } else if (e.key === 'Delete' && cur) {
+      e.preventDefault();
+      const sel = state.selectedPaths.size > 1 ? state.visibleTreeItems.filter((v) => state.selectedPaths.has(v.path)) : [cur];
+      openDeleteConfirmModal(sel);
+    } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const ch = e.key.toLowerCase();
+      const hit = state.visibleTreeItems.slice(idx + 1).concat(state.visibleTreeItems.slice(0, idx + 1)).find((x) => x.name.toLowerCase().startsWith(ch));
+      if (hit) { state.focusedTreePath = hit.path; renderFilesList(); }
+    }
+  };
+
+  // External Desktop File/Folder Drag & Drop onto Sidebar (webkitGetAsEntry preserves folders!)
+  async function collectDroppedFiles(items, baseFolder) {
+    const out = [];
+    const readEntry = (entry, prefix) => new Promise((resolve) => {
+      if (entry.isFile) {
+        entry.file((file) => { out.push({ file, destPath: prefix ? `${prefix}/${file.name}` : file.name }); resolve(); }, () => resolve());
+      } else if (entry.isDirectory) {
+        const reader = entry.createReader();
+        const nextPrefix = prefix ? `${prefix}/${entry.name}` : entry.name;
+        const readBatch = () => {
+          reader.readEntries(async (entries) => {
+            if (!entries.length) { resolve(); return; }
+            for (const sub of entries) await readEntry(sub, nextPrefix);
+            readBatch();
+          }, () => resolve());
+        };
+        readBatch();
+      } else resolve();
+    });
+    for (const it of Array.from(items || [])) {
+      const entry = it.webkitGetAsEntry ? it.webkitGetAsEntry() : null;
+      if (entry) await readEntry(entry, baseFolder || '');
+      else {
+        const f = it.getAsFile && it.getAsFile();
+        if (f) out.push({ file: f, destPath: baseFolder ? `${baseFolder}/${f.name}` : f.name });
+      }
+    }
+    return out;
+  }
+
+  async function uploadDroppedItems(dataTransferItems, targetFolder = '') {
+    if (!state.activeRepo || !state.activeRepo.canWrite) return;
+    const files = await collectDroppedFiles(dataTransferItems, targetFolder);
+    if (!files.length) return;
+    toast(`Import de ${files.length} fichier(s)...`);
+    let ok = 0;
+    for (const { file, destPath } of files) {
+      const b64 = await new Promise((res) => {
+        const r = new FileReader(); r.onload = () => res(String(r.result || '').split(',')[1] || ''); r.readAsDataURL(file);
+      });
+      const existing = state.files.find((x) => x.path === destPath);
+      try {
+        await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/${destPath.split('/').map(encodeURIComponent).join('/')}`, {
+          method: 'PUT',
+          body: { message: `Import de ${destPath}`, content: b64, sha: existing ? existing.sha : undefined },
+        });
+        ok++;
+      } catch (e) { toast(`Erreur ${destPath} : ${e.message}`, 4000); }
+    }
+    await refreshProjectFiles(false);
+    toast(`✓ ${ok} fichier(s) importé(s)`);
+  }
+
+  const edSide = $('ed-sidebar');
+  edSide.addEventListener('dragover', (e) => {
+    if (!state.activeRepo || !state.activeRepo.canWrite) return;
+    e.preventDefault();
+    if (e.dataTransfer.types && Array.from(e.dataTransfer.types).includes('Files')) edSide.classList.add('ext-drag');
+  });
+  edSide.addEventListener('dragleave', (e) => {
+    if (!edSide.contains(e.relatedTarget)) edSide.classList.remove('ext-drag');
+  });
+  edSide.addEventListener('drop', async (e) => {
+    edSide.classList.remove('ext-drag');
+    if (!state.activeRepo || !state.activeRepo.canWrite) return;
+    e.preventDefault();
+    if (e.dataTransfer.files && e.dataTransfer.files.length) {
+      await uploadDroppedItems(e.dataTransfer.items, state.selectedFolder || '');
+    } else if (state.dragPaths.length) {
+      await moveTreeItems(state.dragPaths, '');
+    }
+  });
+
+  async function createNewFolderIn(folderPrefix = '') {
+    if (!state.activeRepo || !state.activeRepo.canWrite) return;
+    const prefix = folderPrefix !== undefined ? folderPrefix : (state.selectedFolder || '');
+    const def = prefix ? `${prefix}/images` : 'images';
+    const raw = prompt('Nom du nouveau dossier (ex: images, figures, chapitres) :', def);
+    if (!raw || !raw.trim()) return;
+    const clean = raw.trim().replace(/^\/+|\/+$/g, '').replace(/\/+/g, '/');
+    const segs = clean.split('/');
+    for (const seg of segs) {
+      const err = validateTreeName(seg, []);
+      if (err) { toast(err, 4000); return; }
+    }
+    const keepPath = `${clean}/.gitkeep`;
+    try {
+      await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/${keepPath.split('/').map(encodeURIComponent).join('/')}`, {
+        method: 'PUT',
+        body: { message: `Création du dossier ${clean}/`, content: utf8ToB64('') },
+      });
+      state.selectedFolder = clean;
+      expandParentsOf(keepPath);
+      await refreshProjectFiles(false);
+      toast(`✓ Dossier « ${clean}/ » créé`);
+    } catch (e) { toast(`Erreur création dossier : ${e.message}`, 4500); }
   }
 
   async function openFile(filePath) {
@@ -1673,6 +2550,7 @@ jobs:
     if (!f) return;
     expandParentsOf(filePath);
     state.activeFile = filePath;
+    state.activeLineNum = 1;
     state.dirty = false;
     $('dirty-indicator').style.display = 'none';
     $('active-file-label').textContent = filePath;
@@ -1698,6 +2576,7 @@ jobs:
         $('img-view').style.display = 'flex';
         $('img-preview').src = cached.dataUrl;
         $('img-meta').textContent = filePath;
+        $('btn-img-dl').onclick = () => downloadSingleRepoFile(f);
       } else {
         $('img-view').style.display = 'none';
         $('code-shell').style.display = 'flex';
@@ -1708,11 +2587,14 @@ jobs:
   }
 
   $('code-editor').oninput = () => {
+    updateWebActiveLine();
     renderWebEditor();
     if (!state.activeRepo || !state.activeRepo.canWrite) return;
     state.dirty = true;
     $('dirty-indicator').style.display = 'inline';
   };
+  $('code-editor').addEventListener('click', updateWebActiveLine);
+  $('code-editor').addEventListener('keyup', updateWebActiveLine);
   $('code-editor').addEventListener('scroll', syncWebScroll);
 
   $('code-editor').addEventListener('keydown', (e) => {
@@ -1783,25 +2665,7 @@ jobs:
 
   $('btn-add-file').onclick = () => createNewFileInFolder('');
 
-  $('btn-add-folder').onclick = async () => {
-    if (!state.activeRepo || !state.activeRepo.canWrite) return;
-    const def = state.selectedFolder ? `${state.selectedFolder}/images` : 'images';
-    const raw = prompt('Nom du nouveau dossier (ex: images, figures, chapitres) :', def);
-    if (!raw || !raw.trim()) return;
-    const clean = raw.trim().replace(/^\/+|\/+$/g, '').replace(/\/+/g, '/');
-    if (!clean || clean.includes('..')) { toast('Nom de dossier invalide.', 3500); return; }
-    const keepPath = `${clean}/.gitkeep`;
-    try {
-      await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/${keepPath.split('/').map(encodeURIComponent).join('/')}`, {
-        method: 'PUT',
-        body: { message: `Création du dossier ${clean}/`, content: utf8ToB64('') },
-      });
-      state.selectedFolder = clean;
-      expandParentsOf(keepPath);
-      await refreshProjectFiles(false);
-      toast(`✓ Dossier « ${clean}/ » créé`);
-    } catch (e) { toast(`Erreur création dossier : ${e.message}`, 4500); }
-  };
+  $('btn-add-folder').onclick = () => createNewFolderIn(state.selectedFolder || '');
 
   $('btn-upload-files').onclick = () => {
     if (state.activeRepo && state.activeRepo.canWrite) {
@@ -2012,7 +2876,7 @@ jobs:
     try {
       const res = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/preview.pdf?ref=pdf-preview`, { okStatuses: [404] });
       if (res.status === 404 || !res.json || !res.json.sha) {
-        $('pdf-status').textContent = 'Aucun PDF GitHub pour l’instant';
+        $('pdf-status').textContent = 'Cliquez sur Recompiler';
         return false;
       }
       const blobRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/git/blobs/${res.json.sha}`);
@@ -2050,13 +2914,12 @@ jobs:
       if (tries < 10) {
         state.pdfPollTimer = setTimeout(tick, 6000);
       } else if (!ok) {
-        $('pdf-status').textContent = 'Cliquez sur ↻ PDF GitHub';
+        $('pdf-status').textContent = 'Cliquez sur ↻ Recompiler';
       }
     };
     state.pdfPollTimer = setTimeout(tick, 10000);
   }
 
-  $('btn-reload-pdf').onclick = () => loadCompiledPdf(false);
   $('btn-dl-pdf').onclick = () => {
     if (!state.pdfBlobUrl || !state.activeRepo) return;
     const a = document.createElement('a'); a.href = state.pdfBlobUrl; a.download = `${state.activeRepo.repo}.pdf`; a.click();
