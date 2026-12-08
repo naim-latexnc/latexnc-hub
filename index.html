@@ -1324,7 +1324,7 @@ html[data-theme="light"] {
       </div>
       <div id="key-login-box" style="display:flex;flex-direction:column;gap:8px;">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <a class="btn" id="btn-gen-token" href="https://github.com/settings/tokens/new?scopes=repo,read:org,workflow&description=LaTeXNC+Web" target="_blank" rel="noopener">🔑 1. Obtenir ma clé d’accès GitHub</a>
+          <a class="btn" id="btn-gen-token" href="https://github.com/settings/tokens/new?scopes=repo,delete_repo,read:org,workflow&description=LaTeXNC+Web" target="_blank" rel="noopener">🔑 1. Obtenir ma clé d’accès GitHub</a>
           <span style="font-size:11.5px;color:var(--text-3);">(cliquez sur <strong>Generate token</strong> en bas de la page GitHub)</span>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1387,10 +1387,15 @@ html[data-theme="light"] {
           <h2 style="margin:0;font-size:17px;">Projets autorisés</h2>
           <div style="font-size:12px;color:var(--text-2);">Seuls les projets privés auxquels vous avez accès apparaissent ici.</div>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input type="text" id="proj-search" placeholder="Rechercher un projet..." style="width:200px;height:30px;padding:0 10px;" />
+          <button class="btn btn-danger" id="btn-proj-bulk-del" style="display:none;">🗑 Supprimer la sélection (<span id="proj-sel-count">0</span>)</button>
           <button class="btn btn-ol" id="btn-new-shared-proj" style="display:none;">+ Nouveau projet privé</button>
           <button class="btn" id="btn-refresh-projects">↻ Actualiser</button>
         </div>
+      </div>
+      <div id="proj-bulk-bar" style="display:none;align-items:center;gap:8px;padding:4px 8px;font-size:12px;color:var(--text-2);">
+        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="proj-check-all" /> <span>Tout sélectionner</span></label>
       </div>
       <div id="projects-list" style="display:flex;flex-direction:column;gap:8px;"></div>
     </div>
@@ -1636,6 +1641,74 @@ html[data-theme="light"] {
   </div>
 </div>
 
+<!-- NEW PROJECT MODAL (ZIP / FOLDER / PASTE / TEMPLATES) -->
+<div class="modal-bg" id="new-proj-modal">
+  <div class="modal" style="max-width:620px;">
+    <div class="modal-head">
+      <span>Nouveau projet privé LaTeXNC</span>
+      <button class="btn btn-ghost" id="btn-np-close" style="margin-left:auto;">✕</button>
+    </div>
+    <div class="side-tabs" id="np-tabs">
+      <button class="side-tab active" data-nptab="import">📂 Importer (.zip / dossier / fichiers)</button>
+      <button class="side-tab" data-nptab="paste">📝 Coller du code</button>
+      <button class="side-tab" data-nptab="template">📄 Nouveau modèle</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <label style="font-size:12px;font-weight:600;color:var(--text-2);">Nom du projet</label>
+        <input type="text" id="np-name" placeholder="Ex: Rapport_Analyse_Numerique" />
+      </div>
+
+      <div id="np-panel-import" style="display:flex;flex-direction:column;gap:10px;">
+        <div id="np-dropzone" style="border:2px dashed var(--border-2);border-radius:var(--rad-lg);padding:22px 16px;text-align:center;cursor:pointer;background:var(--bg-2);color:var(--text-2);">
+          <div style="font-weight:700;color:var(--text-1);margin-bottom:4px;">📦 Glissez une archive <code>.zip</code> Overleaf, un dossier ou des fichiers ici</div>
+          <div style="font-size:12px;">ou cliquez pour sélectionner (<code>.tex</code>, <code>.bib</code>, <code>.cls</code>, images, <code>.zip</code>)</div>
+        </div>
+        <input type="file" id="np-file-input" multiple style="display:none;" />
+        <div id="np-import-summary" style="display:none;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:var(--rad-md);background:var(--ol-green-soft);color:var(--ol-green-text);font-size:12.5px;">
+          <span id="np-import-info"></span>
+          <button class="btn btn-ghost" id="btn-np-clear-import" style="height:24px;font-size:11.5px;">✕ Vider</button>
+        </div>
+      </div>
+
+      <div id="np-panel-paste" style="display:none;flex-direction:column;gap:6px;">
+        <label style="font-size:12px;font-weight:600;color:var(--text-2);">Code LaTeX (main.tex)</label>
+        <textarea id="np-paste-code" rows="9" style="font-family:var(--font-mono);font-size:12px;resize:vertical;" placeholder="\documentclass{article}&#10;\begin{document}&#10;...&#10;\end{document}"></textarea>
+      </div>
+
+      <div id="np-panel-template" style="display:none;flex-direction:column;gap:8px;">
+        <label style="font-size:12px;font-weight:600;color:var(--text-2);">Modèle de départ</label>
+        <select id="np-template-sel">
+          <option value="article">Article scientifique (amsmath, graphicx)</option>
+          <option value="report">Rapport / Mémoire (chapitres, table des matières)</option>
+          <option value="beamer">Présentation Beamer (slides Warsaw)</option>
+          <option value="letter">Lettre / Document formel</option>
+          <option value="blank">Document minimal vide</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="btn-np-cancel">Annuler</button>
+      <button class="btn btn-ol" id="btn-np-create">✓ Créer et ouvrir</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE PROJECT(S) CONFIRM MODAL -->
+<div class="modal-bg" id="del-proj-modal">
+  <div class="modal" style="max-width:460px;">
+    <div class="modal-head">
+      <span>Supprimer le(s) projet(s)</span>
+      <button class="btn btn-ghost" id="btn-dp-close" style="margin-left:auto;">✕</button>
+    </div>
+    <div class="modal-body" id="del-proj-body"></div>
+    <div class="modal-foot">
+      <button class="btn" id="btn-dp-cancel">Annuler</button>
+      <button class="btn btn-danger" id="btn-dp-confirm">🗑 Supprimer définitivement</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1877,41 +1950,194 @@ html[data-theme="light"] {
             repo: r.name,
             displayName: m ? m[1].trim() : r.name,
             canWrite: Boolean(r.permissions && r.permissions.push),
+            isAdmin: Boolean(r.permissions && r.permissions.admin) || state.role === 'owner',
             updatedAt: r.pushed_at || r.updated_at || '',
           };
         })
         .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
 
-      box.innerHTML = '';
-      if (!state.repos.length) {
-        box.innerHTML = `<div class="card" style="color:var(--text-2);">${
-          state.role === 'owner'
-            ? 'Aucun projet partagé pour l’instant. Cliquez sur <strong>+ Nouveau projet privé</strong> (ou partagez un projet depuis LaTeXNC Desktop).'
-            : 'Aucun projet ne vous a encore été attribué. Si vous venez de demander l’accès, actualisez dès que le propriétaire aura validé votre demande.'
-        }</div>`;
-        return;
-      }
-
-      for (const r of state.repos) {
-        const row = document.createElement('div');
-        row.className = 'row-item';
-        const dt = r.updatedAt ? new Date(r.updatedAt).toLocaleString() : '—';
-        const label = r.displayName || r.repo;
-        row.innerHTML = `
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <strong style="font-size:14px;">${esc(label)}</strong>
-            <span class="pill ${r.canWrite ? 'pill-write' : 'pill-read'}">${r.canWrite ? '✏️ Lecture & Écriture' : '👁 Lecture seule'}</span>
-            <span style="font-size:11.5px;color:var(--text-3);">Modifié le ${dt}</span>
-          </div>
-          <button class="btn btn-ol">Ouvrir →</button>
-        `;
-        row.querySelector('button').onclick = () => openProject(r);
-        box.appendChild(row);
-      }
+      state.selectedRepos = new Set();
+      renderProjectsList();
     } catch (e) {
       box.innerHTML = `<div style="color:var(--danger);">Erreur : ${esc(e.message)}</div>`;
     }
   }
+
+  function updateProjBulkBar(filtered) {
+    const anyAdmin = filtered.some((r) => r.isAdmin);
+    $('proj-bulk-bar').style.display = anyAdmin ? 'flex' : 'none';
+    const cnt = state.selectedRepos ? state.selectedRepos.size : 0;
+    $('proj-sel-count').textContent = String(cnt);
+    $('btn-proj-bulk-del').style.display = cnt > 0 ? 'inline-flex' : 'none';
+    const chkAll = $('proj-check-all');
+    if (chkAll) {
+      const adminList = filtered.filter((r) => r.isAdmin);
+      chkAll.checked = adminList.length > 0 && adminList.every((r) => state.selectedRepos.has(r.repo));
+    }
+  }
+
+  function renderProjectsList() {
+    const box = $('projects-list');
+    const q = ($('proj-search') ? $('proj-search').value : '').trim().toLowerCase();
+    const filtered = (state.repos || []).filter((r) => !q || (r.displayName || r.repo).toLowerCase().includes(q) || r.repo.toLowerCase().includes(q));
+    box.innerHTML = '';
+    if (!state.repos || !state.repos.length) {
+      updateProjBulkBar([]);
+      box.innerHTML = `<div class="card" style="color:var(--text-2);">${
+        state.role === 'owner'
+          ? 'Aucun projet partagé pour l’instant. Cliquez sur <strong>+ Nouveau projet privé</strong> (ou partagez un projet depuis LaTeXNC Desktop).'
+          : 'Aucun projet ne vous a encore été attribué. Si vous venez de demander l’accès, actualisez dès que le propriétaire aura validé votre demande.'
+      }</div>`;
+      return;
+    }
+    if (!filtered.length) {
+      updateProjBulkBar([]);
+      box.innerHTML = '<div class="card" style="color:var(--text-3);">Aucun projet ne correspond à la recherche.</div>';
+      return;
+    }
+
+    for (const r of filtered) {
+      const row = document.createElement('div');
+      row.className = 'row-item';
+      const dt = r.updatedAt ? new Date(r.updatedAt).toLocaleString() : '—';
+      const label = r.displayName || r.repo;
+      const checked = state.selectedRepos && state.selectedRepos.has(r.repo);
+      row.innerHTML = `
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;flex:1;">
+          ${r.isAdmin ? `<input type="checkbox" class="proj-chk" ${checked ? 'checked' : ''} title="Sélectionner ce projet" />` : ''}
+          <strong class="notranslate" translate="no" style="font-size:14px;">${esc(label)}</strong>
+          <span class="pill ${r.canWrite ? 'pill-write' : 'pill-read'}">${r.canWrite ? '✏️ Lecture & Écriture' : '👁 Lecture seule'}</span>
+          <span style="font-size:11.5px;color:var(--text-3);">Modifié le ${dt}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          ${r.isAdmin ? '<button class="btn" data-pact="rename" title="Renommer le projet">✎ Renommer</button><button class="btn btn-danger" data-pact="delete" title="Supprimer ce projet">🗑 Supprimer</button>' : ''}
+          <button class="btn btn-ol" data-pact="open">Ouvrir →</button>
+        </div>
+      `;
+      const chk = row.querySelector('.proj-chk');
+      if (chk) {
+        chk.onchange = () => {
+          if (!state.selectedRepos) state.selectedRepos = new Set();
+          if (chk.checked) state.selectedRepos.add(r.repo);
+          else state.selectedRepos.delete(r.repo);
+          updateProjBulkBar(filtered);
+        };
+      }
+      row.querySelector('[data-pact="open"]').onclick = () => openProject(r);
+      const rBtn = row.querySelector('[data-pact="rename"]');
+      if (rBtn) rBtn.onclick = () => renameWebProject(r);
+      const dBtn = row.querySelector('[data-pact="delete"]');
+      if (dBtn) dBtn.onclick = () => openDeleteProjectsModal([r]);
+      box.appendChild(row);
+    }
+    updateProjBulkBar(filtered);
+  }
+
+  if ($('proj-search')) $('proj-search').oninput = renderProjectsList;
+  if ($('proj-check-all')) {
+    $('proj-check-all').onchange = () => {
+      const q = ($('proj-search') ? $('proj-search').value : '').trim().toLowerCase();
+      const filtered = (state.repos || []).filter((r) => r.isAdmin && (!q || (r.displayName || r.repo).toLowerCase().includes(q)));
+      if (!state.selectedRepos) state.selectedRepos = new Set();
+      if ($('proj-check-all').checked) filtered.forEach((r) => state.selectedRepos.add(r.repo));
+      else filtered.forEach((r) => state.selectedRepos.delete(r.repo));
+      renderProjectsList();
+    };
+  }
+  if ($('btn-proj-bulk-del')) {
+    $('btn-proj-bulk-del').onclick = () => {
+      const list = (state.repos || []).filter((r) => r.isAdmin && state.selectedRepos && state.selectedRepos.has(r.repo));
+      if (list.length) openDeleteProjectsModal(list);
+    };
+  }
+
+  function slugifyRepoName(raw) {
+    return String(raw || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      .replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'projet-latex';
+  }
+
+  async function renameWebProject(r) {
+    const curName = r.displayName || r.repo;
+    const nextRaw = prompt(`Nouveau nom pour « ${curName} » :`, curName);
+    if (!nextRaw || !nextRaw.trim() || nextRaw.trim() === curName) return;
+    const newDisplay = nextRaw.trim();
+    const newSlug = slugifyRepoName(newDisplay);
+    try {
+      toast('Renommage du projet...');
+      let actualRepo = r.repo;
+      if (newSlug && newSlug !== r.repo) {
+        try {
+          const res = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(r.repo)}`, {
+            method: 'PATCH',
+            body: { name: newSlug, description: `Projet LaTeXNC : ${newDisplay}` },
+          });
+          if (res.json && res.json.name) actualRepo = res.json.name;
+        } catch (_) {
+          // If slug already exists, still update display name in description
+          await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(r.repo)}`, {
+            method: 'PATCH',
+            body: { description: `Projet LaTeXNC : ${newDisplay}` },
+          });
+        }
+      } else {
+        await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(r.repo)}`, {
+          method: 'PATCH',
+          body: { description: `Projet LaTeXNC : ${newDisplay}` },
+        });
+      }
+      if (state.activeRepo && state.activeRepo.repo === r.repo) {
+        state.activeRepo.repo = actualRepo;
+        state.activeRepo.displayName = newDisplay;
+        $('ed-proj-name').textContent = newDisplay;
+      }
+      await loadRepos();
+      toast(`✓ Projet renommé en « ${newDisplay} »`);
+    } catch (e) { toast(`Erreur renommage : ${e.message}`, 4500); }
+  }
+
+  let pendingDelRepos = [];
+  function openDeleteProjectsModal(list) {
+    if (!list || !list.length) return;
+    pendingDelRepos = list;
+    $('del-proj-body').innerHTML = `
+      <div style="margin-bottom:8px;">Voulez-vous supprimer définitivement ${list.length > 1 ? `ces <strong>${list.length} projets</strong>` : 'ce projet'} sur GitHub ?</div>
+      <div style="background:var(--bg-2);border:1px solid var(--border-1);border-radius:var(--rad-md);padding:8px 10px;max-height:180px;overflow-y:auto;">
+        ${list.map((r) => `<div style="padding:3px 0;font-weight:600;font-size:13px;">📁 ${esc(r.displayName || r.repo)} <span style="font-weight:400;font-size:11px;color:var(--text-3);">(${esc(r.repo)})</span></div>`).join('')}
+      </div>
+      <div style="margin-top:8px;color:var(--danger);font-size:12px;">⚠ Cette action est irréversible : tous les fichiers et l’historique GitHub du dépôt seront supprimés.</div>
+    `;
+    $('del-proj-modal').classList.add('open');
+  }
+  $('btn-dp-close').onclick = $('btn-dp-cancel').onclick = () => { $('del-proj-modal').classList.remove('open'); pendingDelRepos = []; };
+  $('btn-dp-confirm').onclick = async () => {
+    const list = [...pendingDelRepos];
+    $('del-proj-modal').classList.remove('open');
+    pendingDelRepos = [];
+    if (!list.length) return;
+    let deleted = 0;
+    for (const r of list) {
+      try {
+        await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(r.repo)}`, { method: 'DELETE' });
+        deleted++;
+        if (state.activeRepo && state.activeRepo.repo === r.repo) {
+          disconnectRealtime();
+          state.activeRepo = null;
+          $('tab-btn-editor').style.display = 'none';
+        }
+      } catch (e) {
+        const msg = String(e.message || '');
+        if (/403|admin|scope|Must have admin|Resource not accessible/i.test(msg)) {
+          toast('Permission manquante (delete_repo) : cliquez sur Déconnexion puis reconnectez-vous avec GitHub pour autoriser la suppression.', 6500);
+        } else {
+          toast(`Erreur suppression ${r.displayName || r.repo} : ${msg}`, 5000);
+        }
+      }
+    }
+    if (deleted) {
+      await loadRepos();
+      toast(`✓ ${deleted} projet(s) supprimé(s)`);
+    }
+  };
   $('btn-refresh-projects').onclick = loadRepos;
 
   // --- Create New Private Project (Owner) ---
@@ -1976,34 +2202,237 @@ jobs:
 `;
   }
 
-  $('btn-new-shared-proj').onclick = async () => {
-    const raw = prompt('Nom du nouveau projet privé (ex: projet-tran-h201) :');
-    if (!raw || !raw.trim()) return;
-    const slug = raw.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'projet-latex';
+  // Pure-JS ZIP Extractor (supports Store=0 and Deflate=8 via browser DecompressionStream)
+  async function extractWebZip(arrayBuffer) {
+    const bytes = new Uint8Array(arrayBuffer);
+    const dv = new DataView(arrayBuffer);
+    // Find End of Central Directory (0x06054b50)
+    let eocd = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error('Archive .zip invalide');
+    let cdOffset = dv.getUint32(eocd + 16, true);
+    const totalEntries = dv.getUint16(eocd + 10, true);
+    const dec = new TextDecoder('utf-8');
+    const rawFiles = [];
+
+    for (let n = 0; n < totalEntries && cdOffset < eocd; n++) {
+      if (dv.getUint32(cdOffset, true) !== 0x02014b50) break;
+      const method = dv.getUint16(cdOffset + 10, true);
+      const compSize = dv.getUint32(cdOffset + 20, true);
+      const nameLen = dv.getUint16(cdOffset + 28, true);
+      const extraLen = dv.getUint16(cdOffset + 30, true);
+      const cmtLen = dv.getUint16(cdOffset + 32, true);
+      const localHdr = dv.getUint32(cdOffset + 42, true);
+      const rawName = dec.decode(bytes.slice(cdOffset + 46, cdOffset + 46 + nameLen)).replace(/\\/g, '/');
+      cdOffset += 46 + nameLen + extraLen + cmtLen;
+
+      if (!rawName || rawName.endsWith('/') || rawName.startsWith('__MACOSX/') || rawName.includes('..')) continue;
+      if (dv.getUint32(localHdr, true) !== 0x04034b50) continue;
+      const lNameLen = dv.getUint16(localHdr + 26, true);
+      const lExtraLen = dv.getUint16(localHdr + 28, true);
+      const dataStart = localHdr + 30 + lNameLen + lExtraLen;
+      const compBytes = bytes.slice(dataStart, dataStart + compSize);
+
+      let outBytes = null;
+      if (method === 0) outBytes = compBytes;
+      else if (method === 8 && typeof DecompressionStream !== 'undefined') {
+        const ds = new DecompressionStream('deflate-raw');
+        const ab = await new Response(new Blob([compBytes]).stream().pipeThrough(ds)).arrayBuffer();
+        outBytes = new Uint8Array(ab);
+      }
+      if (outBytes) rawFiles.push({ path: rawName.replace(/^\/+/, ''), bytes: outBytes });
+    }
+
+    // Strip common top-level wrapper folder if all entries share it
+    if (rawFiles.length > 1) {
+      const firstSegs = rawFiles.map((f) => f.path.split('/')[0]);
+      const allHaveSub = rawFiles.every((f) => f.path.includes('/'));
+      if (allHaveSub && firstSegs.every((s) => s === firstSegs[0])) {
+        const prefixLen = firstSegs[0].length + 1;
+        rawFiles.forEach((f) => { f.path = f.path.slice(prefixLen); });
+      }
+    }
+    return rawFiles.filter((f) => f.path && !f.path.startsWith('.git/'));
+  }
+
+  function bytesToBase64(u8) {
+    let bin = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < u8.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  function getTemplateContent(kind, title) {
+    const author = (state.user && state.user.login) || 'Auteur';
+    if (kind === 'report') {
+      return `\\documentclass[12pt,a4paper]{report}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage[french]{babel}\n\\usepackage{amsmath,amssymb,graphicx}\n\n\\title{${title}}\n\\author{${author}}\n\\date{\\today}\n\n\\begin{document}\n\\maketitle\n\\tableofcontents\n\n\\chapter{Introduction}\nContexte et objectifs du rapport.\n\n\\chapter{Méthodologie}\nDéveloppements théoriques et numériques.\n\n\\end{document}\n`;
+    }
+    if (kind === 'beamer') {
+      return `\\documentclass[10pt]{beamer}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage[french]{babel}\n\\usepackage{amsmath,amssymb,graphicx}\n\\usetheme{Warsaw}\n\n\\title{${title}}\n\\author{${author}}\n\\date{\\today}\n\n\\begin{document}\n\\begin{frame}\\titlepage\\end{frame}\n\\begin{frame}{Introduction}\n\\begin{itemize}\n  \\item Point clé 1\n  \\item Point clé 2\n\\end{itemize}\n\\end{frame}\n\\end{document}\n`;
+    }
+    if (kind === 'letter') {
+      return `\\documentclass[11pt,a4paper]{letter}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage[french]{babel}\n\\signature{${author}}\n\\begin{document}\n\\begin{letter}{Destinataire}\n\\opening{Madame, Monsieur,}\n\nVeuillez trouver ci-joint...\n\n\\closing{Cordialement,}\n\\end{letter}\n\\end{document}\n`;
+    }
+    if (kind === 'blank') {
+      return `\\documentclass{article}\n\\begin{document}\n\n\\end{document}\n`;
+    }
+    return `\\documentclass[12pt,a4paper]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage[french]{babel}\n\\usepackage{amsmath,amssymb,graphicx}\n\n\\title{${title}}\n\\author{${author}}\n\\date{\\today}\n\n\\begin{document}\n\\maketitle\n\n\\section{Introduction}\nCommencez votre document LaTeX collaboratif ici.\n\n\\end{document}\n`;
+  }
+
+  let npMode = 'import';
+  let npImportedFiles = []; // [{ path, b64 }]
+  function updateNpImportSummary() {
+    const bar = $('np-import-summary');
+    if (!npImportedFiles.length) { bar.style.display = 'none'; return; }
+    bar.style.display = 'flex';
+    const texCnt = npImportedFiles.filter((f) => f.path.toLowerCase().endsWith('.tex')).length;
+    $('np-import-info').textContent = `✓ ${npImportedFiles.length} fichier(s) prêts (${texCnt} .tex)`;
+  }
+
+  async function ingestNewProjectFiles(fileOrEntries, isDataTransferItems = false) {
+    const collected = [];
+    if (isDataTransferItems) {
+      const items = await collectDroppedFiles(fileOrEntries, '');
+      for (const it of items) {
+        if (it.file.name.toLowerCase().endsWith('.zip') && items.length === 1) {
+          const ab = await it.file.arrayBuffer();
+          const zf = await extractWebZip(ab);
+          zf.forEach((z) => collected.push({ path: z.path, b64: bytesToBase64(z.bytes) }));
+          if (!$('np-name').value.trim()) $('np-name').value = it.file.name.replace(/\.zip$/i, '');
+        } else {
+          const ab = await it.file.arrayBuffer();
+          collected.push({ path: it.destPath, b64: bytesToBase64(new Uint8Array(ab)) });
+          if (!$('np-name').value.trim()) $('np-name').value = it.destPath.split('/')[0].replace(/\.[^.]+$/, '');
+        }
+      }
+    } else {
+      const list = Array.from(fileOrEntries || []);
+      for (const file of list) {
+        if (file.name.toLowerCase().endsWith('.zip')) {
+          const ab = await file.arrayBuffer();
+          const zf = await extractWebZip(ab);
+          zf.forEach((z) => collected.push({ path: z.path, b64: bytesToBase64(z.bytes) }));
+          if (!$('np-name').value.trim()) $('np-name').value = file.name.replace(/\.zip$/i, '');
+        } else {
+          const ab = await file.arrayBuffer();
+          const rel = file.webkitRelativePath || file.name;
+          collected.push({ path: rel.replace(/^\/+/, ''), b64: bytesToBase64(new Uint8Array(ab)) });
+          if (!$('np-name').value.trim()) $('np-name').value = file.name.replace(/\.[^.]+$/, '');
+        }
+      }
+    }
+    npImportedFiles = npImportedFiles.concat(collected);
+    updateNpImportSummary();
+  }
+
+  document.querySelectorAll('#np-tabs [data-nptab]').forEach((b) => {
+    b.onclick = () => {
+      npMode = b.dataset.nptab;
+      document.querySelectorAll('#np-tabs [data-nptab]').forEach((x) => x.classList.toggle('active', x === b));
+      $('np-panel-import').style.display = npMode === 'import' ? 'flex' : 'none';
+      $('np-panel-paste').style.display = npMode === 'paste' ? 'flex' : 'none';
+      $('np-panel-template').style.display = npMode === 'template' ? 'flex' : 'none';
+    };
+  });
+  $('np-dropzone').onclick = () => $('np-file-input').click();
+  $('np-file-input').onchange = async (e) => {
+    try { await ingestNewProjectFiles(e.target.files, false); } catch (err) { toast(`Erreur lecture : ${err.message}`, 4500); }
+    e.target.value = '';
+  };
+  $('np-dropzone').ondragover = (e) => { e.preventDefault(); $('np-dropzone').style.borderColor = 'var(--ol-green)'; };
+  $('np-dropzone').ondragleave = () => { $('np-dropzone').style.borderColor = 'var(--border-2)'; };
+  $('np-dropzone').ondrop = async (e) => {
+    e.preventDefault(); $('np-dropzone').style.borderColor = 'var(--border-2)';
     try {
-      toast('Création du dépôt privé...');
-      await gh(`/orgs/${encodeURIComponent(state.org)}/repos`, {
+      if (e.dataTransfer.items && e.dataTransfer.items.length) await ingestNewProjectFiles(e.dataTransfer.items, true);
+      else if (e.dataTransfer.files) await ingestNewProjectFiles(e.dataTransfer.files, false);
+    } catch (err) { toast(`Erreur import : ${err.message}`, 4500); }
+  };
+  $('btn-np-clear-import').onclick = () => { npImportedFiles = []; updateNpImportSummary(); };
+
+  $('btn-new-shared-proj').onclick = () => {
+    npImportedFiles = [];
+    updateNpImportSummary();
+    $('np-name').value = '';
+    $('np-paste-code').value = '';
+    $('new-proj-modal').classList.add('open');
+    setTimeout(() => $('np-name').focus(), 50);
+  };
+  $('btn-np-close').onclick = $('btn-np-cancel').onclick = () => $('new-proj-modal').classList.remove('open');
+
+  $('btn-np-create').onclick = async () => {
+    const rawName = $('np-name').value.trim() || 'Nouveau projet';
+    const slug = slugifyRepoName(rawName);
+    let filesToPush = [];
+    if (npMode === 'import') {
+      if (!npImportedFiles.length) {
+        filesToPush.push({ path: 'main.tex', b64: utf8ToB64(getTemplateContent('article', rawName)) });
+      } else {
+        filesToPush = [...npImportedFiles];
+      }
+    } else if (npMode === 'paste') {
+      const code = $('np-paste-code').value.trim() || getTemplateContent('blank', rawName);
+      filesToPush.push({ path: 'main.tex', b64: utf8ToB64(code) });
+    } else {
+      const tpl = $('np-template-sel').value || 'article';
+      filesToPush.push({ path: 'main.tex', b64: utf8ToB64(getTemplateContent(tpl, rawName)) });
+    }
+    if (!filesToPush.some((f) => f.path === '.github/workflows/compile.yml')) {
+      filesToPush.push({ path: '.github/workflows/compile.yml', b64: utf8ToB64(compileWorkflowYml()) });
+    }
+
+    const btn = $('btn-np-create');
+    btn.disabled = true; btn.textContent = 'Création…';
+    try {
+      toast(`Création de « ${rawName} » (${filesToPush.length} fichier(s))…`);
+      const repoRes = await gh(`/orgs/${encodeURIComponent(state.org)}/repos`, {
         method: 'POST',
-        body: { name: slug, private: true, auto_init: true, description: `Projet LaTeXNC : ${raw.trim()}` },
+        body: { name: slug, private: true, auto_init: true, description: `Projet LaTeXNC : ${rawName}` },
       });
-      await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(slug)}/topics`, {
+      const createdSlug = (repoRes.json && repoRes.json.name) || slug;
+      await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(createdSlug)}/topics`, {
         method: 'PUT',
         body: { names: ['latexnc'] },
       });
-      const starterTex = `\\documentclass[12pt,a4paper]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage[french]{babel}\n\\usepackage{amsmath,amssymb,graphicx}\n\n\\title{${raw.trim()}}\n\\author{${state.user.login}}\n\\date{\\today}\n\n\\begin{document}\n\\maketitle\n\n\\section{Introduction}\nCommencez votre document LaTeX collaboratif ici.\n\n\\end{document}\n`;
-      await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(slug)}/contents/main.tex`, {
-        method: 'PUT',
-        body: { message: 'Création initiale main.tex', content: utf8ToB64(starterTex) },
-      });
-      try {
-        await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(slug)}/contents/.github/workflows/compile.yml`, {
-          method: 'PUT',
-          body: { message: 'Activation compilation PDF automatique', content: utf8ToB64(compileWorkflowYml()) },
+
+      // Atomic Git Data API commit for all files & folders
+      const refRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(createdSlug)}/git/ref/heads/main`);
+      const headSha = refRes.json.object.sha;
+      const treeEntries = [];
+      for (const f of filesToPush) {
+        const blobRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(createdSlug)}/git/blobs`, {
+          method: 'POST',
+          body: { content: f.b64, encoding: 'base64' },
         });
-      } catch (_) {}
-      toast(`✓ Projet privé « ${slug} » créé !`);
+        treeEntries.push({ path: f.path, mode: '100644', type: 'blob', sha: blobRes.json.sha });
+      }
+      const treeRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(createdSlug)}/git/trees`, {
+        method: 'POST',
+        body: { tree: treeEntries },
+      });
+      const commitRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(createdSlug)}/git/commits`, {
+        method: 'POST',
+        body: { message: `Création du projet ${rawName} via LaTeXNC Web`, tree: treeRes.json.sha, parents: [headSha] },
+      });
+      await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(createdSlug)}/git/refs/heads/main`, {
+        method: 'PATCH',
+        body: { sha: commitRes.json.sha, force: false },
+      });
+
+      $('new-proj-modal').classList.remove('open');
       await loadRepos();
-    } catch (e) { toast(`Erreur : ${e.message}`, 4500); }
+      const createdObj = (state.repos || []).find((x) => x.repo === createdSlug) || { repo: createdSlug, displayName: rawName, canWrite: true, isAdmin: true };
+      toast(`✓ Projet « ${rawName} » créé !`);
+      await openProject(createdObj);
+    } catch (e) {
+      toast(`Erreur création : ${e.message}`, 5000);
+    } finally {
+      btn.disabled = false; btn.textContent = '✓ Créer et ouvrir';
+    }
   };
 
   // --- Open Shared Project in 3-Pane Studio ---
@@ -4869,7 +5298,7 @@ jobs:
   updateLandingLinks();
   if (OAUTH_CLIENT_ID && OAUTH_PROXY) {
     const redirectUri = location.origin + location.pathname;
-    $('btn-oauth-login').href = `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(OAUTH_CLIENT_ID)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=repo%20read:org%20workflow`;
+    $('btn-oauth-login').href = `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(OAUTH_CLIENT_ID)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=repo%20delete_repo%20read:org%20workflow`;
     $('oauth-oneclick-box').style.display = 'flex';
     $('key-login-box').style.display = 'none';
     const params = new URLSearchParams(location.search);
@@ -4920,7 +5349,8 @@ jobs:
     'Annuler (Ctrl+Z)':'Undo (Ctrl+Z)','Rétablir (Ctrl+Y)':'Redo (Ctrl+Y)','Changer de thème (Clair / Sombre)':'Change theme (Light / Dark)','Télécharger le PDF':'Download PDF','Recompiler le PDF':'Recompile PDF','Rechercher...':'Search...','Remplacer par...':'Replace with...','Rechercher un projet...':'Search for a project...',
     'Nouveau fichier, dossier ou importer':'New file, folder or upload','Trier par':'Sort by','Nom':'Name','Type de fichier':'File type','Trier':'Sort','Fermer le panneau latéral':'Close side panel','Tout replier / déplier':'Collapse / expand all','Options':'Options','Renommer':'Rename','Télécharger (.zip)':'Download (.zip)',
     '📄 Nouveau fichier':'📄 New file','📁 Nouveau dossier':'📁 New folder','✎ Renommer':'✎ Rename','⬇ Télécharger':'⬇ Download','↗ Déplacer vers…':'↗ Move to…','✎ Renommer le dossier':'✎ Rename folder','🗑 Supprimer le dossier':'🗑 Delete folder',
-    '📄 Nouveau fichier dans ce dossier':'📄 New file in this folder','📁 Nouveau dossier dans ce dossier':'📁 New folder in this folder','⬆ Importer dans ce dossier':'⬆ Upload into this folder','⬆ Importer des fichiers':'⬆ Upload files'
+    '📄 Nouveau fichier dans ce dossier':'📄 New file in this folder','📁 Nouveau dossier dans ce dossier':'📁 New folder in this folder','⬆ Importer dans ce dossier':'⬆ Upload into this folder','⬆ Importer des fichiers':'⬆ Upload files',
+    'Tout sélectionner':'Select all','✎ Renommer':'✎ Rename','Ouvrir →':'Open →','Nouveau projet privé LaTeXNC':'New private LaTeXNC project','📂 Importer (.zip / dossier / fichiers)':'📂 Import (.zip / folder / files)','📝 Coller du code':'📝 Paste code','📄 Nouveau modèle':'📄 New template','Modèle de départ':'Starter template','✓ Créer et ouvrir':'✓ Create & open','Supprimer le(s) projet(s)':'Delete project(s)','🗑 Supprimer définitivement':'🗑 Delete permanently','✕ Vider':'✕ Clear','Aucun projet ne correspond à la recherche.':'No matching projects.'
   };
   const PAT = [
     [/^(\d+) sélectionné\(s\)$/, '$1 selected'], [/^✓ (.+) créé$/, '✓ $1 created'], [/^✓ (\d+) élément\(s\) supprimé\(s\)$/, '✓ $1 item(s) deleted'],
