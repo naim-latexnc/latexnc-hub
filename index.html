@@ -1259,6 +1259,20 @@ html[data-theme="light"] {
     padding: 12px 16px; border-bottom: 1px solid var(--border-1);
     font-weight: var(--fw-bold); font-size: var(--text-md);
   }
+  .modal-tabs {
+    display: flex; border-bottom: 1px solid var(--border-1); background: var(--bg-2);
+  }
+  .modal-tab {
+    flex: 1; height: 36px; padding: 0 10px; border: none; background: transparent;
+    color: var(--text-2); font-weight: var(--fw-semibold); font-size: var(--text-sm);
+    cursor: pointer; border-bottom: 2px solid transparent;
+    transition: background var(--tr-fast), color var(--tr-fast), border-color var(--tr-fast);
+  }
+  .modal-tab:hover { background: var(--bg-surface-hover); color: var(--text-1); }
+  .modal-tab.active {
+    color: var(--ol-green-text); border-bottom-color: var(--ol-green);
+    background: var(--ol-green-soft);
+  }
   .modal-body { flex: 1; overflow-y: auto; padding: 14px 16px; }
   .modal-foot {
     display: flex; justify-content: flex-end; gap: var(--sp-2);
@@ -1648,10 +1662,10 @@ html[data-theme="light"] {
       <span>Nouveau projet privé LaTeXNC</span>
       <button class="btn btn-ghost" id="btn-np-close" style="margin-left:auto;">✕</button>
     </div>
-    <div class="side-tabs" id="np-tabs">
-      <button class="side-tab active" data-nptab="import">📂 Importer (.zip / dossier / fichiers)</button>
-      <button class="side-tab" data-nptab="paste">📝 Coller du code</button>
-      <button class="side-tab" data-nptab="template">📄 Nouveau modèle</button>
+    <div class="modal-tabs" id="np-tabs">
+      <button class="modal-tab active" data-nptab="import">📂 Importer (.zip / dossier / fichiers)</button>
+      <button class="modal-tab" data-nptab="paste">📝 Coller du code</button>
+      <button class="modal-tab" data-nptab="template">📄 Nouveau modèle</button>
     </div>
     <div class="modal-body" style="display:flex;flex-direction:column;gap:12px;">
       <div style="display:flex;flex-direction:column;gap:4px;">
