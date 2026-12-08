@@ -1,2 +1,2 @@
 # latexnc-hub
-Espace de collaboration LaTeXNC
+Espace de collaboration LaTeX
