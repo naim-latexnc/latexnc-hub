@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="referrer" content="no-referrer" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://translate.google.com https://translate.googleapis.com https://translate-pa.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://translate.googleapis.com https://www.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://api.github.com https://latex.ytotech.com https://texlive.net https://*.workers.dev wss://broker.emqx.io:8084 https://translate.googleapis.com; frame-src 'self' blob: https://texlive.net https://translate.google.com; worker-src 'self' blob: https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self';" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://translate.google.com https://translate.googleapis.com https://translate-pa.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://translate.googleapis.com https://www.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://api.github.com https://latex.ytotech.com https://texlive.net https://latexnc-authf4e.naim-chaara.workers.dev wss://broker.emqx.io:8084 https://translate.googleapis.com; frame-src 'self' blob: https://texlive.net https://translate.google.com; worker-src 'self' blob: https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self';" />
 <title>LaTeXNC Web — Espace de collaboration privé</title>
 <style>
   /* ============================================================================
@@ -1569,7 +1569,7 @@ html[data-theme="light"] {
       </div>
       <div id="key-login-box" style="display:flex;flex-direction:column;gap:8px;">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <a class="btn" id="btn-gen-token" href="https://github.com/settings/tokens/new?scopes=repo,delete_repo,read:org,workflow&description=LaTeXNC+Web" target="_blank" rel="noopener"><svg class="ui-ico" viewBox="0 0 24 24"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg> 1. Obtenir ma clé d’accès GitHub</a>
+          <a class="btn" id="btn-gen-token" href="https://github.com/settings/tokens/new?scopes=repo,read:org,workflow&description=LaTeXNC+Web" target="_blank" rel="noopener"><svg class="ui-ico" viewBox="0 0 24 24"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg> 1. Obtenir ma clé d’accès GitHub</a>
           <span style="font-size:11.5px;color:var(--text-3);">(cliquez sur <strong>Generate token</strong> en bas de la page GitHub)</span>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1853,7 +1853,7 @@ html[data-theme="light"] {
 
       <section class="preview-col" id="ed-pdf-col">
         <div class="prev-bar">
-          <button class="btn btn-ol" id="btn-quick-preview" title="Recompiler le PDF">↻ Recompiler</button>
+          <button class="btn btn-ol" id="btn-quick-preview" title="Recompiler le PDF (compilation rapide HTTPS via latex.ytotech.com / texlive.net sans stockage permanent)">↻ Recompiler</button>
           <button class="btn-dl-icon" id="btn-dl-pdf" style="display:none;" title="Télécharger le PDF" aria-label="Télécharger le PDF">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 3v12"/>
@@ -2118,6 +2118,8 @@ html[data-theme="light"] {
     org: detectOrg(),
     hubRepo: detectHubRepo(),
     token: localStorage.getItem('latexnc_token') || '',
+    useWorkerSession: false,
+    csrfToken: '',
     user: null,
     role: 'collaborator',
     repos: [],
@@ -2179,14 +2181,28 @@ html[data-theme="light"] {
   }
 
   async function gh(path, { method = 'GET', body, okStatuses = [] } = {}) {
-    const url = /^https?:\/\//i.test(path) ? path : `https://api.github.com${path}`;
+    const isAbsGh = /^https:\/\/api\.github\.com(\/.*)$/i.exec(path);
+    const relPath = isAbsGh ? isAbsGh[1] : path;
+    const useProxy = Boolean(state.useWorkerSession && typeof OAUTH_PROXY !== 'undefined' && OAUTH_PROXY && relPath.startsWith('/'));
+    const url = useProxy
+      ? `${OAUTH_PROXY.replace(/\/+$/, '')}/api/gh${relPath}`
+      : (/^https?:\/\//i.test(path) ? path : `https://api.github.com${path}`);
     const headers = {
       Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
     };
-    if (state.token) headers.Authorization = `Bearer ${state.token}`;
+    if (!useProxy) {
+      headers['X-GitHub-Api-Version'] = '2022-11-28';
+      if (state.token) headers.Authorization = `Bearer ${state.token}`;
+    } else if (state.csrfToken && !['GET', 'HEAD'].includes(method.toUpperCase())) {
+      headers['X-LaTeXNC-CSRF'] = state.csrfToken;
+    }
     if (body !== undefined) headers['Content-Type'] = 'application/json';
-    const res = await fetch(url, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
+    const res = await fetch(url, {
+      method,
+      headers,
+      credentials: useProxy ? 'include' : 'same-origin',
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
     const text = await res.text();
     let json = null;
     try { json = text ? JSON.parse(text) : null; } catch (_) {}
@@ -2305,40 +2321,17 @@ html[data-theme="light"] {
     } catch (_) {}
   }
 
-  // --- Authentication & Auto-Accept Invitations (Parallelized for instant login) ---
-  async function loginWithToken(token) {
-    state.token = token.trim();
-    if (!state.token) throw new Error('Collez votre clé d’accès GitHub (commence par ghp_...).');
-    if (!state.org) throw new Error('Indiquez le nom du hub GitHub.');
-    if ($('banned-box')) $('banned-box').style.display = 'none';
-
-    // Run user lookup, hub admin check, and ban/directory check IN PARALLEL
-    const [uRes, hRes] = await Promise.all([
-      gh('/user'),
-      gh(hubApi(), { okStatuses: [403, 404] }).catch(() => ({ status: 0, json: null })),
-      loadDirectoryAndBans(),
-    ]);
-    state.user = uRes.json;
-    localStorage.setItem('latexnc_token', state.token);
-
-    state.isSiteAdmin = Boolean(hRes && hRes.status === 200 && hRes.json && hRes.json.permissions && (hRes.json.permissions.admin || hRes.json.permissions.push));
-    if (!state.isSiteAdmin) {
-      try {
-        const mRes = await gh(`/orgs/${encodeURIComponent(state.org)}/memberships/${encodeURIComponent(state.user.login)}`, { okStatuses: [403, 404] });
-        if (mRes.status === 200 && mRes.json && mRes.json.role === 'admin') state.isSiteAdmin = true;
-      } catch (_) {}
-    }
-    state.role = state.isSiteAdmin ? 'owner' : 'member';
-
+  // --- Authentication (HttpOnly Worker Session preferred; PAT fallback) ---
+  async function finishLoginUi() {
     if (!state.isSiteAdmin && state.bannedLogins.has(state.user.login.toLowerCase())) {
       localStorage.removeItem('latexnc_token');
       state.token = '';
+      state.useWorkerSession = false;
+      state.csrfToken = '';
       state.user = null;
       if ($('banned-box')) $('banned-box').style.display = 'flex';
       throw new Error('Votre compte GitHub a été banni de LaTeXNC par l’administrateur.');
     }
-
-    // Show UI immediately!
     $('landing-view').style.display = 'none';
     $('app-view').style.display = 'flex';
     $('user-login').textContent = `@${state.user.login}`;
@@ -2348,10 +2341,50 @@ html[data-theme="light"] {
     $('tab-btn-requests').style.display = 'inline-flex';
     if ($('tab-btn-admin')) $('tab-btn-admin').style.display = state.isSiteAdmin ? 'inline-flex' : 'none';
     $('btn-new-shared-proj').style.display = 'inline-flex';
-
-    // Non-blocking background registration & requests badge
     ensureSelfRegistered().catch(() => {});
     loadRepos().then(() => loadRequests().catch(() => {}));
+  }
+
+  async function loginWithWorkerSession(userObj, isSiteAdmin, csrfToken) {
+    if (!state.org) throw new Error('Indiquez le nom du hub GitHub.');
+    if ($('banned-box')) $('banned-box').style.display = 'none';
+    localStorage.removeItem('latexnc_token');
+    state.token = '';
+    state.useWorkerSession = true;
+    state.csrfToken = csrfToken || '';
+    state.user = userObj;
+    state.isSiteAdmin = Boolean(isSiteAdmin);
+    state.role = state.isSiteAdmin ? 'owner' : 'member';
+    await loadDirectoryAndBans();
+    await finishLoginUi();
+  }
+
+  async function loginWithToken(token) {
+    state.useWorkerSession = false;
+    state.csrfToken = '';
+    state.token = token.trim();
+    if (!state.token) throw new Error('Collez votre clé d’accès GitHub (commence par ghp_...).');
+    if (!state.org) throw new Error('Indiquez le nom du hub GitHub.');
+    if ($('banned-box')) $('banned-box').style.display = 'none';
+
+    const [uRes, hRes] = await Promise.all([
+      gh('/user'),
+      gh(hubApi(), { okStatuses: [403, 404] }).catch(() => ({ status: 0, json: null })),
+      loadDirectoryAndBans(),
+    ]);
+    state.user = uRes.json;
+    localStorage.setItem('latexnc_token', state.token);
+
+    // Strictly permissions.admin === true ONLY (NEVER permissions.push!)
+    state.isSiteAdmin = Boolean(hRes && hRes.status === 200 && hRes.json && hRes.json.permissions && hRes.json.permissions.admin === true);
+    if (!state.isSiteAdmin) {
+      try {
+        const mRes = await gh(`/orgs/${encodeURIComponent(state.org)}/memberships/${encodeURIComponent(state.user.login)}`, { okStatuses: [403, 404] });
+        if (mRes.status === 200 && mRes.json && mRes.json.role === 'admin') state.isSiteAdmin = true;
+      } catch (_) {}
+    }
+    state.role = state.isSiteAdmin ? 'owner' : 'member';
+    await finishLoginUi();
   }
 
   $('btn-do-login').onclick = async () => {
@@ -2364,8 +2397,11 @@ html[data-theme="light"] {
   $('btn-logout').onclick = () => {
     rtBroadcast({ type: 'leave' });
     disconnectRealtime();
+    if (OAUTH_PROXY) {
+      fetch(`${OAUTH_PROXY.replace(/\/+$/, '')}/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => {});
+    }
     localStorage.removeItem('latexnc_token');
-    state.token = ''; state.user = null; state.activeRepo = null;
+    state.token = ''; state.useWorkerSession = false; state.csrfToken = ''; state.user = null; state.activeRepo = null;
     clearTimeout(state.pdfPollTimer);
     $('app-view').style.display = 'none';
     $('landing-view').style.display = 'flex';
@@ -2794,34 +2830,26 @@ html[data-theme="light"] {
     const permFailed = [];
     for (const r of list) {
       try {
-        // Authoritative owner check + server-side deletion via hardened Worker when available
+        // Server-side ownership-enforced repository deletion ONLY (NO direct GitHub DELETE fallback!)
         const callerL = state.user ? state.user.login.toLowerCase() : '';
         const ownerL = String(r.owner || '').toLowerCase();
         if (!callerL || ownerL !== callerL) {
           throw new Error('Seul le propriétaire légitime du dépôt peut supprimer ce projet.');
         }
-        let deletedViaWorker = false;
-        if (OAUTH_PROXY) {
-          try {
-            const wRes = await fetch(`${OAUTH_PROXY.replace(/\/+$/, '')}/api/projects/${encodeURIComponent(r.owner)}/${encodeURIComponent(r.repo)}`, {
-              method: 'DELETE',
-              credentials: 'include',
-              headers: {
-                Authorization: state.token ? `Bearer ${state.token}` : '',
-                Accept: 'application/json',
-              },
-            });
-            if (wRes.status === 200) { deletedViaWorker = true; }
-            else if (wRes.status === 403 || wRes.status === 401) {
-              const wj = await wRes.json().catch(() => ({}));
-              throw new Error(wj.message || wj.error || `HTTP ${wRes.status}`);
-            }
-          } catch (wErr) {
-            if (/FORBIDDEN_NOT_OWNER|USER_BANNED|propriétaire/i.test(String(wErr.message || ''))) throw wErr;
-          }
+        if (!OAUTH_PROXY) {
+          throw new Error('Service de suppression sécurisé (Worker) non configuré.');
         }
-        if (!deletedViaWorker) {
-          await gh(repoApi(r), { method: 'DELETE' });
+        const delHeaders = { Accept: 'application/json' };
+        if (state.csrfToken) delHeaders['X-LaTeXNC-CSRF'] = state.csrfToken;
+        if (!state.useWorkerSession && state.token) delHeaders.Authorization = `Bearer ${state.token}`;
+        const wRes = await fetch(`${OAUTH_PROXY.replace(/\/+$/, '')}/api/projects/${encodeURIComponent(r.owner)}/${encodeURIComponent(r.repo)}`, {
+          method: 'DELETE',
+          credentials: 'include',
+          headers: delHeaders,
+        });
+        if (!wRes.ok) {
+          const wj = await wRes.json().catch(() => ({}));
+          throw new Error(wj.message || wj.error || `HTTP ${wRes.status}`);
         }
         deleted++;
         if (state.activeRepo && state.activeRepo.fullName === r.fullName) {
@@ -7519,25 +7547,39 @@ jobs:
     if (code) {
       handlingOAuthCode = true;
       history.replaceState({}, '', redirectUri);
-      toast('Connexion GitHub en cours...');
-      fetch(OAUTH_PROXY, {
+      toast('Connexion GitHub sécurisée en cours...');
+      fetch(`${OAUTH_PROXY.replace(/\/+$/, '')}/auth/exchange`, {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code, redirect_uri: redirectUri }),
       })
         .then((r) => r.json())
         .then((d) => {
+          if (d && d.ok && d.user) return loginWithWorkerSession(d.user, d.isSiteAdmin, d.csrfToken);
           if (d && d.access_token) return loginWithToken(d.access_token);
           throw new Error((d && (d.error_description || d.error)) || 'Échec connexion OAuth');
         })
         .catch((e) => toast(`Erreur connexion : ${e.message}`, 5000));
     }
   }
-  if (!handlingOAuthCode && state.token && state.org) {
-    loginWithToken(state.token).catch(() => {
-      localStorage.removeItem('latexnc_token');
-      state.token = '';
-    });
+  if (!handlingOAuthCode && state.org) {
+    if (OAUTH_PROXY) {
+      fetch(`${OAUTH_PROXY.replace(/\/+$/, '')}/auth/me`, { credentials: 'include' })
+        .then((r) => r.json())
+        .then((d) => {
+          if (d && d.authenticated && d.user) return loginWithWorkerSession(d.user, d.isSiteAdmin, d.csrfToken);
+          if (state.token) return loginWithToken(state.token).catch(() => { localStorage.removeItem('latexnc_token'); state.token = ''; });
+        })
+        .catch(() => {
+          if (state.token) loginWithToken(state.token).catch(() => { localStorage.removeItem('latexnc_token'); state.token = ''; });
+        });
+    } else if (state.token) {
+      loginWithToken(state.token).catch(() => {
+        localStorage.removeItem('latexnc_token');
+        state.token = '';
+      });
+    }
   }
 })();
 </script>
