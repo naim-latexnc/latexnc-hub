@@ -2285,6 +2285,7 @@ html[data-theme="light"] {
   }
 
   async function renameWebProject(r) {
+    if (!r || !r.isOwner) { toast('Seul le propriétaire peut renommer ce projet.', 3500); return; }
     const curName = r.displayName || r.repo;
     const nextRaw = prompt(`Nouveau nom pour « ${curName} » :`, curName);
     if (!nextRaw || !nextRaw.trim() || nextRaw.trim() === curName) return;
@@ -2325,15 +2326,17 @@ html[data-theme="light"] {
 
   let pendingDelRepos = [];
   function openDeleteProjectsModal(list) {
-    if (!list || !list.length) return;
-    pendingDelRepos = list;
+    const ownedOnly = (list || []).filter((r) => r && r.isOwner);
+    if (!ownedOnly.length) { toast('Seul le propriétaire peut supprimer ce projet.', 3500); return; }
+    pendingDelRepos = ownedOnly;
     $('del-proj-body').innerHTML = `
-      <div style="margin-bottom:8px;">Voulez-vous supprimer définitivement ${list.length > 1 ? `ces <strong>${list.length} projets</strong>` : 'ce projet'} sur GitHub ?</div>
+      <div style="margin-bottom:8px;">Voulez-vous supprimer définitivement ${ownedOnly.length > 1 ? `ces <strong>${ownedOnly.length} projets</strong>` : 'ce projet'} sur GitHub ?</div>
       <div style="background:var(--bg-2);border:1px solid var(--border-1);border-radius:var(--rad-md);padding:8px 10px;max-height:180px;overflow-y:auto;">
-        ${list.map((r) => `<div style="padding:3px 0;font-weight:600;font-size:13px;">📁 ${esc(r.displayName || r.repo)} <span style="font-weight:400;font-size:11px;color:var(--text-3);">(${esc(r.repo)})</span></div>`).join('')}
+        ${ownedOnly.map((r) => `<div style="padding:3px 0;font-weight:600;font-size:13px;">📁 ${esc(r.displayName || r.repo)} <span style="font-weight:400;font-size:11px;color:var(--text-3);">(${esc(r.repo)})</span></div>`).join('')}
       </div>
       <div style="margin-top:8px;color:var(--danger);font-size:12px;">⚠ Cette action est irréversible : tous les fichiers et l’historique GitHub du dépôt seront supprimés.</div>
     `;
+    $('btn-dp-confirm').style.display = 'inline-flex';
     $('del-proj-modal').classList.add('open');
   }
   $('btn-dp-close').onclick = $('btn-dp-cancel').onclick = () => { $('del-proj-modal').classList.remove('open'); pendingDelRepos = []; };
@@ -2384,6 +2387,7 @@ html[data-theme="light"] {
           <button class="btn btn-danger" id="btn-dp-archive">📦 Retirer &amp; archiver maintenant</button>
         </div>
       `;
+      $('btn-dp-confirm').style.display = 'none';
       $('del-proj-modal').classList.add('open');
       $('btn-dp-archive').onclick = async () => {
         $('del-proj-modal').classList.remove('open');
@@ -2392,10 +2396,13 @@ html[data-theme="light"] {
           try {
             await gh(`${repoApi(item.r)}/topics`, { method: 'PUT', body: { names: [] } });
             await gh(repoApi(item.r), { method: 'PATCH', body: { archived: true } });
+            if (state.activeRepo && state.activeRepo.fullName === item.r.fullName) {
+              disconnectRealtime(); state.activeRepo = null; $('tab-btn-editor').style.display = 'none';
+            }
             hidden++;
           } catch (err) { toast(`Erreur archivage : ${err.message}`, 4500); }
         }
-        if (hidden) { await loadRepos(); toast(`✓ ${hidden} projet(s) archivé(s) et retiré(s) de LaTeXNC`); }
+        if (hidden) { await loadRepos(); toast(`✓ ${hidden} projet(s) retiré(s) de LaTeXNC`); }
       };
     }
   };
@@ -5036,6 +5043,7 @@ jobs:
   }
 
   async function openProjectCollabsModal(r) {
+    if (!r || !r.isOwner) { toast('Seul le propriétaire peut gérer les collaborateurs de ce projet.', 3500); return; }
     cpActiveRepo = r;
     $('cp-proj-name').textContent = r.displayName || r.repo;
     $('cp-add-login').value = '';
@@ -5810,6 +5818,7 @@ jobs:
 
   // Boot (supports 1-click OAuth when OAUTH_PROXY is configured, else GitHub Access Key)
   updateLandingLinks();
+  let handlingOAuthCode = false;
   if (OAUTH_CLIENT_ID && OAUTH_PROXY) {
     const redirectUri = location.origin + location.pathname;
     $('btn-oauth-login').href = `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(OAUTH_CLIENT_ID)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=repo%20delete_repo%20read:org%20workflow`;
@@ -5818,6 +5827,7 @@ jobs:
     const params = new URLSearchParams(location.search);
     const code = params.get('code');
     if (code) {
+      handlingOAuthCode = true;
       history.replaceState({}, '', redirectUri);
       toast('Connexion GitHub en cours...');
       fetch(OAUTH_PROXY, {
@@ -5833,7 +5843,7 @@ jobs:
         .catch((e) => toast(`Erreur connexion : ${e.message}`, 5000));
     }
   }
-  if (state.token && state.org) {
+  if (!handlingOAuthCode && state.token && state.org) {
     loginWithToken(state.token).catch(() => {
       localStorage.removeItem('latexnc_token');
       state.token = '';
