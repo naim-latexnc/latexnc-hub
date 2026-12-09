@@ -1543,6 +1543,13 @@ html[data-theme="light"] {
               <path d="M12 7v5l3.5 2"/>
             </svg>
           </button>
+          <button class="btn-hist-icon" id="btn-dl-proj-zip" title="Télécharger les sources du projet (.zip)" aria-label="Télécharger le projet (.zip)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
+              <path d="m3.3 7 8.7 5 8.7-5"/>
+              <path d="M12 22V12"/>
+            </svg>
+          </button>
           <strong id="active-file-label" class="notranslate" translate="no" style="font-family:var(--font-mono);font-size:12px;margin-left:4px;">—</strong>
           <span id="dirty-indicator" style="display:none;color:var(--warn);font-size:11px;font-weight:700;">●</span>
           <span id="save-status" style="font-size:11px;color:var(--text-3);">✓ Enregistré</span>
@@ -2222,6 +2229,7 @@ html[data-theme="light"] {
       </div>
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
         ${r.isOwner ? '<button class="btn" data-pact="collabs" title="Gérer les collaborateurs (ajouter, modifier les droits, retirer)">👥 Collaborateurs</button><button class="btn" data-pact="rename" title="Renommer le projet">✎ Renommer</button><button class="btn btn-danger" data-pact="delete" title="Supprimer ce projet">🗑 Supprimer</button>' : ''}
+        <button class="btn" data-pact="zip" title="Télécharger tout le projet en .zip (pour utiliser ou partager)">📦 .zip</button>
         <button class="btn btn-ol" data-pact="open">Ouvrir →</button>
       </div>
     `;
@@ -2235,6 +2243,8 @@ html[data-theme="light"] {
       };
     }
     row.querySelector('[data-pact="open"]').onclick = () => openProject(r);
+    const zBtn = row.querySelector('[data-pact="zip"]');
+    if (zBtn) zBtn.onclick = () => downloadProjectZip(r);
     const cBtn = row.querySelector('[data-pact="collabs"]');
     if (cBtn) cBtn.onclick = () => openProjectCollabsModal(r);
     const rBtn = row.querySelector('[data-pact="rename"]');
@@ -2501,6 +2511,102 @@ jobs:
           fi
 `;
   }
+
+  // Pure-JS ZIP Builder (Store method + CRC32) for instant client-side project .zip export
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32Bytes(u8) {
+    let c = 0xffffffff;
+    for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+  function buildWebZip(entries) {
+    const enc = new TextEncoder();
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+    for (const e of entries) {
+      const nameB = enc.encode(e.path);
+      const dataB = e.bytes instanceof Uint8Array ? e.bytes : enc.encode(String(e.bytes || ''));
+      const crc = crc32Bytes(dataB);
+      const lh = new Uint8Array(30 + nameB.length);
+      const ldv = new DataView(lh.buffer);
+      ldv.setUint32(0, 0x04034b50, true);
+      ldv.setUint16(4, 20, true);
+      ldv.setUint16(6, 0x0800, true); // UTF-8 filename flag
+      ldv.setUint16(8, 0, true);      // Store
+      ldv.setUint32(14, crc, true);
+      ldv.setUint32(18, dataB.length, true);
+      ldv.setUint32(22, dataB.length, true);
+      ldv.setUint16(26, nameB.length, true);
+      lh.set(nameB, 30);
+      localParts.push(lh, dataB);
+
+      const ch = new Uint8Array(46 + nameB.length);
+      const cdv = new DataView(ch.buffer);
+      cdv.setUint32(0, 0x02014b50, true);
+      cdv.setUint16(4, 20, true);
+      cdv.setUint16(6, 20, true);
+      cdv.setUint16(8, 0x0800, true);
+      cdv.setUint16(10, 0, true);
+      cdv.setUint32(16, crc, true);
+      cdv.setUint32(20, dataB.length, true);
+      cdv.setUint32(24, dataB.length, true);
+      cdv.setUint16(28, nameB.length, true);
+      cdv.setUint32(42, offset, true);
+      ch.set(nameB, 46);
+      centralParts.push(ch);
+      offset += lh.length + dataB.length;
+    }
+    const cdSize = centralParts.reduce((s, p) => s + p.length, 0);
+    const eocd = new Uint8Array(22);
+    const edv = new DataView(eocd.buffer);
+    edv.setUint32(0, 0x06054b50, true);
+    edv.setUint16(8, entries.length, true);
+    edv.setUint16(10, entries.length, true);
+    edv.setUint32(12, cdSize, true);
+    edv.setUint32(16, offset, true);
+    return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
+  }
+
+  async function downloadProjectZip(r) {
+    if (!r) return;
+    const label = r.displayName || r.repo;
+    toast(`📦 Préparation de « ${label}.zip »…`, 4000);
+    try {
+      const refRes = await gh(`${repoApi(r)}/git/ref/heads/main`);
+      const cRes = await gh(`${repoApi(r)}/git/commits/${refRes.json.object.sha}`);
+      const tRes = await gh(`${repoApi(r)}/git/trees/${cRes.json.tree.sha}?recursive=1`);
+      const blobs = (tRes.json.tree || []).filter((x) => x.type === 'blob' && !x.path.startsWith('.github/') && !x.path.endsWith('/.gitkeep') && x.path !== 'README.md');
+      if (!blobs.length) { toast('Projet vide.', 3000); return; }
+      const entries = [];
+      for (const b of blobs) {
+        let bytes = binBlobCache.get(b.sha);
+        if (!bytes) {
+          const br = await gh(`${repoApi(r)}/git/blobs/${b.sha}`);
+          bytes = b64ToBytes(br.json.content || '');
+          if (binBlobCache.size < 120) binBlobCache.set(b.sha, bytes);
+        }
+        entries.push({ path: b.path, bytes });
+      }
+      const zipBlob = buildWebZip(entries);
+      const url = URL.createObjectURL(zipBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${slugifyRepoName(label)}.zip`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 6000);
+      toast(`✓ « ${slugifyRepoName(label)}.zip » téléchargé (${entries.length} fichier(s))`);
+    } catch (e) { toast(`Erreur export .zip : ${e.message}`, 4500); }
+  }
+  if ($('btn-dl-proj-zip')) $('btn-dl-proj-zip').onclick = () => { if (state.activeRepo) downloadProjectZip(state.activeRepo); };
 
   // Pure-JS ZIP Extractor (supports Store=0 and Deflate=8 via browser DecompressionStream)
   async function extractWebZip(arrayBuffer) {
@@ -4393,7 +4499,25 @@ jobs:
     if (!list.length || !state.activeRepo || !state.activeRepo.canWrite) return;
     const prefix = state.uploadTargetFolder ? `${state.uploadTargetFolder}/` : '';
     state.uploadTargetFolder = '';
+    let importedCount = 0;
     for (const file of list) {
+      if (file.name.toLowerCase().endsWith('.zip')) {
+        try {
+          toast(`📦 Extraction de ${file.name}…`);
+          const ab = await file.arrayBuffer();
+          const zFiles = await extractWebZip(ab);
+          for (const zf of zFiles) {
+            const destPath = `${prefix}${zf.path}`;
+            const existing = state.files.find((x) => x.path === destPath);
+            await gh(`${repoApi(state.activeRepo)}/contents/${destPath.split('/').map(encodeURIComponent).join('/')}`, {
+              method: 'PUT',
+              body: { message: `Import .zip : ${destPath}`, content: bytesToBase64(zf.bytes), sha: existing ? existing.sha : undefined },
+            });
+            importedCount++;
+          }
+        } catch (e) { toast(`Erreur .zip ${file.name} : ${e.message}`, 4500); }
+        continue;
+      }
       const b64 = await new Promise((res) => {
         const r = new FileReader(); r.onload = () => res(String(r.result || '').split(',')[1] || ''); r.readAsDataURL(file);
       });
@@ -4404,11 +4528,12 @@ jobs:
           method: 'PUT',
           body: { message: `Import de ${destPath}`, content: b64, sha: existing ? existing.sha : undefined },
         });
+        importedCount++;
       } catch (e) { toast(`Erreur ${file.name} : ${e.message}`, 4000); }
     }
     await refreshProjectFiles(false);
     rtBroadcast({ type: 'tree_changed' });
-    toast(`✓ ${list.length} fichier(s) importé(s)${prefix ? ` dans ${prefix}` : ''}`);
+    toast(`✓ ${importedCount} fichier(s) importé(s)${prefix ? ` dans ${prefix}` : ''}`);
   };
 
   async function deleteRepoFile(f) {
