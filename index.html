@@ -826,7 +826,7 @@ html[data-theme="light"] {
     border-radius: var(--rad-lg); overflow: hidden;
   }
   .proj-th, .proj-tr {
-    display: grid; grid-template-columns: 28px minmax(180px, 1.8fr) minmax(110px, 0.8fr) minmax(170px, 1.1fr) auto;
+    display: grid; grid-template-columns: 28px minmax(180px, 1.8fr) minmax(110px, 0.8fr) minmax(170px, 1.1fr) 96px;
     align-items: center; gap: 10px; padding: 0 14px;
   }
   .proj-th {
@@ -1202,11 +1202,37 @@ html[data-theme="light"] {
     font-size: var(--text-sm);
   }
   .ed-bar {
-    display: flex; align-items: center; gap: 6px;
+    display: flex; align-items: center; gap: 5px;
     min-height: var(--dim-ed-toolbar-h); padding: 4px 10px;
     background: var(--bg-toolbar); border-bottom: 1px solid var(--border-1);
     flex-wrap: wrap;
   }
+  .ed-fmt-bar {
+    display: flex; align-items: center; gap: 2px; padding: 3px 8px;
+    background: var(--bg-toolbar); border-bottom: 1px solid var(--border-1);
+    flex-wrap: wrap; position: relative;
+  }
+  .ed-fmt-bar .fmt-btn {
+    height: 26px; min-width: 26px; padding: 0 6px; border: 1px solid transparent;
+    border-radius: var(--rad-sm); background: transparent; color: var(--text-2);
+    font-size: 12px; font-weight: var(--fw-semibold); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background var(--tr-fast), color var(--tr-fast);
+  }
+  .ed-fmt-bar .fmt-btn:hover { background: var(--bg-surface-hover); color: var(--text-1); }
+  .ed-fmt-bar .fmt-sep { width: 1px; height: 16px; background: var(--border-2); margin: 0 4px; }
+  .web-sym-pop {
+    display: none; position: fixed; z-index: var(--z-popover); width: 260px; padding: 8px;
+    background: var(--bg-surface); border: 1px solid var(--border-2); border-radius: var(--rad-lg);
+    box-shadow: var(--shadow-lg);
+  }
+  .web-sym-pop.open { display: block; }
+  .web-sym-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  .web-sym-grid button {
+    height: 30px; border: 1px solid var(--border-1); border-radius: var(--rad-sm);
+    background: var(--bg-2); color: var(--text-1); font-size: 14px; cursor: pointer;
+  }
+  .web-sym-grid button:hover { background: var(--ol-green-soft); border-color: var(--ol-green); color: var(--ol-green-text); }
   /* Overleaf 2025 Pure White (Default) & Dark Syntax-Highlighted LaTeX Editor */
   .code-shell {
     flex: 1; min-height: 0; display: flex; position: relative;
@@ -1626,6 +1652,41 @@ html[data-theme="light"] {
             <option value="nord">Éditeur : Nord</option>
             <option value="dracula">Éditeur : Dracula</option>
           </select>
+        </div>
+        <div class="ed-fmt-bar" id="ed-fmt-bar">
+          <select id="web-style-sel" title="Insérer une section / titre" style="height:26px;padding:0 6px;font-size:11.5px;max-width:105px;">
+            <option value="">Style...</option>
+            <option value="section">Section</option>
+            <option value="subsection">Subsection</option>
+            <option value="subsubsection">Subsubsection</option>
+            <option value="paragraph">Paragraphe</option>
+            <option value="chapter">Chapitre</option>
+          </select>
+          <div class="fmt-sep"></div>
+          <button class="fmt-btn" id="wfmt-bold" title="Gras (Ctrl+B)"><strong>B</strong></button>
+          <button class="fmt-btn" id="wfmt-italic" title="Italique (Ctrl+I)"><em>I</em></button>
+          <button class="fmt-btn" id="wfmt-link" title="Insérer un lien (\href)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          </button>
+          <div class="fmt-sep"></div>
+          <button class="fmt-btn notranslate" translate="no" id="wfmt-ref" title="Référence croisée (\ref)">#Ref</button>
+          <button class="fmt-btn notranslate" translate="no" id="wfmt-cite" title="Citation (\cite)">@Cite</button>
+          <button class="fmt-btn" id="wfmt-fig" title="Insérer une figure">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          </button>
+          <button class="fmt-btn" id="wfmt-tbl" title="Insérer un tableau">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+          </button>
+          <div class="fmt-sep"></div>
+          <button class="fmt-btn notranslate" translate="no" id="wfmt-math-in" title="Math en ligne ($...$)">$x$</button>
+          <button class="fmt-btn notranslate" translate="no" id="wfmt-math-blk" title="Équation bloc">∑</button>
+          <button class="fmt-btn" id="wfmt-ul" title="Liste à puces (itemize)">•≡</button>
+          <button class="fmt-btn" id="wfmt-ol" title="Liste numérotée (enumerate)">1≡</button>
+          <button class="fmt-btn notranslate" translate="no" id="wfmt-sym" title="Palette de symboles LaTeX">Ω</button>
+          <button class="fmt-btn notranslate" translate="no" id="wfmt-cmt" title="Commenter / décommenter (Ctrl+/)">%</button>
+        </div>
+        <div class="web-sym-pop notranslate" translate="no" id="web-sym-pop">
+          <div class="web-sym-grid" id="web-sym-grid"></div>
         </div>
         <div class="code-shell ed-theme-light notranslate" translate="no" id="code-shell">
           <div class="code-gutter" id="code-gutter" aria-hidden="true"></div>
@@ -3210,6 +3271,7 @@ jobs:
     const ro = !(state.activeRepo && state.activeRepo.canWrite);
     $('ro-banner').style.display = ro ? 'flex' : 'none';
     $('code-editor').readOnly = ro;
+    if ($('ed-fmt-bar')) $('ed-fmt-bar').style.display = ro ? 'none' : 'flex';
     if ($('btn-undo')) $('btn-undo').style.display = ro ? 'none' : 'inline-flex';
     if ($('btn-redo')) $('btn-redo').style.display = ro ? 'none' : 'inline-flex';
     if ($('btn-tree-plus')) $('btn-tree-plus').style.display = ro ? 'none' : 'inline-flex';
@@ -4545,6 +4607,91 @@ jobs:
   $('btn-undo').onclick = doUndo;
   $('btn-redo').onclick = doRedo;
 
+  // --- Overleaf Ergonomic LaTeX Formatting Toolbar (Web) ---
+  function webWrapSel(before, after, placeholder = '') {
+    if (!state.activeRepo || !state.activeRepo.canWrite) return;
+    const ed = $('code-editor');
+    const st = ed.scrollTop, sl = ed.scrollLeft;
+    const s = ed.selectionStart, end = ed.selectionEnd;
+    const sel = ed.value.slice(s, end) || placeholder;
+    ed.value = ed.value.slice(0, s) + before + sel + after + ed.value.slice(end);
+    try { ed.focus({ preventScroll: true }); } catch (_) { ed.focus(); }
+    ed.setSelectionRange(s + before.length, s + before.length + sel.length);
+    ed.scrollTop = st; ed.scrollLeft = sl;
+    ed.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  function webInsertSnippet(snippet, cursorBack = 0) {
+    if (!state.activeRepo || !state.activeRepo.canWrite) return;
+    const ed = $('code-editor');
+    const st = ed.scrollTop, sl = ed.scrollLeft;
+    const s = ed.selectionStart, end = ed.selectionEnd;
+    ed.value = ed.value.slice(0, s) + snippet + ed.value.slice(end);
+    const pos = Math.max(s, s + snippet.length - cursorBack);
+    try { ed.focus({ preventScroll: true }); } catch (_) { ed.focus(); }
+    ed.setSelectionRange(pos, pos);
+    ed.scrollTop = st; ed.scrollLeft = sl;
+    ed.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  function webToggleComment() {
+    if (!state.activeRepo || !state.activeRepo.canWrite) return;
+    const ed = $('code-editor');
+    const st = ed.scrollTop, sl = ed.scrollLeft;
+    const val = ed.value, s = ed.selectionStart, end = ed.selectionEnd;
+    const ls = val.lastIndexOf('\n', s - 1) + 1;
+    const leIdx = val.indexOf('\n', end);
+    const le = leIdx === -1 ? val.length : leIdx;
+    const lines = val.slice(ls, le).split('\n');
+    const allC = lines.every((l) => /^\s*%/.test(l));
+    const rep = lines.map((l) => (allC ? l.replace(/^(\s*)%\s?/, '$1') : `% ${l}`)).join('\n');
+    ed.value = val.slice(0, ls) + rep + val.slice(le);
+    try { ed.focus({ preventScroll: true }); } catch (_) { ed.focus(); }
+    ed.setSelectionRange(ls, ls + rep.length);
+    ed.scrollTop = st; ed.scrollLeft = sl;
+    ed.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  if ($('web-style-sel')) $('web-style-sel').onchange = (e) => {
+    const cmd = e.target.value; e.target.value = '';
+    if (cmd) webWrapSel(`\\${cmd}{`, '}', 'Titre');
+  };
+  if ($('wfmt-bold')) $('wfmt-bold').onclick = () => webWrapSel('\\textbf{', '}', 'texte');
+  if ($('wfmt-italic')) $('wfmt-italic').onclick = () => webWrapSel('\\emph{', '}', 'texte');
+  if ($('wfmt-link')) $('wfmt-link').onclick = () => webWrapSel('\\href{https://}{', '}', 'lien');
+  if ($('wfmt-ref')) $('wfmt-ref').onclick = () => webInsertSnippet('\\ref{}', 1);
+  if ($('wfmt-cite')) $('wfmt-cite').onclick = () => webInsertSnippet('\\cite{}', 1);
+  if ($('wfmt-fig')) $('wfmt-fig').onclick = () => webInsertSnippet('\n\\begin{figure}[htbp]\n  \\centering\n  \\includegraphics[width=0.75\\textwidth]{image.png}\n  \\caption{Légende}\n  \\label{fig:exemple}\n\\end{figure}\n', 0);
+  if ($('wfmt-tbl')) $('wfmt-tbl').onclick = () => webInsertSnippet('\n\\begin{table}[htbp]\n  \\centering\n  \\begin{tabular}{lcc}\n    \\toprule\n    Colonne 1 & Colonne 2 & Colonne 3 \\\\\n    \\midrule\n    A & B & C \\\\\n    \\bottomrule\n  \\end{tabular}\n  \\caption{Tableau}\n\\end{table}\n', 0);
+  if ($('wfmt-math-in')) $('wfmt-math-in').onclick = () => webWrapSel('$', '$', 'x');
+  if ($('wfmt-math-blk')) $('wfmt-math-blk').onclick = () => webInsertSnippet('\n\\[\n  \n\\]\n', 5);
+  if ($('wfmt-ul')) $('wfmt-ul').onclick = () => webInsertSnippet('\n\\begin{itemize}\n  \\item \n\\end{itemize}\n', 15);
+  if ($('wfmt-ol')) $('wfmt-ol').onclick = () => webInsertSnippet('\n\\begin{enumerate}\n  \\item \n\\end{enumerate}\n', 17);
+  if ($('wfmt-cmt')) $('wfmt-cmt').onclick = webToggleComment;
+
+  const WEB_SYMS = [
+    ['α','\\alpha'],['β','\\beta'],['γ','\\gamma'],['δ','\\delta'],['ε','\\varepsilon'],['λ','\\lambda'],
+    ['μ','\\mu'],['π','\\pi'],['σ','\\sigma'],['ω','\\omega'],['Δ','\\Delta'],['Ω','\\Omega'],
+    ['∑','\\sum'],['∫','\\int'],['∞','\\infty'],['±','\\pm'],['≤','\\le'],['≥','\\ge'],
+    ['≠','\\neq'],['≈','\\approx'],['→','\\to'],['⇒','\\Rightarrow'],['∀','\\forall'],['∈','\\in'],
+  ];
+  if ($('web-sym-grid')) {
+    $('web-sym-grid').innerHTML = '';
+    for (const [glyph, tex] of WEB_SYMS) {
+      const b = document.createElement('button');
+      b.textContent = glyph; b.title = tex;
+      b.onclick = () => { $('web-sym-pop').classList.remove('open'); webInsertSnippet(tex + ' '); };
+      $('web-sym-grid').appendChild(b);
+    }
+  }
+  if ($('wfmt-sym')) $('wfmt-sym').onclick = (e) => {
+    e.stopPropagation();
+    const pop = $('web-sym-pop');
+    const r = e.currentTarget.getBoundingClientRect();
+    pop.classList.toggle('open');
+    pop.style.left = `${Math.max(8, Math.min(window.innerWidth - 270, r.left))}px`;
+    pop.style.top = `${r.bottom + 4}px`;
+  };
+  document.addEventListener('click', (e) => { if (!e.target.closest('#web-sym-pop') && !e.target.closest('#wfmt-sym')) { const p = $('web-sym-pop'); if (p) p.classList.remove('open'); } });
+
   function scheduleAutoSave() {
     if (!state.activeRepo || !state.activeRepo.canWrite) return;
     clearTimeout(autoSaveTimer);
@@ -4574,6 +4721,12 @@ jobs:
       e.preventDefault(); doUndo();
     } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
       e.preventDefault(); doRedo();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+      e.preventDefault(); webWrapSel('\\textbf{', '}', 'texte');
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'i') {
+      e.preventDefault(); webWrapSel('\\emph{', '}', 'texte');
+    } else if ((e.ctrlKey || e.metaKey) && e.key === '/') {
+      e.preventDefault(); webToggleComment();
     } else if (e.key === 'Tab') {
       e.preventDefault();
       const ed = $('code-editor');
