@@ -3581,12 +3581,73 @@ jobs:
     try { localStorage.setItem('latexnc_web_code_px', String(codeFontSize)); } catch (_) {}
     renderRemoteCursors();
   }
+  let pdfZoomCrispTimer = null;
+  let pdfCrispSeq = 0;
+
+  async function rerenderPdfCanvasesCrisp() {
+    const pdf = state.pdfDoc;
+    const wrap = $('pdf-pages-wrap');
+    if (!pdf || !wrap || wrap.style.display !== 'flex') return;
+    const seq = ++pdfCrispSeq;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const cards = Array.from(wrap.querySelectorAll('.pdf-page-card'));
+    for (const card of cards) {
+      if (seq !== pdfCrispSeq) return;
+      const pNum = card._pageNum;
+      const curScale = (card._fitBase || 1) * state.pdfZoom;
+      if (!pNum || !card._canvas) continue;
+      try {
+        const page = await pdf.getPage(pNum);
+        if (seq !== pdfCrispSeq) return;
+        const vp = page.getViewport({ scale: curScale });
+        const off = document.createElement('canvas');
+        off.width = Math.round(vp.width * dpr);
+        off.height = Math.round(vp.height * dpr);
+        const octx = off.getContext('2d');
+        octx.scale(dpr, dpr);
+        await page.render({ canvasContext: octx, viewport: vp }).promise;
+        if (seq !== pdfCrispSeq) return;
+        const c = card._canvas;
+        c.width = off.width;
+        c.height = off.height;
+        c.getContext('2d').drawImage(off, 0, 0);
+      } catch (_) {}
+    }
+  }
+
   function applyPdfZoom(z) {
-    state.pdfZoom = Math.max(0.5, Math.min(2.2, +z.toFixed(2)));
+    const next = Math.max(0.5, Math.min(2.5, +z.toFixed(3)));
+    if (next === state.pdfZoom) return;
+    const prev = state.pdfZoom || 1;
+    state.pdfZoom = next;
     $('pdf-zoom-lbl').textContent = `${Math.round(state.pdfZoom * 100)}%`;
     try { localStorage.setItem('latexnc_web_pdf_zoom', String(state.pdfZoom)); } catch (_) {}
-    if ($('pdf-pages-wrap').style.display === 'flex' && state.pdfBytes) {
-      renderPdfWithPdfJs(state.pdfBytes);
+    const wrap = $('pdf-pages-wrap');
+    if (wrap && wrap.style.display === 'flex') {
+      const cards = wrap.querySelectorAll('.pdf-page-card');
+      if (cards.length) {
+        const ratio = next / prev;
+        const prevTop = wrap.scrollTop;
+        const prevLeft = wrap.scrollLeft;
+        cards.forEach((card) => {
+          const curScale = (card._fitBase || 1) * next;
+          card._curScale = curScale;
+          const w = Math.round((card._baseW || 595) * curScale);
+          const h = Math.round((card._baseH || 842) * curScale);
+          card.style.width = `${w}px`;
+          card.style.height = `${h}px`;
+          if (card._canvas) {
+            card._canvas.style.width = `${w}px`;
+            card._canvas.style.height = `${h}px`;
+          }
+        });
+        wrap.scrollTop = Math.round(prevTop * ratio);
+        wrap.scrollLeft = Math.round(prevLeft * ratio);
+        clearTimeout(pdfZoomCrispTimer);
+        pdfZoomCrispTimer = setTimeout(rerenderPdfCanvasesCrisp, 240);
+      } else if (state.pdfBytes) {
+        renderPdfWithPdfJs(state.pdfBytes);
+      }
     } else if ($('pdf-frame-wrap').style.display === 'block') {
       const fr = $('pdf-frame');
       fr.style.transform = state.pdfZoom === 1 ? '' : `scale(${state.pdfZoom})`;
@@ -3604,7 +3665,13 @@ jobs:
   $('btn-code-zin').onclick = () => applyCodeZoom(codeFontSize + 1);
   $('ed-sidebar').addEventListener('wheel', (e) => { if (e.ctrlKey) { e.preventDefault(); applySideZoom(sideZoom + (e.deltaY < 0 ? 0.08 : -0.08)); } }, { passive: false });
   $('code-shell').addEventListener('wheel', (e) => { if (e.ctrlKey) { e.preventDefault(); applyCodeZoom(codeFontSize + (e.deltaY < 0 ? 1 : -1)); } }, { passive: false });
-  $('ed-pdf-col').addEventListener('wheel', (e) => { if (e.ctrlKey) { e.preventDefault(); applyPdfZoom(state.pdfZoom + (e.deltaY < 0 ? 0.12 : -0.12)); } }, { passive: false });
+  $('ed-pdf-col').addEventListener('wheel', (e) => {
+    if (e.ctrlKey) {
+      e.preventDefault();
+      const delta = Math.max(-0.12, Math.min(0.12, -e.deltaY * 0.0012));
+      applyPdfZoom(state.pdfZoom + (delta || (e.deltaY < 0 ? 0.06 : -0.06)));
+    }
+  }, { passive: false });
 
   // --- Horizontal Resizable Splitters + Overleaf Green Collapse Handles ---
   function initWebSplitters() {
@@ -5200,23 +5267,15 @@ jobs:
       if (hit.ok) {
         if (hit.file !== state.activeFile) await openFile(hit.file);
         jumpWebToLine(hit.line, word);
-        if (state.dirty) toast(`SyncTeX → ${hit.file}:${hit.line} (PDF peut être décalé — recompilez pour actualiser)`, 3500);
-        else toast(`SyncTeX → ${hit.file}:${hit.line}`, 2000);
         return;
       }
-      if (hit.code === 'GENERATED_FILE') {
-        toast('Cette position provient d’un fichier généré et ne peut pas être éditée ici.', 3200);
-        return;
-      }
+      if (hit.code === 'GENERATED_FILE') return;
     }
     const textHit = await findLatexSourceLineByText(word, phrase, pageNum, state.pdfNumPages || 1);
     if (textHit) {
       if (textHit.file !== state.activeFile) await openFile(textHit.file);
       jumpWebToLine(textHit.line, word);
-      toast(`↗ ${textHit.file} : ligne ${textHit.line}${word ? ` (« ${word} »)` : ''}`, 2200);
-      return;
     }
-    toast('Aucune correspondance source trouvée à cet endroit.', 2400);
   }
 
   async function renderPdfWithPdfJs(bytes) {
@@ -5224,6 +5283,7 @@ jobs:
     try {
       window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
       const pdf = await window.pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
+      state.pdfDoc = pdf;
       state.pdfNumPages = pdf.numPages;
       state.pdfPageTexts = new Map();
       const wrap = $('pdf-pages-wrap');
@@ -5238,18 +5298,25 @@ jobs:
       for (let p = 1; p <= pdf.numPages; p++) {
         const page = await pdf.getPage(p);
         const baseVp = page.getViewport({ scale: 1 });
-        const fitScale = (containerW / baseVp.width) * state.pdfZoom;
+        const fitBase = containerW / baseVp.width;
+        const fitScale = fitBase * state.pdfZoom;
         const vp = page.getViewport({ scale: fitScale });
         const card = document.createElement('div');
         card.className = 'pdf-page-card';
         card.style.width = `${Math.round(vp.width)}px`;
         card.style.height = `${Math.round(vp.height)}px`;
+        card._pageNum = p;
+        card._baseW = baseVp.width;
+        card._baseH = baseVp.height;
+        card._fitBase = fitBase;
+        card._curScale = fitScale;
 
         const canvas = document.createElement('canvas');
         canvas.width = Math.round(vp.width * dpr);
         canvas.height = Math.round(vp.height * dpr);
         canvas.style.width = `${Math.round(vp.width)}px`;
         canvas.style.height = `${Math.round(vp.height)}px`;
+        card._canvas = canvas;
         const ctx = canvas.getContext('2d');
         ctx.scale(dpr, dpr);
         await page.render({ canvasContext: ctx, viewport: vp }).promise;
@@ -5275,12 +5342,12 @@ jobs:
         badge.textContent = `${p} / ${pdf.numPages}`;
         card.appendChild(canvas);
         card.appendChild(badge);
-        card.title = 'Double-cliquez sur un mot pour aller à la ligne correspondante dans le code';
 
         const triggerJump = (clientX, clientY) => {
           const rect = canvas.getBoundingClientRect();
-          const xPt = Math.max(0, (clientX - rect.left) / fitScale);
-          const yPt = Math.max(0, (clientY - rect.top) / fitScale);
+          const sc = card._curScale || fitScale;
+          const xPt = Math.max(0, (clientX - rect.left) / sc);
+          const yPt = Math.max(0, (clientY - rect.top) / sc);
           handleWebPdfReverseJump(p, xPt, yPt);
         };
         card.ondblclick = (ev) => triggerJump(ev.clientX, ev.clientY);
