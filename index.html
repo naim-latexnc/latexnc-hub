@@ -2114,10 +2114,13 @@ html[data-theme="light"] {
     return seg || 'latexnc-hub';
   }
 
+  // Purge any legacy token from localStorage (all sessions now use HttpOnly Worker cookies)
+  try { localStorage.removeItem('latexnc_token'); } catch (_) {}
+
   const state = {
     org: detectOrg(),
     hubRepo: detectHubRepo(),
-    token: localStorage.getItem('latexnc_token') || '',
+    token: '',
     useWorkerSession: false,
     csrfToken: '',
     user: null,
@@ -2360,31 +2363,25 @@ html[data-theme="light"] {
   }
 
   async function loginWithToken(token) {
-    state.useWorkerSession = false;
-    state.csrfToken = '';
-    state.token = token.trim();
-    if (!state.token) throw new Error('Collez votre clé d’accès GitHub (commence par ghp_...).');
+    const clean = String(token || '').trim();
+    if (!clean) throw new Error('Collez votre clé d’accès GitHub (commence par ghp_...).');
     if (!state.org) throw new Error('Indiquez le nom du hub GitHub.');
+    if (!OAUTH_PROXY) throw new Error('Passerelle de sécurité (Worker) requise pour la connexion.');
     if ($('banned-box')) $('banned-box').style.display = 'none';
 
-    const [uRes, hRes] = await Promise.all([
-      gh('/user'),
-      gh(hubApi(), { okStatuses: [403, 404] }).catch(() => ({ status: 0, json: null })),
-      loadDirectoryAndBans(),
-    ]);
-    state.user = uRes.json;
-    localStorage.setItem('latexnc_token', state.token);
-
-    // Strictly permissions.admin === true ONLY (NEVER permissions.push!)
-    state.isSiteAdmin = Boolean(hRes && hRes.status === 200 && hRes.json && hRes.json.permissions && hRes.json.permissions.admin === true);
-    if (!state.isSiteAdmin) {
-      try {
-        const mRes = await gh(`/orgs/${encodeURIComponent(state.org)}/memberships/${encodeURIComponent(state.user.login)}`, { okStatuses: [403, 404] });
-        if (mRes.status === 200 && mRes.json && mRes.json.role === 'admin') state.isSiteAdmin = true;
-      } catch (_) {}
+    // Seal manual PAT inside the Worker's HttpOnly AES-256-GCM cookie (zero localStorage, zero Worker bypass!)
+    const res = await fetch(`${OAUTH_PROXY.replace(/\/+$/, '')}/auth/pat`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: clean }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok || !d.ok || !d.user) {
+      if (d && d.error === 'USER_BANNED' && $('banned-box')) $('banned-box').style.display = 'flex';
+      throw new Error((d && (d.message || d.error)) || `HTTP ${res.status}`);
     }
-    state.role = state.isSiteAdmin ? 'owner' : 'member';
-    await finishLoginUi();
+    await loginWithWorkerSession(d.user, d.isSiteAdmin, d.csrfToken);
   }
 
   $('btn-do-login').onclick = async () => {
@@ -2874,8 +2871,12 @@ html[data-theme="light"] {
       toast(`✓ ${deleted} projet(s) supprimé(s)`);
     }
     if (permFailed.length) {
+      const elevState = rtRandomHex(16);
+      if (OAUTH_CLIENT_ID && OAUTH_PROXY) {
+        try { sessionStorage.setItem('latexnc_oauth_state', elevState); } catch (_) {}
+      }
       const oauthUrl = (OAUTH_CLIENT_ID && OAUTH_PROXY)
-        ? `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(OAUTH_CLIENT_ID)}&redirect_uri=${encodeURIComponent(location.origin + location.pathname)}&scope=repo%20delete_repo%20read:org%20workflow`
+        ? `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(OAUTH_CLIENT_ID)}&redirect_uri=${encodeURIComponent(location.origin + location.pathname)}&scope=repo%20delete_repo%20read:org%20workflow&state=${encodeURIComponent(elevState)}`
         : 'https://github.com/settings/tokens/new?scopes=repo,delete_repo,read:org,workflow&description=LaTeXNC+Web';
       $('del-proj-body').innerHTML = `
         <div style="font-size:13px;line-height:1.5;">
@@ -4187,24 +4188,25 @@ jobs:
 
   function handleRealtimeMessage(msg) {
     if (!msg || typeof msg !== 'object' || msg.clientId === rt.clientId) return;
-    // Replay protection: verify fresh timestamp (±60s), unique nonce, and monotonic per-client sequence
+    // Mandatory anti-replay checks: fresh timestamp (±60s), mandatory nonce (>= 16 chars), mandatory monotonic seq
     const now = Date.now();
     if (typeof msg.ts !== 'number' || Math.abs(now - msg.ts) > 60000) return;
+    if (typeof msg.nonce !== 'string' || msg.nonce.length < 16) return;
+    if (typeof msg.seq !== 'number' || !Number.isInteger(msg.seq) || msg.seq <= 0) return;
     if (!rt.seenNonces) rt.seenNonces = new Set();
     if (!rt.lastSeqByClient) rt.lastSeqByClient = new Map();
-    if (typeof msg.nonce === 'string') {
-      if (rt.seenNonces.has(msg.nonce)) return;
-      rt.seenNonces.add(msg.nonce);
-      if (rt.seenNonces.size > 1000) rt.seenNonces.delete(rt.seenNonces.values().next().value);
-    }
-    if (typeof msg.seq === 'number') {
-      const prevSeq = rt.lastSeqByClient.get(msg.clientId) || 0;
-      if (msg.seq <= prevSeq) return;
-      rt.lastSeqByClient.set(msg.clientId, msg.seq);
-    }
-    // Participant verification: ignore messages from logins not authorized on this repo
+    if (rt.seenNonces.has(msg.nonce)) return;
+    const prevSeq = rt.lastSeqByClient.get(msg.clientId) || 0;
+    if (msg.seq <= prevSeq) return;
+    rt.seenNonces.add(msg.nonce);
+    if (rt.seenNonces.size > 1000) rt.seenNonces.delete(rt.seenNonces.values().next().value);
+    rt.lastSeqByClient.set(msg.clientId, msg.seq);
+
+    // Participant authorization & read/write role separation
     const peerLogin = String(msg.login || '').trim();
-    if (rt.allowedLogins && rt.allowedLogins.size > 0 && !rt.allowedLogins.has(peerLogin.toLowerCase())) {
+    const peerLower = peerLogin.toLowerCase();
+    if (!peerLower) return;
+    if (rt.allowedLogins && rt.allowedLogins.size > 0 && !rt.allowedLogins.has(peerLower)) {
       return;
     }
     if (msg.type === 'leave') {
@@ -4213,7 +4215,7 @@ jobs:
       return;
     }
     rt.peers.set(msg.clientId, {
-      login: peerLogin || 'collaborateur',
+      login: peerLogin,
       color: safeHexColor(msg.color),
       file: String(msg.file || ''),
       line: Number(msg.line) || 1,
@@ -4221,13 +4223,15 @@ jobs:
       lastSeen: now,
     });
     renderLivePeers();
-    if (msg.type === 'patch' && msg.file === state.activeFile && typeof msg.text === 'string') {
+    // Enforce write permission before applying remote code/tree mutations (read-only viewers cannot inject patches)
+    const isAuthorizedWriter = rt.writers && rt.writers.has(peerLower);
+    if (msg.type === 'patch' && isAuthorizedWriter && msg.file === state.activeFile && typeof msg.text === 'string') {
       applyRemoteTextSmart(msg.text);
       if (state.fileCache.has(msg.file)) {
         const c = state.fileCache.get(msg.file);
         state.fileCache.set(msg.file, { ...c, text: msg.text });
       }
-    } else if (msg.type === 'tree_changed') {
+    } else if (msg.type === 'tree_changed' && isAuthorizedWriter) {
       refreshProjectFiles(false);
     }
     renderRemoteCursors();
@@ -4301,13 +4305,22 @@ jobs:
       rt.seenNonces = new Set();
       rt.lastSeqByClient = new Map();
       rt.allowedLogins = new Set([owner.toLowerCase()]);
-      if (state.user && state.user.login) rt.allowedLogins.add(state.user.login.toLowerCase());
+      rt.writers = new Set([owner.toLowerCase()]);
+      if (state.user && state.user.login) {
+        rt.allowedLogins.add(state.user.login.toLowerCase());
+        if (repoObj && repoObj.canWrite) rt.writers.add(state.user.login.toLowerCase());
+      }
 
-      // Fetch authorized collaborators list in background to verify peer identities
+      // Fetch authorized collaborators & distinguish read-only vs write roles
       gh(`${repoApi({ owner, repo: repoName })}/collaborators?per_page=100`, { okStatuses: [403, 404] })
         .then((cRes) => {
           if (Array.isArray(cRes && cRes.json)) {
-            cRes.json.forEach((u) => { if (u && u.login) rt.allowedLogins.add(u.login.toLowerCase()); });
+            cRes.json.forEach((u) => {
+              if (!u || !u.login) return;
+              const l = u.login.toLowerCase();
+              rt.allowedLogins.add(l);
+              if (u.permissions && (u.permissions.push || u.permissions.admin)) rt.writers.add(l);
+            });
           }
         }).catch(() => {});
 
@@ -7539,47 +7552,56 @@ jobs:
   let handlingOAuthCode = false;
   if (OAUTH_CLIENT_ID && OAUTH_PROXY) {
     const redirectUri = location.origin + location.pathname;
-    $('btn-oauth-login').href = `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(OAUTH_CLIENT_ID)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=repo%20read:org%20workflow`;
+    // OAuth Anti-Login-CSRF: generate cryptographically random single-use state before redirect
+    const startOAuthWithState = (scopes) => {
+      const st = rtRandomHex(16);
+      try { sessionStorage.setItem('latexnc_oauth_state', st); } catch (_) {}
+      return `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(OAUTH_CLIENT_ID)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scopes)}&state=${encodeURIComponent(st)}`;
+    };
+    $('btn-oauth-login').href = '#';
+    $('btn-oauth-login').onclick = (ev) => {
+      ev.preventDefault();
+      location.href = startOAuthWithState('repo read:org workflow');
+    };
     $('oauth-oneclick-box').style.display = 'flex';
     $('key-login-box').style.display = 'none';
     const params = new URLSearchParams(location.search);
     const code = params.get('code');
+    const returnedState = params.get('state') || '';
     if (code) {
       handlingOAuthCode = true;
       history.replaceState({}, '', redirectUri);
-      toast('Connexion GitHub sécurisée en cours...');
-      fetch(`${OAUTH_PROXY.replace(/\/+$/, '')}/auth/exchange`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, redirect_uri: redirectUri }),
-      })
-        .then((r) => r.json())
-        .then((d) => {
-          if (d && d.ok && d.user) return loginWithWorkerSession(d.user, d.isSiteAdmin, d.csrfToken);
-          if (d && d.access_token) return loginWithToken(d.access_token);
-          throw new Error((d && (d.error_description || d.error)) || 'Échec connexion OAuth');
+      let expectedState = '';
+      try {
+        expectedState = sessionStorage.getItem('latexnc_oauth_state') || '';
+        sessionStorage.removeItem('latexnc_oauth_state');
+      } catch (_) {}
+      if (!returnedState || !expectedState || returnedState !== expectedState) {
+        toast('Connexion OAuth refusée : paramètre state invalide ou expiré (protection anti-CSRF). Veuillez réessayer.', 5500);
+      } else {
+        toast('Connexion GitHub sécurisée en cours...');
+        fetch(`${OAUTH_PROXY.replace(/\/+$/, '')}/auth/exchange`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, redirect_uri: redirectUri }),
         })
-        .catch((e) => toast(`Erreur connexion : ${e.message}`, 5000));
+          .then((r) => r.json())
+          .then((d) => {
+            if (d && d.ok && d.user) return loginWithWorkerSession(d.user, d.isSiteAdmin, d.csrfToken);
+            throw new Error((d && (d.message || d.error_description || d.error)) || 'Échec connexion OAuth');
+          })
+          .catch((e) => toast(`Erreur connexion : ${e.message}`, 5000));
+      }
     }
   }
-  if (!handlingOAuthCode && state.org) {
-    if (OAUTH_PROXY) {
-      fetch(`${OAUTH_PROXY.replace(/\/+$/, '')}/auth/me`, { credentials: 'include' })
-        .then((r) => r.json())
-        .then((d) => {
-          if (d && d.authenticated && d.user) return loginWithWorkerSession(d.user, d.isSiteAdmin, d.csrfToken);
-          if (state.token) return loginWithToken(state.token).catch(() => { localStorage.removeItem('latexnc_token'); state.token = ''; });
-        })
-        .catch(() => {
-          if (state.token) loginWithToken(state.token).catch(() => { localStorage.removeItem('latexnc_token'); state.token = ''; });
-        });
-    } else if (state.token) {
-      loginWithToken(state.token).catch(() => {
-        localStorage.removeItem('latexnc_token');
-        state.token = '';
-      });
-    }
+  if (!handlingOAuthCode && state.org && OAUTH_PROXY) {
+    fetch(`${OAUTH_PROXY.replace(/\/+$/, '')}/auth/me`, { credentials: 'include' })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d && d.authenticated && d.user) return loginWithWorkerSession(d.user, d.isSiteAdmin, d.csrfToken);
+      })
+      .catch(() => {});
   }
 })();
 </script>
