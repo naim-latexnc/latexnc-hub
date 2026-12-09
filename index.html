@@ -819,6 +819,62 @@ html[data-theme="light"] {
     font-size: 11px; font-weight: var(--fw-semibold); padding: 1px 7px;
     border-radius: var(--rad-pill); background: var(--bg-3); color: var(--text-2);
   }
+  /* Overleaf-style Projects Table */
+  .proj-table {
+    display: flex; flex-direction: column; width: 100%;
+    background: var(--bg-surface); border: 1px solid var(--border-1);
+    border-radius: var(--rad-lg); overflow: hidden;
+  }
+  .proj-th, .proj-tr {
+    display: grid; grid-template-columns: 28px minmax(180px, 1.8fr) minmax(110px, 0.8fr) minmax(170px, 1.1fr) auto;
+    align-items: center; gap: 10px; padding: 0 14px;
+  }
+  .proj-th {
+    height: 38px; font-size: 12.5px; font-weight: var(--fw-bold); color: var(--text-1);
+    border-bottom: 1px solid var(--border-2); background: var(--bg-2); user-select: none;
+  }
+  .proj-th-sort { cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+  .proj-th-sort:hover { color: var(--ol-green-text); }
+  .proj-sec-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 14px; background: var(--bg-2); border-bottom: 1px solid var(--border-1);
+    font-size: 11.5px; font-weight: var(--fw-bold); color: var(--text-2); letter-spacing: 0.02em;
+  }
+  .proj-tr {
+    min-height: 44px; font-size: 13.5px; color: var(--text-1);
+    border-bottom: 1px solid var(--border-1); transition: background var(--tr-fast);
+  }
+  .proj-tr:last-child { border-bottom: none; }
+  .proj-tr:hover { background: var(--bg-surface-hover); }
+  .proj-title-link {
+    font-weight: var(--fw-medium); color: var(--text-1); cursor: pointer;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 8px; min-width: 0;
+  }
+  .proj-title-link:hover { color: var(--ol-green-text); text-decoration: underline; }
+  .proj-owner-cell {
+    font-size: 13px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .proj-mod-cell {
+    font-size: 12.5px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .proj-acts {
+    display: inline-flex; align-items: center; gap: 2px; justify-content: flex-end;
+    opacity: 0.72; transition: opacity var(--tr-fast);
+  }
+  .proj-tr:hover .proj-acts, .proj-tr:focus-within .proj-acts { opacity: 1; }
+  .proj-ico-btn {
+    width: 28px; height: 28px; padding: 0; border: none; border-radius: var(--rad-sm);
+    background: transparent; color: var(--text-2); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background var(--tr-fast), color var(--tr-fast);
+  }
+  .proj-ico-btn:hover { background: rgba(128,128,128,0.22); color: var(--text-1); }
+  @media (max-width: 720px) {
+    .proj-th, .proj-tr { grid-template-columns: 24px 1fr auto; }
+    .proj-owner-cell, .proj-mod-cell, .proj-th-owner, .proj-th-mod { display: none; }
+  }
   .profile-grid {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
     gap: 8px; max-height: 290px; overflow-y: auto; padding: 2px;
@@ -1922,7 +1978,7 @@ html[data-theme="light"] {
     };
     if (state.token) headers.Authorization = `Bearer ${state.token}`;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
-    const res = await fetch(url, { method, headers, cache: 'no-store', body: body !== undefined ? JSON.stringify(body) : undefined });
+    const res = await fetch(url, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
     const text = await res.text();
     let json = null;
     try { json = text ? JSON.parse(text) : null; } catch (_) {}
@@ -2144,7 +2200,9 @@ html[data-theme="light"] {
       }
 
       let cachedCounts = {};
+      let cachedAuthors = {};
       try { cachedCounts = JSON.parse(localStorage.getItem('latexnc_collab_counts') || '{}'); } catch (_) {}
+      try { cachedAuthors = JSON.parse(localStorage.getItem('latexnc_last_authors') || '{}'); } catch (_) {}
 
       const orgL = state.org.toLowerCase();
       const hubL = state.hubRepo.toLowerCase();
@@ -2173,77 +2231,169 @@ html[data-theme="light"] {
             canWrite: Boolean(r.permissions && r.permissions.push) || isOwner,
             updatedAt: r.pushed_at || r.updated_at || '',
             collabCount: typeof cachedCounts[fullName] === 'number' ? cachedCounts[fullName] : 0,
+            lastAuthor: cachedAuthors[fullName] || '',
           };
         })
         .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
 
       state.selectedRepos = new Set();
-      // Render IMMEDIATELY without waiting for per-repo collaborator count queries!
+      // Render IMMEDIATELY without waiting for per-repo collaborator/commit queries!
       renderProjectsList();
 
-      // Refresh exact collaborator counts in background and re-render only if changed
-      const owned = state.repos.filter((r) => r.isOwner);
-      if (owned.length) {
-        Promise.all(owned.map(async (r) => {
-          try {
-            const [cRes, iRes] = await Promise.all([
-              gh(`${repoApi(r)}/collaborators?affiliation=direct&per_page=30`, { okStatuses: [403, 404] }),
-              gh(`${repoApi(r)}/invitations?per_page=30`, { okStatuses: [403, 404] }),
-            ]);
+      // Refresh collaborator counts & last modifier author in background
+      Promise.all(state.repos.map(async (r) => {
+        let changed = false;
+        try {
+          const jobs = [gh(`${repoApi(r)}/commits?per_page=1`, { okStatuses: [403, 404, 409] })];
+          if (r.isOwner) {
+            jobs.push(gh(`${repoApi(r)}/collaborators?affiliation=direct&per_page=30`, { okStatuses: [403, 404] }));
+            jobs.push(gh(`${repoApi(r)}/invitations?per_page=30`, { okStatuses: [403, 404] }));
+          }
+          const [cmRes, cRes, iRes] = await Promise.all(jobs);
+          if (Array.isArray(cmRes && cmRes.json) && cmRes.json[0]) {
+            const cm = cmRes.json[0];
+            const auth = (cm.author && cm.author.login) || (cm.commit && cm.commit.author && cm.commit.author.name) || '';
+            if (auth && auth !== r.lastAuthor) { r.lastAuthor = auth; cachedAuthors[r.fullName] = auth; changed = true; }
+            const dt = cm.commit && cm.commit.author && cm.commit.author.date;
+            if (dt && dt !== r.updatedAt) { r.updatedAt = dt; changed = true; }
+          }
+          if (r.isOwner) {
             const oL = r.owner.toLowerCase();
-            const cList = (Array.isArray(cRes.json) ? cRes.json : []).filter((c) => c.login && c.login.toLowerCase() !== myL && c.login.toLowerCase() !== oL);
-            const iList = (Array.isArray(iRes.json) ? iRes.json : []).filter((i) => i.invitee);
+            const cList = (Array.isArray(cRes && cRes.json) ? cRes.json : []).filter((c) => c.login && c.login.toLowerCase() !== myL && c.login.toLowerCase() !== oL);
+            const iList = (Array.isArray(iRes && iRes.json) ? iRes.json : []).filter((i) => i.invitee);
             const nextCnt = cList.length + iList.length;
-            const changed = nextCnt !== r.collabCount;
-            r.collabCount = nextCnt;
-            cachedCounts[r.fullName] = nextCnt;
-            return changed;
-          } catch (_) { return false; }
-        })).then((flags) => {
-          try { localStorage.setItem('latexnc_collab_counts', JSON.stringify(cachedCounts)); } catch (_) {}
-          if (flags.some(Boolean)) renderProjectsList();
-        }).catch(() => {});
-      }
+            if (nextCnt !== r.collabCount) { r.collabCount = nextCnt; cachedCounts[r.fullName] = nextCnt; changed = true; }
+          }
+        } catch (_) {}
+        return changed;
+      })).then((flags) => {
+        try { localStorage.setItem('latexnc_collab_counts', JSON.stringify(cachedCounts)); } catch (_) {}
+        try { localStorage.setItem('latexnc_last_authors', JSON.stringify(cachedAuthors)); } catch (_) {}
+        if (flags.some(Boolean)) renderProjectsList();
+      }).catch(() => {});
     } catch (e) {
       box.innerHTML = `<div style="color:var(--danger);">Erreur : ${esc(e.message)}</div>`;
     }
   }
 
+  let projSortDir = -1; // -1 = newest first (↓), 1 = oldest first (↑)
+  function formatRelativeTime(iso) {
+    if (!iso) return '—';
+    const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+    const isEn = document.documentElement.lang === 'en';
+    if (diffSec < 60) return isEn ? 'just now' : 'à l’instant';
+    const mins = Math.floor(diffSec / 60);
+    if (mins < 60) return isEn ? `${mins} min ago` : `il y a ${mins} min`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return isEn ? `${hrs} hour${hrs > 1 ? 's' : ''} ago` : `il y a ${hrs} h`;
+    const days = Math.floor(hrs / 24);
+    if (days === 1) return isEn ? 'a day ago' : 'hier';
+    if (days < 30) return isEn ? `${days} days ago` : `il y a ${days} jours`;
+    const months = Math.floor(days / 30);
+    if (months === 1) return isEn ? 'a month ago' : 'il y a 1 mois';
+    if (months < 12) return isEn ? `${months} months ago` : `il y a ${months} mois`;
+    const yrs = Math.floor(months / 12);
+    return isEn ? `${yrs === 1 ? 'a year' : `${yrs} years`} ago` : `il y a ${yrs} an${yrs > 1 ? 's' : ''}`;
+  }
+
+  async function downloadProjectPdf(r) {
+    if (!r) return;
+    const label = r.displayName || r.repo;
+    toast(`📄 Recherche du PDF de « ${label} »…`, 3000);
+    try {
+      const res = await gh(`${repoApi(r)}/contents/preview.pdf?ref=pdf-preview`, { okStatuses: [404] });
+      if (res.status === 404 || !res.json || !res.json.sha) {
+        toast('Aucun PDF compilé sur GitHub pour ce projet — ouvrez-le et cliquez sur Recompiler.', 4500);
+        return;
+      }
+      const b = await gh(`${repoApi(r)}/git/blobs/${res.json.sha}`);
+      const bytes = b64ToBytes(b.json.content || '');
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      const a = document.createElement('a'); a.href = url; a.download = `${slugifyRepoName(label)}.pdf`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      toast(`✓ ${slugifyRepoName(label)}.pdf téléchargé`);
+    } catch (e) { toast(`Erreur PDF : ${e.message}`, 4000); }
+  }
+
+  function showProjRowMenu(x, y, r) {
+    const menu = $('tree-ctx-menu');
+    const items = [];
+    if (r.isOwner) {
+      items.push({ label: '👥 Collaborateurs', fn: () => openProjectCollabsModal(r) });
+      items.push({ label: '✎ Renommer', fn: () => renameWebProject(r) });
+      items.push({ sep: true });
+    }
+    items.push({ label: '📦 Télécharger (.zip)', fn: () => downloadProjectZip(r) });
+    items.push({ label: '📄 Télécharger PDF', fn: () => downloadProjectPdf(r) });
+    if (r.isOwner) {
+      items.push({ sep: true });
+      items.push({ label: '🗑 Supprimer', danger: true, fn: () => openDeleteProjectsModal([r]) });
+    }
+    menu.innerHTML = '';
+    for (const it of items) {
+      if (it.sep) { const s = document.createElement('div'); s.className = 'ctx-sep'; menu.appendChild(s); continue; }
+      const b = document.createElement('button');
+      b.className = 'ctx-item' + (it.danger ? ' danger' : '');
+      b.textContent = it.label;
+      b.onclick = () => { closeTreeCtxMenu(); it.fn(); };
+      menu.appendChild(b);
+    }
+    menu.classList.add('open');
+    const mw = menu.offsetWidth || 210, mh = menu.offsetHeight || 160;
+    menu.style.left = `${Math.max(6, Math.min(window.innerWidth - mw - 8, x - mw))}px`;
+    menu.style.top = `${Math.max(6, Math.min(window.innerHeight - mh - 8, y))}px`;
+  }
+
   function updateProjBulkBar(filtered) {
-    const owned = filtered.filter((r) => r.isOwner);
-    $('proj-bulk-bar').style.display = owned.length ? 'flex' : 'none';
+    $('proj-bulk-bar').style.display = 'none';
     const cnt = state.selectedRepos ? state.selectedRepos.size : 0;
     $('proj-sel-count').textContent = String(cnt);
     $('btn-proj-bulk-del').style.display = cnt > 0 ? 'inline-flex' : 'none';
-    const chkAll = $('proj-check-all');
-    if (chkAll) {
-      chkAll.checked = owned.length > 0 && owned.every((r) => state.selectedRepos.has(r.fullName));
+    const thChk = $('proj-th-check-all');
+    if (thChk) {
+      const owned = filtered.filter((r) => r.isOwner);
+      thChk.checked = owned.length > 0 && owned.every((r) => state.selectedRepos.has(r.fullName));
     }
   }
 
   function buildProjectRow(r, filtered) {
     const row = document.createElement('div');
-    row.className = 'row-item';
-    const dt = r.updatedAt ? new Date(r.updatedAt).toLocaleString() : '—';
+    row.className = 'proj-tr';
     const label = r.displayName || r.repo;
     const checked = state.selectedRepos && state.selectedRepos.has(r.fullName);
+    const myL = state.user ? state.user.login.toLowerCase() : '';
+    const isEn = document.documentElement.lang === 'en';
+    const youWord = isEn ? 'You' : 'Vous';
+    const byWord = isEn ? 'by' : 'par';
+    const ownerTxt = r.isOwner ? youWord : `@${r.owner}`;
+    const lastWho = r.lastAuthor
+      ? (r.lastAuthor.toLowerCase() === myL ? youWord : `@${r.lastAuthor}`)
+      : ownerTxt;
+    const relTime = formatRelativeTime(r.updatedAt);
+    const exactDt = r.updatedAt ? new Date(r.updatedAt).toLocaleString() : '';
+
     row.innerHTML = `
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;flex:1;">
-        ${r.isOwner ? `<input type="checkbox" class="proj-chk" ${checked ? 'checked' : ''} title="Sélectionner ce projet" />` : ''}
-        <strong class="notranslate" translate="no" style="font-size:14px;">${esc(label)}</strong>
-        ${r.isOwner
-          ? (r.collabCount > 0 ? `<span class="pill pill-owner">👥 ${r.collabCount} collaborateur(s)</span>` : '<span class="pill pill-write">🔒 Privé</span>')
-          : `<span class="pill pill-owner notranslate" translate="no">@${esc(r.owner)}</span><span class="pill ${r.canWrite ? 'pill-write' : 'pill-read'}">${r.canWrite ? '✏️ Lecture & Écriture' : '👁 Lecture seule'}</span>`}
-        <span style="font-size:11.5px;color:var(--text-3);">Modifié le ${dt}</span>
+      <div>${r.isOwner ? `<input type="checkbox" class="proj-chk" ${checked ? 'checked' : ''} title="Sélectionner" />` : ''}</div>
+      <div class="proj-title-link" title="${esc(label)}">
+        <span class="notranslate" translate="no" style="overflow:hidden;text-overflow:ellipsis;">${esc(label)}</span>
+        ${r.isOwner && r.collabCount > 0 ? `<span class="pill pill-owner" style="font-size:10px;padding:1px 6px;">👥 ${r.collabCount}</span>` : ''}
+        ${!r.isOwner ? `<span class="pill ${r.canWrite ? 'pill-write' : 'pill-read'}" style="font-size:10px;padding:1px 6px;">${r.canWrite ? '✏️' : '👁'}</span>` : ''}
       </div>
-      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-        ${r.isOwner ? '<button class="btn" data-pact="collabs" title="Gérer les collaborateurs (ajouter, modifier les droits, retirer)">👥 Collaborateurs</button><button class="btn" data-pact="rename" title="Renommer le projet">✎ Renommer</button><button class="btn btn-danger" data-pact="delete" title="Supprimer ce projet">🗑 Supprimer</button>' : ''}
-        <button class="btn" data-pact="zip" title="Télécharger tout le projet en .zip (pour utiliser ou partager)">📦 .zip</button>
-        <button class="btn btn-ol" data-pact="open">Ouvrir →</button>
+      <div class="proj-owner-cell notranslate" translate="no">${esc(ownerTxt)}</div>
+      <div class="proj-mod-cell" title="${esc(exactDt)}">${esc(relTime)} ${byWord} <span class="notranslate" translate="no">${esc(lastWho)}</span></div>
+      <div class="proj-acts">
+        <button class="proj-ico-btn" data-pact="zip" title="Télécharger le fichier .zip">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/></svg>
+        </button>
+        <button class="proj-ico-btn" data-pact="pdf" title="Télécharger le PDF">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+        </button>
+        <button class="proj-ico-btn fmore" data-pact="more" title="Plus d’options">⋮</button>
       </div>
     `;
     const chk = row.querySelector('.proj-chk');
     if (chk) {
+      chk.onclick = (e) => e.stopPropagation();
       chk.onchange = () => {
         if (!state.selectedRepos) state.selectedRepos = new Set();
         if (chk.checked) state.selectedRepos.add(r.fullName);
@@ -2251,22 +2401,23 @@ html[data-theme="light"] {
         updateProjBulkBar(filtered);
       };
     }
-    row.querySelector('[data-pact="open"]').onclick = () => openProject(r);
-    const zBtn = row.querySelector('[data-pact="zip"]');
-    if (zBtn) zBtn.onclick = () => downloadProjectZip(r);
-    const cBtn = row.querySelector('[data-pact="collabs"]');
-    if (cBtn) cBtn.onclick = () => openProjectCollabsModal(r);
-    const rBtn = row.querySelector('[data-pact="rename"]');
-    if (rBtn) rBtn.onclick = () => renameWebProject(r);
-    const dBtn = row.querySelector('[data-pact="delete"]');
-    if (dBtn) dBtn.onclick = () => openDeleteProjectsModal([r]);
+    row.querySelector('.proj-title-link').onclick = () => openProject(r);
+    row.querySelector('[data-pact="zip"]').onclick = (e) => { e.stopPropagation(); downloadProjectZip(r); };
+    row.querySelector('[data-pact="pdf"]').onclick = (e) => { e.stopPropagation(); downloadProjectPdf(r); };
+    row.querySelector('[data-pact="more"]').onclick = (e) => {
+      e.stopPropagation();
+      const rect = e.currentTarget.getBoundingClientRect();
+      showProjRowMenu(rect.right, rect.bottom + 4, r);
+    };
     return row;
   }
 
   function renderProjectsList() {
     const box = $('projects-list');
     const q = ($('proj-search') ? $('proj-search').value : '').trim().toLowerCase();
-    const filtered = (state.repos || []).filter((r) => !q || (r.displayName || r.repo).toLowerCase().includes(q) || r.repo.toLowerCase().includes(q) || r.owner.toLowerCase().includes(q));
+    const filtered = (state.repos || [])
+      .filter((r) => !q || (r.displayName || r.repo).toLowerCase().includes(q) || r.repo.toLowerCase().includes(q) || r.owner.toLowerCase().includes(q))
+      .sort((a, b) => projSortDir * String(a.updatedAt || '').localeCompare(String(b.updatedAt || '')));
     box.innerHTML = '';
     if (!state.repos || !state.repos.length) {
       updateProjBulkBar([]);
@@ -2279,28 +2430,50 @@ html[data-theme="light"] {
       return;
     }
 
+    const table = document.createElement('div');
+    table.className = 'proj-table';
+    const th = document.createElement('div');
+    th.className = 'proj-th';
+    th.innerHTML = `
+      <div><input type="checkbox" id="proj-th-check-all" title="Tout sélectionner (mes projets)" /></div>
+      <div>Titre</div>
+      <div class="proj-th-owner">Propriétaire</div>
+      <div class="proj-th-mod proj-th-sort" id="btn-proj-sort-mod">Dernière modification <span>${projSortDir === -1 ? '↓' : '↑'}</span></div>
+      <div></div>
+    `;
+    table.appendChild(th);
+
     const secPrivate = filtered.filter((r) => r.isOwner && r.collabCount === 0);
     const secOwnedShared = filtered.filter((r) => r.isOwner && r.collabCount > 0);
     const secSharedWithMe = filtered.filter((r) => !r.isOwner);
 
-    const appendSection = (title, items, emptyHint) => {
+    const appendSection = (title, items) => {
+      if (!items.length) return;
       const head = document.createElement('div');
-      head.className = 'proj-sec-head';
+      head.className = 'proj-sec-row';
       head.innerHTML = `<span>${title}</span><span class="proj-sec-cnt">${items.length}</span>`;
-      box.appendChild(head);
-      if (!items.length) {
-        const em = document.createElement('div');
-        em.style.cssText = 'font-size:12px;color:var(--text-3);padding:4px 8px 8px;';
-        em.textContent = emptyHint;
-        box.appendChild(em);
-        return;
-      }
-      for (const r of items) box.appendChild(buildProjectRow(r, filtered));
+      table.appendChild(head);
+      for (const r of items) table.appendChild(buildProjectRow(r, filtered));
     };
 
-    appendSection('🔒 Projets privés (personnels)', secPrivate, 'Aucun projet strictement privé.');
-    appendSection('👥 Mes projets partagés (Propriétaire)', secOwnedShared, 'Aucun de vos projets n’est encore partagé — cliquez sur « 👥 Collaborateurs » sur un projet pour inviter.');
-    appendSection('🤝 Projets partagés avec moi', secSharedWithMe, 'Aucun projet partagé avec vous pour l’instant.');
+    appendSection('🔒 Projets privés (personnels)', secPrivate);
+    appendSection('👥 Mes projets partagés (Propriétaire)', secOwnedShared);
+    appendSection('🤝 Projets partagés avec moi', secSharedWithMe);
+
+    box.appendChild(table);
+
+    const thChk = $('proj-th-check-all');
+    if (thChk) {
+      thChk.onchange = () => {
+        if (!state.selectedRepos) state.selectedRepos = new Set();
+        const owned = filtered.filter((r) => r.isOwner);
+        if (thChk.checked) owned.forEach((r) => state.selectedRepos.add(r.fullName));
+        else owned.forEach((r) => state.selectedRepos.delete(r.fullName));
+        renderProjectsList();
+      };
+    }
+    const sBtn = $('btn-proj-sort-mod');
+    if (sBtn) sBtn.onclick = () => { projSortDir = -projSortDir; renderProjectsList(); };
     updateProjBulkBar(filtered);
   }
 
