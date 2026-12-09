@@ -2316,19 +2316,14 @@ html[data-theme="light"] {
   }
 
   function showProjRowMenu(x, y, r) {
+    if (!r.isOwner) return;
     const menu = $('tree-ctx-menu');
-    const items = [];
-    if (r.isOwner) {
-      items.push({ label: '👥 Collaborateurs', fn: () => openProjectCollabsModal(r) });
-      items.push({ label: '✎ Renommer', fn: () => renameWebProject(r) });
-      items.push({ sep: true });
-    }
-    items.push({ label: '📦 Télécharger (.zip)', fn: () => downloadProjectZip(r) });
-    items.push({ label: '📄 Télécharger PDF', fn: () => downloadProjectPdf(r) });
-    if (r.isOwner) {
-      items.push({ sep: true });
-      items.push({ label: '🗑 Supprimer', danger: true, fn: () => openDeleteProjectsModal([r]) });
-    }
+    const items = [
+      { label: '👥 Collaborateurs', fn: () => openProjectCollabsModal(r) },
+      { label: '✎ Renommer', fn: () => renameWebProject(r) },
+      { sep: true },
+      { label: '🗑 Supprimer', danger: true, fn: () => openDeleteProjectsModal([r]) },
+    ];
     menu.innerHTML = '';
     for (const it of items) {
       if (it.sep) { const s = document.createElement('div'); s.className = 'ctx-sep'; menu.appendChild(s); continue; }
@@ -2388,7 +2383,7 @@ html[data-theme="light"] {
         <button class="proj-ico-btn" data-pact="pdf" title="Télécharger le PDF">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
         </button>
-        <button class="proj-ico-btn fmore" data-pact="more" title="Plus d’options">⋮</button>
+        ${r.isOwner ? '<button class="proj-ico-btn fmore" data-pact="more" title="Plus d’options">⋮</button>' : ''}
       </div>
     `;
     const chk = row.querySelector('.proj-chk');
@@ -2404,7 +2399,8 @@ html[data-theme="light"] {
     row.querySelector('.proj-title-link').onclick = () => openProject(r);
     row.querySelector('[data-pact="zip"]').onclick = (e) => { e.stopPropagation(); downloadProjectZip(r); };
     row.querySelector('[data-pact="pdf"]').onclick = (e) => { e.stopPropagation(); downloadProjectPdf(r); };
-    row.querySelector('[data-pact="more"]').onclick = (e) => {
+    const mBtn = row.querySelector('[data-pact="more"]');
+    if (mBtn) mBtn.onclick = (e) => {
       e.stopPropagation();
       const rect = e.currentTarget.getBoundingClientRect();
       showProjRowMenu(rect.right, rect.bottom + 4, r);
