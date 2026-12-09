@@ -1255,6 +1255,32 @@ html[data-theme="light"] {
     flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 10px; padding: var(--sp-6); text-align: center; color: var(--text-2);
   }
+  .pdf-error-view {
+    flex: 1; display: none; flex-direction: column; gap: 12px; padding: 20px;
+    overflow-y: auto; background: var(--bg-1); color: var(--text-1);
+  }
+  .err-banner {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 12px 16px; border-radius: var(--rad-lg);
+    background: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger);
+  }
+  .err-card {
+    display: flex; flex-direction: column; gap: 6px; padding: 12px 14px;
+    border-radius: var(--rad-md); background: var(--bg-surface);
+    border: 1px solid var(--border-2); border-left: 4px solid var(--danger);
+    cursor: pointer; transition: border-color var(--tr-fast), background var(--tr-fast);
+  }
+  .err-card:hover { background: var(--bg-surface-hover); border-color: var(--danger); }
+  .err-loc {
+    display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono);
+    font-size: 12px; font-weight: var(--fw-bold); color: var(--danger);
+  }
+  .err-msg { font-size: 13px; color: var(--text-1); font-weight: var(--fw-medium); }
+  .err-snip {
+    font-family: var(--font-mono); font-size: 11.5px; color: var(--text-2);
+    background: var(--bg-2); padding: 5px 8px; border-radius: var(--rad-sm);
+    overflow-x: auto; white-space: pre;
+  }
 
   /* History Cards */
   .ver-card {
@@ -1583,6 +1609,7 @@ html[data-theme="light"] {
         <div class="pdf-frame-wrap" id="pdf-frame-wrap">
           <iframe class="pdf-frame" id="pdf-frame" name="pdf-frame"></iframe>
         </div>
+        <div class="pdf-error-view" id="pdf-error-view"></div>
         <form id="latexcgi-form" action="https://texlive.net/cgi-bin/latexcgi" method="POST" target="pdf-frame" enctype="multipart/form-data" style="display:none;"></form>
       </section>
     </div>
@@ -2453,23 +2480,23 @@ jobs:
           DIR=$(dirname "\${{ steps.detect.outputs.file }}")
           PDF="$DIR/$STEM.pdf"
           SYNCTEX="$DIR/$STEM.synctex.gz"
+          LOG="$DIR/$STEM.log"
           if [ ! -f "$PDF" ]; then PDF=$(find . -maxdepth 2 -name "*.pdf" | head -n 1); fi
           if [ ! -f "$SYNCTEX" ]; then SYNCTEX=$(find . -maxdepth 2 -name "*.synctex.gz" | head -n 1); fi
-          if [ -n "$PDF" ] && [ -f "$PDF" ]; then
+          if [ ! -f "$LOG" ]; then LOG=$(find . -maxdepth 2 -name "*.log" | head -n 1); fi
+          if [ -n "$PDF" ] && [ -f "$PDF" ] || [ -n "$LOG" ] && [ -f "$LOG" ]; then
             mkdir -p /tmp/pdfout
-            cp "$PDF" /tmp/pdfout/preview.pdf
+            if [ -n "$PDF" ] && [ -f "$PDF" ]; then cp "$PDF" /tmp/pdfout/preview.pdf; fi
             if [ -n "$SYNCTEX" ] && [ -f "$SYNCTEX" ]; then cp "$SYNCTEX" /tmp/pdfout/preview.synctex.gz; fi
+            if [ -n "$LOG" ] && [ -f "$LOG" ]; then tail -c 120000 "$LOG" > /tmp/pdfout/preview.log; fi
             git config user.name "LaTeXNC Bot"
             git config user.email "bot@latexnc.local"
             git checkout --orphan pdf-preview
             git rm -rf . || true
-            cp /tmp/pdfout/preview.pdf preview.pdf
-            git add preview.pdf
-            if [ -f /tmp/pdfout/preview.synctex.gz ]; then
-              cp /tmp/pdfout/preview.synctex.gz preview.synctex.gz
-              git add preview.synctex.gz
-            fi
-            git commit -m "Update PDF preview"
+            if [ -f /tmp/pdfout/preview.pdf ]; then cp /tmp/pdfout/preview.pdf preview.pdf; git add preview.pdf; fi
+            if [ -f /tmp/pdfout/preview.synctex.gz ]; then cp /tmp/pdfout/preview.synctex.gz preview.synctex.gz; git add preview.synctex.gz; fi
+            if [ -f /tmp/pdfout/preview.log ]; then cp /tmp/pdfout/preview.log preview.log; git add preview.log; fi
+            git commit -m "Update PDF preview & log" || true
             git push -f origin pdf-preview
           fi
 `;
@@ -4575,6 +4602,7 @@ jobs:
       state.pdfBlobUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
       $('btn-dl-pdf').style.display = 'inline-flex';
       const usedPdfJs = await renderPdfWithPdfJs(bytes);
+      if ($('pdf-error-view')) $('pdf-error-view').style.display = 'none';
       if (!usedPdfJs) {
         $('pdf-pages-wrap').style.display = 'none';
         $('pdf-placeholder').style.display = 'none';
@@ -4610,16 +4638,18 @@ jobs:
     let m;
     while ((m = re.exec(uncommented)) !== null) {
       const p = m[1].trim().replace(/^\.\//, '');
-      if (p) out.push(p);
+      // Ignore macro parameters (#1, #2) and macro variables (\mylogo)
+      if (p && !p.includes('#') && !p.includes('\\')) out.push(p);
     }
     return Array.from(new Set(out));
   }
 
   function hasProjectFileForGraphic(refPath) {
-    const low = refPath.toLowerCase();
+    const low = String(refPath || '').toLowerCase();
+    const exts = ['', '.pdf', '.png', '.jpg', '.jpeg', '.eps', '.svg'];
     return state.files.some((f) => {
       const fl = f.path.toLowerCase();
-      return fl === low || fl === `${low}.pdf` || fl === `${low}.png` || fl === `${low}.jpg` || fl === `${low}.jpeg`;
+      return exts.some((ext) => fl === low + ext || fl.endsWith('/' + low + ext));
     });
   }
 
@@ -4642,7 +4672,7 @@ jobs:
               if (ok) { toast('✓ PDF compilé avec toutes les figures !', 3000); return; }
             } else {
               $('pdf-status').textContent = '⚠ Erreur compilation TeX Live';
-              toast('Erreur lors de la compilation GitHub Actions (vérifiez vos fichiers/figures).', 5000);
+              await loadCompileErrorLog();
               return;
             }
           }
@@ -4713,35 +4743,236 @@ jobs:
     return out;
   }
 
-  $('btn-quick-preview').onclick = async () => {
+  // --- LaTeX Error Page (replaces PDF preview with clickable Line X error cards) ---
+  function hidePdfErrorView() {
+    if ($('pdf-error-view')) $('pdf-error-view').style.display = 'none';
+  }
+
+  function showPdfErrorView(errors, rawLog = '', { allowForce = false } = {}) {
+    const view = $('pdf-error-view');
+    if (!view) return;
+    $('pdf-pages-wrap').style.display = 'none';
+    $('pdf-frame-wrap').style.display = 'none';
+    $('pdf-placeholder').style.display = 'none';
+    view.style.display = 'flex';
+    const edLines = ($('code-editor') ? $('code-editor').value : '').replace(/\r\n/g, '\n').split('\n');
+    const list = (errors && errors.length)
+      ? errors
+      : [{ file: state.activeFile || 'main.tex', line: 1, message: 'Erreur de compilation LaTeX (consultez le log ci-dessous).' }];
+
+    view.innerHTML = `
+      <div class="err-banner">
+        <div>
+          <strong style="font-size:14.5px;">❌ Échec de la compilation LaTeX (${list.length} erreur${list.length > 1 ? 's' : ''})</strong>
+          <div style="font-size:12px;opacity:0.9;">Cliquez sur une erreur ci-dessous pour sauter directement à la ligne concernée dans le code.</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${allowForce ? '<button class="btn" id="btn-err-force">Forcer la compilation</button>' : ''}
+          <button class="btn btn-ol" id="btn-err-retry">↻ Recompiler</button>
+        </div>
+      </div>
+      <div id="err-cards-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      ${rawLog ? `<details style="margin-top:6px;"><summary style="cursor:pointer;font-size:12px;color:var(--text-2);font-weight:600;">Voir le log TeX brut</summary><pre class="err-snip notranslate" translate="no" style="max-height:260px;overflow:auto;margin-top:6px;">${esc(rawLog.slice(-12000))}</pre></details>` : ''}
+    `;
+
+    const cardsBox = view.querySelector('#err-cards-list');
+    for (const err of list) {
+      const card = document.createElement('div');
+      card.className = 'err-card';
+      const ln = err.line && err.line > 0 ? err.line : null;
+      const snip = err.snippet || (ln && (!err.file || err.file === state.activeFile) ? (edLines[ln - 1] || '').trim() : '');
+      card.innerHTML = `
+        <div class="err-loc">
+          <span>${ln ? `Ligne ${ln}` : 'Erreur'}</span>
+          ${err.file ? `<span class="notranslate" translate="no" style="color:var(--text-3);font-weight:500;">· ${esc(err.file)}</span>` : ''}
+        </div>
+        <div class="err-msg">${esc(err.message)}</div>
+        ${snip ? `<div class="err-snip notranslate" translate="no">${esc(snip)}</div>` : ''}
+      `;
+      card.onclick = async () => {
+        if (err.file && err.file !== state.activeFile && state.files.some((f) => f.path === err.file)) {
+          await openFile(err.file);
+        }
+        if (ln) jumpWebToLine(ln);
+      };
+      cardsBox.appendChild(card);
+    }
+
+    const rBtn = view.querySelector('#btn-err-retry');
+    if (rBtn) rBtn.onclick = () => runWebRecompile(false);
+    const fBtn = view.querySelector('#btn-err-force');
+    if (fBtn) fBtn.onclick = () => runWebRecompile(true);
+  }
+
+  function parseLatexLogErrors(logText, defaultFile = 'main.tex') {
+    const lines = String(logText || '').replace(/\r\n/g, '\n').split('\n');
+    const out = [];
+    const seen = new Set();
+    const pushErr = (file, line, message, snippet = '') => {
+      const cleanFile = String(file || defaultFile).replace(/^\.\//, '').replace(/^\/github\/workspace\//i, '');
+      const key = `${cleanFile}:${line}:${message.slice(0, 60)}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push({ file: cleanFile, line: line || 0, message: message.trim(), snippet: snippet.trim() });
+    };
+    for (let i = 0; i < lines.length; i++) {
+      const ln = lines[i];
+      // 1. -file-line-error format: ./main.tex:42: Undefined control sequence.
+      const fle = ln.match(/^\.?\/?([^\s:]+\.(?:tex|cls|sty|bib)):(\d+):\s*(.+)$/);
+      if (fle) {
+        let msg = fle[3];
+        let snip = '';
+        for (let k = 1; k <= 3 && i + k < lines.length; k++) {
+          const nxt = lines[i + k];
+          if (/^l\.\d+\s+/.test(nxt)) { snip = nxt.replace(/^l\.\d+\s+/, ''); break; }
+          if (nxt.trim() && !nxt.startsWith('(') && !nxt.startsWith('!')) msg += ' ' + nxt.trim();
+        }
+        pushErr(fle[1], parseInt(fle[2], 10), msg, snip);
+        continue;
+      }
+      // 2. Classic TeX error: ! Undefined control sequence. followed by l.42 \foo
+      if (ln.startsWith('! ')) {
+        const msg = ln.slice(2).trim();
+        let lineNum = 0, snip = '';
+        for (let k = 1; k <= 6 && i + k < lines.length; k++) {
+          const lm = lines[i + k].match(/^l\.(\d+)\s*(.*)$/);
+          if (lm) { lineNum = parseInt(lm[1], 10); snip = lm[2] || ''; break; }
+        }
+        pushErr(defaultFile, lineNum, msg, snip);
+      }
+    }
+    return out.slice(0, 25);
+  }
+
+  async function loadCompileErrorLog() {
+    if (!state.activeRepo) return;
+    try {
+      const res = await gh(`${repoApi(state.activeRepo)}/contents/preview.log?ref=pdf-preview`, { okStatuses: [404] });
+      if (res.status === 200 && res.json && res.json.sha) {
+        const b = await gh(`${repoApi(state.activeRepo)}/git/blobs/${res.json.sha}`);
+        const logText = b64ToUtf8(b.json.content || '');
+        const errs = parseLatexLogErrors(logText, state.activeFile || 'main.tex');
+        showPdfErrorView(errs, logText, { allowForce: false });
+        return;
+      }
+    } catch (_) {}
+    showPdfErrorView([{ file: state.activeFile || 'main.tex', line: 1, message: 'Erreur lors de la compilation TeX Live. Vérifiez la syntaxe LaTeX et vos fichiers.' }], '', { allowForce: false });
+  }
+
+  function checkLatexPreflight(src, filePath, isMain) {
+    const lines = String(src || '').replace(/\r\n/g, '\n').split('\n');
+    const errs = [];
+    const envStack = [];
+    const braceStack = [];
+    let inVerbatim = false;
+    let hasBeginDoc = false, hasEndDoc = false;
+
+    for (let i = 0; i < lines.length; i++) {
+      const raw = lines[i];
+      const lineNum = i + 1;
+      let line = raw;
+      if (!inVerbatim) {
+        for (let j = 0; j < raw.length; j++) {
+          if (raw[j] === '%' && (j === 0 || raw[j - 1] !== '\\')) { line = raw.slice(0, j); break; }
+        }
+      }
+      if (/\\begin\{(?:verbatim|lstlisting|minted)\*?\}/.test(line)) { inVerbatim = true; continue; }
+      if (inVerbatim) {
+        if (/\\end\{(?:verbatim|lstlisting|minted)\*?\}/.test(line)) inVerbatim = false;
+        continue;
+      }
+      // Strip \verb|...|
+      line = line.replace(/\\verb\*?([^a-zA-Z\s]).*?\1/g, '');
+      if (line.includes('\\begin{document}')) hasBeginDoc = true;
+      if (line.includes('\\end{document}')) hasEndDoc = true;
+
+      for (let j = 0; j < line.length; j++) {
+        if (line[j] === '\\') { j++; continue; }
+        if (line[j] === '{') braceStack.push(lineNum);
+        else if (line[j] === '}') {
+          if (!braceStack.length) {
+            errs.push({ file: filePath, line: lineNum, message: 'Accolade fermante « } » en trop (aucun « { » correspondant).', snippet: raw.trim() });
+          } else {
+            braceStack.pop();
+          }
+        }
+      }
+
+      const envRe = /\\(begin|end)\{([^}]+)\}/g;
+      let m;
+      while ((m = envRe.exec(line)) !== null) {
+        if (m[1] === 'begin') envStack.push({ env: m[2], line: lineNum, raw: raw.trim() });
+        else {
+          if (!envStack.length) {
+            errs.push({ file: filePath, line: lineNum, message: `\\end{${m[2]}} sans \\begin{${m[2]}} correspondant.`, snippet: raw.trim() });
+          } else {
+            const top = envStack.pop();
+            if (top.env !== m[2]) {
+              errs.push({ file: filePath, line: lineNum, message: `\\end{${m[2]}} ne correspond pas à \\begin{${top.env}} ouvert à la ligne ${top.line}.`, snippet: raw.trim() });
+            }
+          }
+        }
+      }
+    }
+
+    if (braceStack.length) {
+      const ln = braceStack[braceStack.length - 1];
+      errs.push({ file: filePath, line: ln, message: `${braceStack.length} accolade(s) ouvrante(s) « { » non fermée(s) (dernière ouverte ligne ${ln}).`, snippet: (lines[ln - 1] || '').trim() });
+    }
+    for (const unclosed of envStack.slice(0, 3)) {
+      errs.push({ file: filePath, line: unclosed.line, message: `Environnement \\begin{${unclosed.env}} ouvert ligne ${unclosed.line} mais jamais fermé par \\end{${unclosed.env}}.`, snippet: unclosed.raw });
+    }
+    if (isMain && !hasBeginDoc && lines.some((l) => l.includes('\\documentclass'))) {
+      errs.push({ file: filePath, line: 1, message: 'Il manque \\begin{document} dans le fichier principal.' });
+    }
+    if (isMain && hasBeginDoc && !hasEndDoc) {
+      errs.push({ file: filePath, line: lines.length, message: 'Il manque \\end{document} à la fin du fichier principal.' });
+    }
+    return errs.slice(0, 15);
+  }
+
+  async function runWebRecompile(forceBypassPreflight = false) {
     if (!state.activeRepo) return;
     const allProjectFiles = state.files.filter((f) => !f.path.endsWith('/.gitkeep') && !f.path.startsWith('.github/'));
     const texFiles = allProjectFiles.filter((f) => f.isText);
     if (!texFiles.length) return;
 
+    const mainFile = state.files.find((f) => f.path === 'main.tex')
+      || state.files.find((f) => f.path === 'presentation.tex')
+      || state.files.find((f) => f.path.endsWith('.tex'));
+    if (!mainFile) return;
+
+    const activeText = state.activeFile && !state.files.find((x) => x.path === state.activeFile && x.isImage)
+      ? $('code-editor').value
+      : '';
+
+    // Instant client-side syntax pre-flight check -> opens clickable Error Page immediately with exact Line X!
+    if (!forceBypassPreflight && state.activeFile && state.activeFile.toLowerCase().endsWith('.tex')) {
+      const preErrs = checkLatexPreflight(activeText, state.activeFile, state.activeFile === mainFile.path);
+      if (preErrs.length) {
+        $('pdf-status').textContent = `❌ ${preErrs.length} erreur(s) LaTeX`;
+        showPdfErrorView(preErrs, '', { allowForce: true });
+        return;
+      }
+    }
+
+    hidePdfErrorView();
     const btn = $('btn-quick-preview');
     btn.disabled = true; btn.textContent = 'Compilation...';
     const t0 = performance.now();
     $('pdf-status').textContent = '⚡ Compilation rapide…';
 
     try {
-      const mainFile = state.files.find((f) => f.path === 'main.tex')
-        || state.files.find((f) => f.path === 'presentation.tex')
-        || state.files.find((f) => f.path.endsWith('.tex'));
-      if (!mainFile) return;
-
-      const activeText = state.activeFile && !state.files.find((x) => x.path === state.activeFile && x.isImage)
-        ? $('code-editor').value
-        : '';
       const gfxRefs = extractIncludedGraphics(activeText);
       const missingGfx = gfxRefs.filter((p) => !hasProjectFileForGraphic(p));
       if (missingGfx.length) {
         toast(`⚠ Figure(s) manquante(s) : ${missingGfx.slice(0, 3).join(', ')}${missingGfx.length > 3 ? '…' : ''} (mode brouillon utilisé)`, 6000);
       }
 
-      // Build flat-name mapping (texlive.net requires flat filenames without '/')
+      // Build flat-name mapping (supports up to 80 files / 35 MB for instant ~2-4s compile; larger projects route to GitHub Actions TeX Live with NO Overleaf timeout!)
       const flatEntries = [];
-      const filesToSend = [mainFile, ...allProjectFiles.filter((f) => f !== mainFile)].slice(0, 30);
+      const filesToSend = [mainFile, ...allProjectFiles.filter((f) => f !== mainFile)].slice(0, 80);
+      const tooManyFiles = allProjectFiles.length > 80;
       for (const f of filesToSend) {
         const flat = f.path === mainFile.path ? 'document.tex' : toFlatSafeName(f.path);
         const orig = f.path;
@@ -4780,48 +5011,50 @@ jobs:
       addTextField('return', 'pdf');
 
       let totalBytes = 0;
-      let tooLargeForInstant = false;
+      let tooLargeForInstant = tooManyFiles;
 
-      for (const entry of flatEntries) {
-        const f = entry.file;
-        if (f.isText) {
-          let text = '';
-          if (f.path === state.activeFile && !f.isImage) text = $('code-editor').value;
-          else {
-            let c = state.fileCache.get(f.path);
-            if (!c || c.sha !== f.sha) {
-              const b = await gh(`${repoApi(state.activeRepo)}/git/blobs/${f.sha}`);
-              c = { sha: f.sha, text: b64ToUtf8(b.json.content || '') };
-              state.fileCache.set(f.path, c);
+      if (!tooLargeForInstant) {
+        for (const entry of flatEntries) {
+          const f = entry.file;
+          if (f.isText) {
+            let text = '';
+            if (f.path === state.activeFile && !f.isImage) text = $('code-editor').value;
+            else {
+              let c = state.fileCache.get(f.path);
+              if (!c || c.sha !== f.sha) {
+                const b = await gh(`${repoApi(state.activeRepo)}/git/blobs/${f.sha}`);
+                c = { sha: f.sha, text: b64ToUtf8(b.json.content || '') };
+                state.fileCache.set(f.path, c);
+              }
+              text = c.text || '';
             }
-            text = c.text || '';
+            text = rewriteForFlatTeX(text, flatEntries);
+            if (f.path === mainFile.path && missingGfx.length) {
+              text = `\\PassOptionsToPackage{draft}{graphicx}\n${text}`;
+            }
+            totalBytes += text.length;
+            addTextField('filename[]', entry.flat);
+            addTextField('filecontents[]', text);
+          } else if (canUseDataTransfer) {
+            let bytes = binBlobCache.get(f.sha);
+            if (!bytes) {
+              const b = await gh(`${repoApi(state.activeRepo)}/git/blobs/${f.sha}`);
+              bytes = b64ToBytes(b.json.content || '');
+              if (binBlobCache.size > 120) binBlobCache.delete(binBlobCache.keys().next().value);
+              binBlobCache.set(f.sha, bytes);
+            }
+            totalBytes += bytes.length;
+            if (totalBytes > 35 * 1024 * 1024) { tooLargeForInstant = true; break; }
+            addTextField('filename[]', entry.flat);
+            addBinaryField(entry.flat, bytes);
           }
-          text = rewriteForFlatTeX(text, flatEntries);
-          if (f.path === mainFile.path && missingGfx.length) {
-            text = `\\PassOptionsToPackage{draft}{graphicx}\n${text}`;
-          }
-          totalBytes += text.length;
-          addTextField('filename[]', entry.flat);
-          addTextField('filecontents[]', text);
-        } else if (canUseDataTransfer) {
-          let bytes = binBlobCache.get(f.sha);
-          if (!bytes) {
-            const b = await gh(`${repoApi(state.activeRepo)}/git/blobs/${f.sha}`);
-            bytes = b64ToBytes(b.json.content || '');
-            if (binBlobCache.size > 60) binBlobCache.delete(binBlobCache.keys().next().value);
-            binBlobCache.set(f.sha, bytes);
-          }
-          totalBytes += bytes.length;
-          if (totalBytes > 16 * 1024 * 1024) { tooLargeForInstant = true; break; }
-          addTextField('filename[]', entry.flat);
-          addBinaryField(entry.flat, bytes);
         }
       }
 
-      // Fallback to GitHub Actions ONLY if project exceeds 16 MB or browser lacks DataTransfer
+      // Massive projects (> 35 MB or > 80 files) -> full GitHub Actions TeX Live (NO Overleaf timeout, 14 GB RAM)
       if ((tooLargeForInstant || (!canUseDataTransfer && allProjectFiles.some((f) => !f.isText))) && state.activeRepo.canWrite) {
         const ghT0 = Date.now();
-        $('pdf-status').textContent = '⚙ Projet volumineux : compilation TeX Live…';
+        $('pdf-status').textContent = '⚙ Gros projet : compilation TeX Live complète (sans limite Overleaf)…';
         await ensureCompileWorkflow().catch(() => {});
         let triggeredBySave = false;
         if (state.dirty) { await saveAndPushFile(true); triggeredBySave = true; }
@@ -4850,11 +5083,13 @@ jobs:
       if (state.dirty) saveAndPushFile(true);
     } catch (e) {
       $('pdf-status').textContent = '⚠ Erreur compilation';
-      toast(`Erreur compilation : ${e.message}`, 4500);
+      showPdfErrorView([{ file: state.activeFile || 'main.tex', line: 1, message: e.message || 'Erreur inconnue' }], '', { allowForce: false });
     } finally {
       setTimeout(() => { btn.disabled = false; btn.textContent = '↻ Recompiler'; }, 900);
     }
-  };
+  }
+
+  $('btn-quick-preview').onclick = () => runWebRecompile(false);
 
   // --- Overleaf Header Controls (+ Menu, Collapse All, Close Sidebar) & File Outline ---
   function closePlusMenu() {
