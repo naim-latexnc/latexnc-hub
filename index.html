@@ -6690,19 +6690,29 @@ jobs:
     const k = s.trim(); if (!k) return null;
     let r = EN[k];
     if (!r) for (const [re, rep] of PAT) if (re.test(k)) { r = k.replace(re, rep); break; }
-    return r ? s.replace(k, r) : null;
+    if (!r || r === k) return null;
+    const out = s.replace(k, r);
+    return out === s ? null : out;
   };
   function doText(n) {
     if (skip(n.parentElement)) return;
-    const o = saved.has(n) ? null : tr(n.nodeValue);
-    if (o) { saved.set(n, n.nodeValue); n.nodeValue = o; }
-    else if (saved.has(n)) { const r = tr(n.nodeValue); if (r) { n.nodeValue = r; } }
+    const o = tr(n.nodeValue);
+    if (o && o !== n.nodeValue) {
+      if (!saved.has(n)) saved.set(n, n.nodeValue);
+      n.nodeValue = o;
+    }
   }
   function doEl(el) {
     if (skip(el)) return;
     for (const a of ATTRS) {
       const v = el.getAttribute && el.getAttribute(a); if (!v) continue;
-      const r = tr(v); if (r) { const m = saved.get(el) || {}; if (!(a in m)) m[a] = v; saved.set(el, m); el.setAttribute(a, r); }
+      const r = tr(v);
+      if (r && r !== v) {
+        const m = saved.get(el) || {};
+        if (!(a in m)) m[a] = v;
+        saved.set(el, m);
+        el.setAttribute(a, r);
+      }
     }
   }
   function walk(root) {
@@ -6711,7 +6721,7 @@ jobs:
       const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
       let n = w.currentNode;
       while (n) { if (n.nodeType === 3) doText(n); else if (n.nodeType === 1) doEl(n); n = w.nextNode(); }
-    } finally { busy = false; }
+    } finally { if (obs) obs.takeRecords(); busy = false; }
   }
   function revert() {
     busy = true;
@@ -6719,7 +6729,7 @@ jobs:
       if (k.nodeType === 3) k.nodeValue = v;
       else for (const a in v) k.setAttribute(a, v[a]);
     }
-    saved.clear(); busy = false;
+    saved.clear(); if (obs) obs.takeRecords(); busy = false;
   }
   window.lncSetEn = (flag) => {
     if (flag === on) { if (on) walk(document.body); return; }
@@ -6735,7 +6745,7 @@ jobs:
             else if (m.type === 'attributes') doEl(m.target);
             else m.addedNodes.forEach((x) => { if (x.nodeType === 3) doText(x); else if (x.nodeType === 1) walk(x); });
           }
-        } finally { busy = false; }
+        } finally { obs.takeRecords(); busy = false; }
       });
       obs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
     } else { if (obs) obs.disconnect(); obs = null; revert(); }
