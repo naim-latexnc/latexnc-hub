@@ -5957,32 +5957,76 @@ jobs:
         return;
       }
 
-      // 1) Try direct fetch() -> renders via PDF.js <canvas> on BOTH Mobile & Desktop (instant 60fps zoom + double-click!)
+      // 1) Tier 1 — Ultra-fast CORS LaTeX-on-HTTP (latex.ytotech.com) -> 2-4s PDF.js compile on BOTH Mobile & Desktop!
       let fetchedPdfOk = false;
-      try {
-        const fd = new FormData(form);
-        const resp = await fetch('https://texlive.net/cgi-bin/latexcgi', { method: 'POST', body: fd });
-        const ct = (resp.headers.get('content-type') || '').toLowerCase();
-        if (resp.ok && ct.includes('pdf')) {
-          const buf = await resp.arrayBuffer();
-          const bytes = new Uint8Array(buf);
-          if (bytes.length > 500 && bytes[0] === 0x25 && bytes[1] === 0x50) { // %PDF
-            state.pdfBytes = bytes;
-            if (state.pdfBlobUrl) URL.revokeObjectURL(state.pdfBlobUrl);
-            state.pdfBlobUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-            $('btn-dl-pdf').style.display = 'inline-flex';
-            const usedPdfJs = await renderPdfWithPdfJs(bytes);
-            if (usedPdfJs) {
-              fetchedPdfOk = true;
-              const secs = ((performance.now() - t0) / 1000).toFixed(1);
-              $('pdf-status').textContent = missingGfx.length
-                ? `Aperçu brouillon (${secs}s)`
-                : `✓ Compilé en ${secs}s`;
+      if (totalBytes <= 14 * 1024 * 1024 && allProjectFiles.length <= 60) {
+        try {
+          const ytoResources = [];
+          for (const entry of flatEntries) {
+            const f = entry.file;
+            if (f.isText) {
+              let rawTxt = '';
+              if (f.path === state.activeFile && !f.isImage) rawTxt = $('code-editor').value;
+              else {
+                const c = state.fileCache.get(f.path);
+                rawTxt = (c && c.text) || '';
+              }
+              if (f.path === mainFile.path && missingGfx.length) {
+                rawTxt = `\\PassOptionsToPackage{draft}{graphicx}\n${rawTxt}`;
+              }
+              ytoResources.push({
+                path: f.path,
+                content: rawTxt,
+                ...(f.path === mainFile.path ? { main: true } : {}),
+              });
+            } else {
+              const bytes = binBlobCache.get(f.sha);
+              if (bytes) {
+                let b64 = '';
+                const chunk = 0x8000;
+                for (let i = 0; i < bytes.length; i += chunk) {
+                  b64 += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+                }
+                ytoResources.push({ path: f.path, file: btoa(b64) });
+              }
             }
           }
+          const yResp = await fetch('https://latex.ytotech.com/builds/sync', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ compiler: 'pdflatex', resources: ytoResources }),
+          });
+          const yCt = (yResp.headers.get('content-type') || '').toLowerCase();
+          if (yResp.ok && yCt.includes('pdf')) {
+            const buf = await yResp.arrayBuffer();
+            const bytes = new Uint8Array(buf);
+            if (bytes.length > 500 && bytes[0] === 0x25 && bytes[1] === 0x50) { // %PDF
+              state.pdfBytes = bytes;
+              if (state.pdfBlobUrl) URL.revokeObjectURL(state.pdfBlobUrl);
+              state.pdfBlobUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+              $('btn-dl-pdf').style.display = 'inline-flex';
+              const usedPdfJs = await renderPdfWithPdfJs(bytes);
+              if (usedPdfJs) {
+                fetchedPdfOk = true;
+                const secs = ((performance.now() - t0) / 1000).toFixed(1);
+                $('pdf-status').textContent = missingGfx.length
+                  ? `Aperçu brouillon (${secs}s)`
+                  : `✓ Compilé en ${secs}s`;
+              }
+            }
+          } else if (yCt.includes('json')) {
+            const errJson = await yResp.json().catch(() => null);
+            const logs = errJson && (errJson.logs || errJson.error || '');
+            if (logs && /! |Emergency stop|LaTeX Error|Undefined control sequence/i.test(String(logs))) {
+              const errs = parseLatexLogErrors(String(logs), mainFile.path);
+              $('pdf-status').textContent = `❌ ${errs.length} erreur(s) LaTeX`;
+              showPdfErrorView(errs, String(logs), { allowForce: false });
+              return;
+            }
+          }
+        } catch (_) {
+          // Network/timeout fallback handled below
         }
-      } catch (_) {
-        // CORS blocked or network fallback handled below
       }
 
       if (fetchedPdfOk) {
@@ -5997,12 +6041,11 @@ jobs:
         return;
       }
 
-      // 2) Mobile browsers cannot render raw PDFs inside cross-origin <iframe> (shows "document.pdf [Open]").
-      //    On mobile, compile via GitHub Actions so the PDF always renders cleanly in PDF.js <canvas>!
+      // 2) Mobile fallback (if YtoTech unreachable or huge project): GitHub Actions -> PDF.js <canvas>
       const isMobilePdfBrowser = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')
         || (navigator.maxTouchPoints > 1 && window.innerWidth <= 1024);
       if (isMobilePdfBrowser && state.activeRepo.canWrite) {
-        await compileViaGitHubActions('Compilation mobile (PDF.js)…');
+        await compileViaGitHubActions('Compilation TeX Live (PDF.js)…');
         return;
       }
 
