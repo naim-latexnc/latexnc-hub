@@ -810,6 +810,30 @@ html[data-theme="light"] {
     transition: border-color var(--tr-fast), background var(--tr-fast);
   }
   .row-item:hover { border-color: var(--border-2); background: var(--bg-surface-hover); }
+  .proj-sec-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin: 10px 0 4px; padding-bottom: 4px; border-bottom: 1px solid var(--border-1);
+    font-size: 13px; font-weight: var(--fw-bold); color: var(--text-2);
+  }
+  .proj-sec-cnt {
+    font-size: 11px; font-weight: var(--fw-semibold); padding: 1px 7px;
+    border-radius: var(--rad-pill); background: var(--bg-3); color: var(--text-2);
+  }
+  .profile-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 8px; max-height: 290px; overflow-y: auto; padding: 2px;
+  }
+  .profile-card {
+    display: flex; align-items: center; gap: 9px; padding: 8px 10px;
+    border-radius: var(--rad-md); background: var(--bg-2); border: 1.5px solid var(--border-1);
+    cursor: pointer; transition: border-color var(--tr-fast), background var(--tr-fast);
+    user-select: none; min-width: 0;
+  }
+  .profile-card:hover { border-color: var(--border-2); background: var(--bg-surface-hover); }
+  .profile-card.selected { border-color: var(--ol-green); background: var(--ol-green-soft); }
+  .profile-card .pinfo { min-width: 0; flex: 1; }
+  .profile-card .plogin { font-weight: var(--fw-bold); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .profile-card .pname { font-size: 11px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   /* Studio Workspace (Overleaf 2025 3-Pane Editor with Horizontal Resizable Splitters) */
   .studio { flex: 1; min-height: 0; display: flex; overflow: hidden; }
@@ -1309,7 +1333,7 @@ html[data-theme="light"] {
 </head>
 <body>
 
-<!-- 1. LANDING & LOGIN (ZERO PROJECT VISIBLE BEFORE AUTH) -->
+<!-- 1. LANDING & LOGIN (OPEN GITHUB SIGN-IN, PRIVATE PERSONAL WORKSPACE) -->
 <div id="landing-view">
   <div class="land-theme-wrap">
     <button class="btn" id="btn-land-theme" title="Changer de thème (Clair / Sombre)">☀ Thème</button>
@@ -1318,23 +1342,22 @@ html[data-theme="light"] {
     <div style="display:flex;align-items:center;gap:12px;">
       <span class="logo" style="width:44px;height:44px;font-size:18px;">NC</span>
       <div>
-        <h1 style="margin:0;font-size:20px;">LaTeXNC Web — Collaboration privée</h1>
-        <div style="color:var(--text-2);font-size:13px;">Organisation <strong id="land-org">...</strong> · Sans installation, directement dans le navigateur</div>
+        <h1 style="margin:0;font-size:20px;">LaTeXNC Web — Éditeur LaTeX collaboratif</h1>
+        <div style="color:var(--text-2);font-size:13px;">Hub <strong id="land-org">...</strong> · Espace privé personnel &amp; collaboration en équipe</div>
       </div>
     </div>
 
-    <div class="step-box">
-      <div class="step-title">1. Vous n’avez pas encore accès ?</div>
-      <div class="step-desc">Connectez-vous à votre compte GitHub et envoyez une demande d’accès. Le propriétaire reçoit immédiatement votre demande et choisit les projets ainsi que votre mode d’accès (<strong>👁 Lecture seule</strong> ou <strong>✏️ Lecture &amp; Écriture</strong>). Aucun projet privé n’est visible publiquement.</div>
-      <div><a class="btn btn-ol" id="btn-request-access" href="#" target="_blank" rel="noopener">✉️ Demander l’accès (connexion GitHub)</a></div>
+    <div id="banned-box" class="step-box" style="display:none;border-color:var(--danger);background:var(--danger-bg);color:var(--danger);">
+      <div class="step-title" style="color:var(--danger);">🚫 Accès suspendu</div>
+      <div class="step-desc" id="banned-msg" style="color:var(--danger);">Votre compte GitHub a été banni de LaTeXNC par l’administrateur.</div>
     </div>
 
     <div class="step-box">
-      <div class="step-title">2. Vous avez déjà reçu l’accès (ou vous êtes propriétaire) ?</div>
-      <div class="step-desc" id="login-desc">Connectez-vous avec votre compte GitHub pour ouvrir vos projets autorisés directement ici, sans rien installer :</div>
+      <div class="step-title">Connectez-vous avec votre compte GitHub</div>
+      <div class="step-desc" id="login-desc">Accédez immédiatement à votre <strong>espace privé personnel</strong> (stocké en privé sur votre propre GitHub), créez ou importez vos projets LaTeX (<code>.zip</code>, dossiers, modèles) et collaborez en direct avec d’autres membres LaTeXNC.</div>
       <div id="oauth-oneclick-box" style="display:none;flex-direction:column;gap:8px;">
         <div><a class="btn btn-ol" id="btn-oauth-login" href="#">🔑 Se connecter avec GitHub</a></div>
-        <div style="font-size:11.5px;color:var(--text-3);">Connexion officielle GitHub en 1 clic — aucun mot de passe ni clé à copier.</div>
+        <div style="font-size:11.5px;color:var(--text-3);">Connexion officielle GitHub en 1 clic — vos projets privés restent 100 % privés sur votre compte.</div>
       </div>
       <div id="key-login-box" style="display:flex;flex-direction:column;gap:8px;">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -1345,14 +1368,14 @@ html[data-theme="light"] {
           <input type="password" id="login-token" placeholder="2. Collez votre clé d'accès GitHub (ghp_...)" style="flex:1;min-width:220px;" />
           <button class="btn btn-ol" id="btn-do-login">Se connecter →</button>
         </div>
-        <div style="font-size:11.5px;color:var(--text-3);">Utilisez la clé générée à l’étape 1 (pas votre mot de passe GitHub habituel). Elle est mémorisée uniquement dans votre navigateur et vos invitations sont acceptées automatiquement.</div>
+        <div style="font-size:11.5px;color:var(--text-3);">Votre clé reste uniquement dans votre navigateur et vos invitations sont acceptées automatiquement.</div>
       </div>
     </div>
 
     <div id="org-manual-box" class="step-box" style="display:none;">
-      <div class="step-title">Configuration de l’organisation</div>
+      <div class="step-title">Configuration du hub LaTeXNC</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <input type="text" id="manual-org" placeholder="Nom de l'organisation GitHub" style="flex:1;" />
+        <input type="text" id="manual-org" placeholder="Organisation / propriétaire du hub" style="flex:1;" />
         <button class="btn" id="btn-set-org">Appliquer</button>
       </div>
     </div>
@@ -1367,8 +1390,8 @@ html[data-theme="light"] {
     <div class="tabs">
       <button class="tab active" data-tab="projects">📁 Mes projets</button>
       <button class="tab" data-tab="editor" id="tab-btn-editor" style="display:none;">📝 Éditeur</button>
-      <button class="tab" data-tab="requests" id="tab-btn-requests" style="display:none;">🔔 Demandes <span class="badge" id="req-badge" style="display:none;">0</span></button>
-      <button class="tab" data-tab="access" id="tab-btn-access" style="display:none;">🔐 Gérer les accès</button>
+      <button class="tab" data-tab="requests" id="tab-btn-requests">🤝 Communauté &amp; Demandes <span class="badge" id="req-badge" style="display:none;">0</span></button>
+      <button class="tab" data-tab="admin" id="tab-btn-admin" style="display:none;">🛡 Modération</button>
     </div>
     <div class="spacer"></div>
     <div style="display:flex;align-items:center;gap:8px;">
@@ -1393,23 +1416,23 @@ html[data-theme="light"] {
     <div id="google_translate_element"></div>
   </div>
 
-  <!-- PANEL: PROJECTS -->
+  <!-- PANEL: PROJECTS (3 SECTIONS: PRIVATE / OWNED SHARED / SHARED WITH ME) -->
   <div class="panel active" id="panel-projects">
     <div class="scroll-pad">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
         <div>
-          <h2 style="margin:0;font-size:17px;">Projets autorisés</h2>
-          <div style="font-size:12px;color:var(--text-2);">Seuls les projets privés auxquels vous avez accès apparaissent ici.</div>
+          <h2 style="margin:0;font-size:17px;">Mes projets</h2>
+          <div style="font-size:12px;color:var(--text-2);">Vos projets privés personnels, vos projets partagés dont vous êtes propriétaire, et les projets partagés avec vous.</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <input type="text" id="proj-search" placeholder="Rechercher un projet..." style="width:200px;height:30px;padding:0 10px;" />
           <button class="btn btn-danger" id="btn-proj-bulk-del" style="display:none;">🗑 Supprimer la sélection (<span id="proj-sel-count">0</span>)</button>
-          <button class="btn btn-ol" id="btn-new-shared-proj" style="display:none;">+ Nouveau projet privé</button>
+          <button class="btn btn-ol" id="btn-new-shared-proj">+ Nouveau projet</button>
           <button class="btn" id="btn-refresh-projects">↻ Actualiser</button>
         </div>
       </div>
       <div id="proj-bulk-bar" style="display:none;align-items:center;gap:8px;padding:4px 8px;font-size:12px;color:var(--text-2);">
-        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="proj-check-all" /> <span>Tout sélectionner</span></label>
+        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="proj-check-all" /> <span>Tout sélectionner (mes projets)</span></label>
       </div>
       <div id="projects-list" style="display:flex;flex-direction:column;gap:8px;"></div>
     </div>
@@ -1565,40 +1588,88 @@ html[data-theme="light"] {
     </div>
   </div>
 
-  <!-- PANEL: ACCESS REQUESTS (OWNER) -->
+  <!-- PANEL: COMMUNITY DIRECTORY & COLLABORATION REQUESTS (ALL USERS) -->
   <div class="panel" id="panel-requests">
     <div class="scroll-pad">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
         <div>
-          <h2 style="margin:0;font-size:17px;">Demandes d’accès en attente</h2>
-          <div style="font-size:12px;color:var(--text-2);">Cochez les projets et droits pour chaque demandeur. Les noms des projets ne sont jamais publiés sur l’issue.</div>
+          <h2 style="margin:0;font-size:17px;">Demandes de collaboration reçues</h2>
+          <div style="font-size:12px;color:var(--text-2);">Les membres souhaitant collaborer sur vos projets apparaissent ici. Cochez les projets et droits à accorder.</div>
         </div>
         <button class="btn" id="btn-refresh-reqs">↻ Actualiser</button>
       </div>
       <div id="requests-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+      <div class="card" style="margin-top:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <div>
+            <h3 style="margin:0;font-size:15px;">👥 Membres inscrits sur LaTeXNC — Demander à collaborer</h3>
+            <div style="font-size:12px;color:var(--text-2);">Cliquez sur un ou plusieurs profils GitHub inscrits sur LaTeXNC pour leur envoyer une demande de collaboration.</div>
+          </div>
+          <input type="text" id="dir-search" placeholder="Rechercher un profil GitHub..." style="width:230px;height:30px;padding:0 10px;" />
+        </div>
+        <div class="profile-grid" id="dir-profiles-grid"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:6px;border-top:1px solid var(--border-1);">
+          <input type="text" id="dir-req-msg" placeholder="Message optionnel (ex: Projet MATH-H-301, groupe 4)" style="flex:1;min-width:200px;" />
+          <button class="btn btn-ol" id="btn-send-collab-req" disabled>✉️ Envoyer une demande (<span id="dir-sel-cnt">0</span>)</button>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- PANEL: ACCESS MANAGEMENT (OWNER) -->
-  <div class="panel" id="panel-access">
+  <!-- PANEL: SITE ADMIN MODERATION (SITE ADMIN ONLY) -->
+  <div class="panel" id="panel-admin">
     <div class="scroll-pad">
-      <div class="card">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <label style="font-weight:700;color:var(--text-2);">Projet :</label>
-          <select id="acc-repo-select" style="min-width:220px;"></select>
-          <button class="btn" id="btn-acc-refresh">↻ Actualiser</button>
-          <span style="font-size:11.5px;color:var(--text-3);">Collaborateurs illimités · 2 modes : Lecture seule ou Écriture</span>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div>
+          <h2 style="margin:0;font-size:17px;">🛡 Modération LaTeXNC (Administrateur)</h2>
+          <div style="font-size:12px;color:var(--text-2);">Gérez les utilisateurs inscrits et bannissez/débannissez des comptes GitHub en cas d’abus. Vous seul disposez de ces droits.</div>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--border-1);">
-          <input type="text" id="acc-add-login" placeholder="Login GitHub à inviter (ex: prenom-nom)" style="flex:1;min-width:200px;" />
-          <select id="acc-add-perm">
+        <button class="btn" id="btn-admin-refresh">↻ Actualiser</button>
+      </div>
+      <div class="card">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input type="text" id="admin-search" placeholder="Filtrer les utilisateurs..." style="width:220px;" />
+          <div class="spacer"></div>
+          <input type="text" id="admin-ban-manual" placeholder="Bannir un @login GitHub..." style="width:220px;" />
+          <button class="btn btn-danger" id="btn-admin-ban-manual">🚫 Bannir</button>
+        </div>
+      </div>
+      <div id="admin-users-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- PER-PROJECT COLLABORATORS MODAL (ONLY PROJECT COLLABORATORS FOR REMOVE + DIRECTORY FOR ADD) -->
+<div class="modal-bg" id="collab-proj-modal">
+  <div class="modal" style="max-width:600px;">
+    <div class="modal-head">
+      <span>👥 Collaborateurs — <span id="cp-proj-name" class="notranslate" translate="no"></span></span>
+      <button class="btn btn-ghost" id="btn-cp-close" style="margin-left:auto;">✕</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:14px;">
+      <div>
+        <div style="font-size:12.5px;font-weight:700;color:var(--text-2);margin-bottom:6px;">Collaborateurs actuels de ce projet (modifier les droits ou retirer)</div>
+        <div id="cp-current-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+      <div style="border-top:1px solid var(--border-1);padding-top:12px;display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:12.5px;font-weight:700;color:var(--text-2);">Ajouter un collaborateur</span>
+          <input type="text" id="cp-dir-search" placeholder="Rechercher un profil ou saisir un @login..." style="width:240px;height:28px;padding:0 8px;font-size:12px;" />
+        </div>
+        <div class="profile-grid" id="cp-dir-grid" style="max-height:175px;"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input type="text" id="cp-add-login" placeholder="Login GitHub sélectionné ou saisi (ex: prenom-nom)" style="flex:1;min-width:180px;" />
+          <select id="cp-add-perm">
             <option value="pull">👁 Lecture seule</option>
             <option value="push">✏️ Lecture &amp; Écriture</option>
           </select>
-          <button class="btn btn-ol" id="btn-acc-add">+ Ajouter</button>
+          <button class="btn btn-ol" id="btn-cp-add">+ Inviter</button>
         </div>
       </div>
-      <div id="access-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="btn-cp-done">Fermer</button>
     </div>
   </div>
 </div>
@@ -1846,13 +1917,15 @@ html[data-theme="light"] {
 
   function updateLandingLinks() {
     $('land-org').textContent = state.org || '(non configurée)';
-    if (state.org) {
-      $('btn-request-access').href = `https://github.com/${encodeURIComponent(state.org)}/${encodeURIComponent(state.hubRepo)}/issues/new?template=demande-acces.yml`;
-      $('org-manual-box').style.display = 'none';
-    } else {
-      $('btn-request-access').href = '#';
-      $('org-manual-box').style.display = 'flex';
-    }
+    $('org-manual-box').style.display = state.org ? 'none' : 'flex';
+  }
+  function repoApi(r) {
+    const o = (r && r.owner) || (state.user && state.user.login) || state.org;
+    const n = (r && r.repo) || r;
+    return `/repos/${encodeURIComponent(o)}/${encodeURIComponent(n)}`;
+  }
+  function hubApi() {
+    return `/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.hubRepo)}`;
   }
 
   $('btn-set-org').onclick = () => {
@@ -1864,47 +1937,139 @@ html[data-theme="light"] {
     toast(`Organisation définie : ${v}`);
   };
 
+  // --- Directory, Ban Check & Registration (GitHub Issues on Hub Repo) ---
+  state.directory = [];
+  state.bannedLogins = new Set();
+  state.isSiteAdmin = false;
+
+  async function loadDirectoryAndBans() {
+    state.directory = [];
+    state.bannedLogins = new Set();
+    if (!state.org || !state.hubRepo) return;
+    try {
+      const res = await gh(`${hubApi()}/issues?state=open&per_page=100`, { okStatuses: [404] });
+      const issues = (Array.isArray(res.json) ? res.json : []).filter((x) => !x.pull_request);
+      const byLogin = new Map();
+      for (const iss of issues) {
+        const labels = (iss.labels || []).map((l) => String(l.name || '').toLowerCase());
+        const isBanned = labels.includes('banned');
+        const profM = String(iss.title || '').match(/^\[PROFILE\]\s*@([a-zA-Z0-9-]+)$/i);
+        const banM = String(iss.title || '').match(/^\[BAN\]\s*@([a-zA-Z0-9-]+)$/i);
+        if (profM) {
+          const login = profM[1];
+          const authorL = iss.user ? iss.user.login.toLowerCase() : '';
+          if (authorL !== login.toLowerCase() && !isBanned) continue;
+          let meta = {};
+          try { meta = JSON.parse(iss.body || '{}'); } catch (_) {}
+          const key = login.toLowerCase();
+          const prev = byLogin.get(key);
+          byLogin.set(key, {
+            login,
+            name: meta.name || (prev && prev.name) || '',
+            avatar: meta.avatar_url || (iss.user && iss.user.avatar_url) || `https://github.com/${encodeURIComponent(login)}.png?size=64`,
+            issueNumber: iss.number,
+            banned: isBanned || Boolean(prev && prev.banned),
+            banIssueNumber: prev && prev.banIssueNumber,
+          });
+          if (isBanned) state.bannedLogins.add(key);
+        } else if (banM && isBanned) {
+          const login = banM[1];
+          const key = login.toLowerCase();
+          state.bannedLogins.add(key);
+          const prev = byLogin.get(key);
+          byLogin.set(key, {
+            login,
+            name: (prev && prev.name) || '',
+            avatar: (prev && prev.avatar) || `https://github.com/${encodeURIComponent(login)}.png?size=64`,
+            issueNumber: prev && prev.issueNumber,
+            banned: true,
+            banIssueNumber: iss.number,
+          });
+        }
+      }
+      state.directory = Array.from(byLogin.values()).sort((a, b) => a.login.localeCompare(b.login));
+    } catch (_) {}
+  }
+
+  async function ensureSelfRegistered() {
+    if (!state.user || !state.org || !state.hubRepo) return;
+    const myL = state.user.login.toLowerCase();
+    if (state.directory.some((d) => d.login.toLowerCase() === myL && d.issueNumber)) return;
+    try {
+      const payload = JSON.stringify({
+        login: state.user.login,
+        name: state.user.name || '',
+        avatar_url: state.user.avatar_url || '',
+        joinedAt: new Date().toISOString(),
+      });
+      await gh(`${hubApi()}/issues`, {
+        method: 'POST',
+        body: { title: `[PROFILE] @${state.user.login}`, body: payload },
+      });
+      await loadDirectoryAndBans();
+    } catch (_) {}
+  }
+
   // --- Authentication & Auto-Accept Invitations ---
   async function loginWithToken(token) {
     state.token = token.trim();
     if (!state.token) throw new Error('Collez votre clé d’accès GitHub (commence par ghp_...).');
-    if (!state.org) throw new Error('Indiquez le nom de l’organisation GitHub.');
+    if (!state.org) throw new Error('Indiquez le nom du hub GitHub.');
+    if ($('banned-box')) $('banned-box').style.display = 'none';
 
     const uRes = await gh('/user');
     state.user = uRes.json;
     localStorage.setItem('latexnc_token', state.token);
 
-    // Auto-accept pending repo invitations for this organization
+    state.isSiteAdmin = false;
+    try {
+      const hRes = await gh(hubApi(), { okStatuses: [403, 404] });
+      if (hRes.status === 200 && hRes.json && hRes.json.permissions && (hRes.json.permissions.admin || hRes.json.permissions.push)) {
+        state.isSiteAdmin = true;
+      }
+    } catch (_) {}
+    if (!state.isSiteAdmin) {
+      try {
+        const mRes = await gh(`/orgs/${encodeURIComponent(state.org)}/memberships/${encodeURIComponent(state.user.login)}`, { okStatuses: [403, 404] });
+        if (mRes.status === 200 && mRes.json && mRes.json.role === 'admin') state.isSiteAdmin = true;
+      } catch (_) {}
+    }
+    state.role = state.isSiteAdmin ? 'owner' : 'member';
+
+    await loadDirectoryAndBans();
+    if (!state.isSiteAdmin && state.bannedLogins.has(state.user.login.toLowerCase())) {
+      localStorage.removeItem('latexnc_token');
+      state.token = '';
+      state.user = null;
+      if ($('banned-box')) $('banned-box').style.display = 'flex';
+      throw new Error('Votre compte GitHub a été banni de LaTeXNC par l’administrateur.');
+    }
+
+    ensureSelfRegistered().catch(() => {});
+
     try {
       const invs = await ghPaginate('/user/repository_invitations');
       for (const inv of invs) {
+        const topics = (inv.repository && inv.repository.topics) || [];
         const own = inv.repository && inv.repository.owner && inv.repository.owner.login;
-        if (own && own.toLowerCase() === state.org.toLowerCase()) {
+        if (topics.includes('latexnc') || (own && own.toLowerCase() === state.org.toLowerCase())) {
           await gh(`/user/repository_invitations/${inv.id}`, { method: 'PATCH', okStatuses: [204, 404] });
         }
       }
-    } catch (_) {}
-
-    // Determine owner vs collaborator role
-    state.role = 'collaborator';
-    try {
-      const mRes = await gh(`/orgs/${encodeURIComponent(state.org)}/memberships/${encodeURIComponent(state.user.login)}`, { okStatuses: [403, 404] });
-      if (mRes.status === 200 && mRes.json && mRes.json.role === 'admin') state.role = 'owner';
     } catch (_) {}
 
     $('landing-view').style.display = 'none';
     $('app-view').style.display = 'flex';
     $('user-login').textContent = `@${state.user.login}`;
     if (state.user.avatar_url) { $('user-avatar').src = state.user.avatar_url; $('user-avatar').style.display = 'inline-block'; }
-    const isOwner = state.role === 'owner';
-    $('user-role-pill').className = 'pill ' + (isOwner ? 'pill-owner' : 'pill-write');
-    $('user-role-pill').textContent = isOwner ? 'Propriétaire' : 'Collaborateur';
-    $('tab-btn-requests').style.display = isOwner ? 'inline-flex' : 'none';
-    $('tab-btn-access').style.display = isOwner ? 'inline-flex' : 'none';
-    $('btn-new-shared-proj').style.display = isOwner ? 'inline-flex' : 'none';
+    $('user-role-pill').className = 'pill ' + (state.isSiteAdmin ? 'pill-owner' : 'pill-write');
+    $('user-role-pill').textContent = state.isSiteAdmin ? 'Admin' : 'Membre';
+    $('tab-btn-requests').style.display = 'inline-flex';
+    if ($('tab-btn-admin')) $('tab-btn-admin').style.display = state.isSiteAdmin ? 'inline-flex' : 'none';
+    $('btn-new-shared-proj').style.display = 'inline-flex';
 
     await loadRepos();
-    if (isOwner) await loadRequests();
+    await loadRequests();
   }
 
   $('btn-do-login').onclick = async () => {
@@ -1931,22 +2096,22 @@ html[data-theme="light"] {
     document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
     document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === `panel-${name}`));
     if (name === 'projects') loadRepos();
-    if (name === 'requests') loadRequests();
-    if (name === 'access') populateAccessSelect();
+    if (name === 'requests') { loadDirectoryAndBans().then(() => { renderDirectoryGrid(); loadRequests(); }); }
+    if (name === 'admin' && state.isSiteAdmin) { loadDirectoryAndBans().then(renderAdminUsers); }
   }
   document.querySelectorAll('.tab').forEach((b) => b.onclick = () => switchTab(b.dataset.tab));
 
-  // --- Authorized Private Projects ---
+  // --- Projects (Private / Owned Shared / Shared With Me) ---
   async function loadRepos() {
     const box = $('projects-list');
-    box.innerHTML = '<div style="color:var(--text-3);">Chargement des projets autorisés...</div>';
+    box.innerHTML = '<div style="color:var(--text-3);">Chargement de vos projets...</div>';
     try {
-      // Auto-accept any new invitation on refresh
       try {
         const invs = await ghPaginate('/user/repository_invitations');
         for (const inv of invs) {
+          const topics = (inv.repository && inv.repository.topics) || [];
           const own = inv.repository && inv.repository.owner && inv.repository.owner.login;
-          if (own && own.toLowerCase() === state.org.toLowerCase()) {
+          if (topics.includes('latexnc') || (own && own.toLowerCase() === state.org.toLowerCase())) {
             await gh(`/user/repository_invitations/${inv.id}`, { method: 'PATCH', okStatuses: [204, 404] });
           }
         }
@@ -1955,20 +2120,47 @@ html[data-theme="light"] {
       const all = await ghPaginate('/user/repos?affiliation=owner,collaborator,organization_member');
       const orgL = state.org.toLowerCase();
       const hubL = state.hubRepo.toLowerCase();
+      const myL = state.user ? state.user.login.toLowerCase() : '';
+
       state.repos = all
-        .filter((r) => r.owner && r.owner.login.toLowerCase() === orgL && r.name.toLowerCase() !== hubL && Array.isArray(r.topics) && r.topics.includes('latexnc'))
+        .filter((r) => {
+          if (!r || !r.owner || r.archived) return false;
+          const oL = r.owner.login.toLowerCase();
+          if (oL === orgL && r.name.toLowerCase() === hubL) return false;
+          return Array.isArray(r.topics) && r.topics.includes('latexnc');
+        })
         .map((r) => {
           const desc = r.description || '';
           const m = desc.match(/^Projet LaTeXNC\s*:\s*(.+)$/i);
+          const oL = r.owner.login.toLowerCase();
+          const isOwner = oL === myL || (state.isSiteAdmin && oL === orgL);
           return {
+            owner: r.owner.login,
             repo: r.name,
+            fullName: `${r.owner.login}/${r.name}`,
             displayName: m ? m[1].trim() : r.name,
-            canWrite: Boolean(r.permissions && r.permissions.push),
-            isAdmin: Boolean(r.permissions && r.permissions.admin) || state.role === 'owner',
+            isOwner,
+            isAdmin: Boolean(r.permissions && r.permissions.admin) || isOwner,
+            canWrite: Boolean(r.permissions && r.permissions.push) || isOwner,
             updatedAt: r.pushed_at || r.updated_at || '',
+            collabCount: 0,
           };
         })
         .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+
+      const owned = state.repos.filter((r) => r.isOwner);
+      await Promise.all(owned.map(async (r) => {
+        try {
+          const [cRes, iRes] = await Promise.all([
+            gh(`${repoApi(r)}/collaborators?affiliation=direct&per_page=30`, { okStatuses: [403, 404] }),
+            gh(`${repoApi(r)}/invitations?per_page=30`, { okStatuses: [403, 404] }),
+          ]);
+          const oL = r.owner.toLowerCase();
+          const cList = (Array.isArray(cRes.json) ? cRes.json : []).filter((c) => c.login && c.login.toLowerCase() !== myL && c.login.toLowerCase() !== oL);
+          const iList = (Array.isArray(iRes.json) ? iRes.json : []).filter((i) => i.invitee);
+          r.collabCount = cList.length + iList.length;
+        } catch (_) { r.collabCount = 0; }
+      }));
 
       state.selectedRepos = new Set();
       renderProjectsList();
@@ -1978,30 +2170,64 @@ html[data-theme="light"] {
   }
 
   function updateProjBulkBar(filtered) {
-    const anyAdmin = filtered.some((r) => r.isAdmin);
-    $('proj-bulk-bar').style.display = anyAdmin ? 'flex' : 'none';
+    const owned = filtered.filter((r) => r.isOwner);
+    $('proj-bulk-bar').style.display = owned.length ? 'flex' : 'none';
     const cnt = state.selectedRepos ? state.selectedRepos.size : 0;
     $('proj-sel-count').textContent = String(cnt);
     $('btn-proj-bulk-del').style.display = cnt > 0 ? 'inline-flex' : 'none';
     const chkAll = $('proj-check-all');
     if (chkAll) {
-      const adminList = filtered.filter((r) => r.isAdmin);
-      chkAll.checked = adminList.length > 0 && adminList.every((r) => state.selectedRepos.has(r.repo));
+      chkAll.checked = owned.length > 0 && owned.every((r) => state.selectedRepos.has(r.fullName));
     }
+  }
+
+  function buildProjectRow(r, filtered) {
+    const row = document.createElement('div');
+    row.className = 'row-item';
+    const dt = r.updatedAt ? new Date(r.updatedAt).toLocaleString() : '—';
+    const label = r.displayName || r.repo;
+    const checked = state.selectedRepos && state.selectedRepos.has(r.fullName);
+    row.innerHTML = `
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;flex:1;">
+        ${r.isOwner ? `<input type="checkbox" class="proj-chk" ${checked ? 'checked' : ''} title="Sélectionner ce projet" />` : ''}
+        <strong class="notranslate" translate="no" style="font-size:14px;">${esc(label)}</strong>
+        ${r.isOwner
+          ? (r.collabCount > 0 ? `<span class="pill pill-owner">👥 ${r.collabCount} collaborateur(s)</span>` : '<span class="pill pill-write">🔒 Privé</span>')
+          : `<span class="pill pill-owner notranslate" translate="no">@${esc(r.owner)}</span><span class="pill ${r.canWrite ? 'pill-write' : 'pill-read'}">${r.canWrite ? '✏️ Lecture & Écriture' : '👁 Lecture seule'}</span>`}
+        <span style="font-size:11.5px;color:var(--text-3);">Modifié le ${dt}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        ${r.isOwner ? '<button class="btn" data-pact="collabs" title="Gérer les collaborateurs (ajouter, modifier les droits, retirer)">👥 Collaborateurs</button><button class="btn" data-pact="rename" title="Renommer le projet">✎ Renommer</button><button class="btn btn-danger" data-pact="delete" title="Supprimer ce projet">🗑 Supprimer</button>' : ''}
+        <button class="btn btn-ol" data-pact="open">Ouvrir →</button>
+      </div>
+    `;
+    const chk = row.querySelector('.proj-chk');
+    if (chk) {
+      chk.onchange = () => {
+        if (!state.selectedRepos) state.selectedRepos = new Set();
+        if (chk.checked) state.selectedRepos.add(r.fullName);
+        else state.selectedRepos.delete(r.fullName);
+        updateProjBulkBar(filtered);
+      };
+    }
+    row.querySelector('[data-pact="open"]').onclick = () => openProject(r);
+    const cBtn = row.querySelector('[data-pact="collabs"]');
+    if (cBtn) cBtn.onclick = () => openProjectCollabsModal(r);
+    const rBtn = row.querySelector('[data-pact="rename"]');
+    if (rBtn) rBtn.onclick = () => renameWebProject(r);
+    const dBtn = row.querySelector('[data-pact="delete"]');
+    if (dBtn) dBtn.onclick = () => openDeleteProjectsModal([r]);
+    return row;
   }
 
   function renderProjectsList() {
     const box = $('projects-list');
     const q = ($('proj-search') ? $('proj-search').value : '').trim().toLowerCase();
-    const filtered = (state.repos || []).filter((r) => !q || (r.displayName || r.repo).toLowerCase().includes(q) || r.repo.toLowerCase().includes(q));
+    const filtered = (state.repos || []).filter((r) => !q || (r.displayName || r.repo).toLowerCase().includes(q) || r.repo.toLowerCase().includes(q) || r.owner.toLowerCase().includes(q));
     box.innerHTML = '';
     if (!state.repos || !state.repos.length) {
       updateProjBulkBar([]);
-      box.innerHTML = `<div class="card" style="color:var(--text-2);">${
-        state.role === 'owner'
-          ? 'Aucun projet partagé pour l’instant. Cliquez sur <strong>+ Nouveau projet privé</strong> (ou partagez un projet depuis LaTeXNC Desktop).'
-          : 'Aucun projet ne vous a encore été attribué. Si vous venez de demander l’accès, actualisez dès que le propriétaire aura validé votre demande.'
-      }</div>`;
+      box.innerHTML = '<div class="card" style="color:var(--text-2);">Aucun projet pour l’instant. Cliquez sur <strong>+ Nouveau projet</strong> pour créer votre premier projet LaTeX privé (ou importez un <code>.zip</code> Overleaf).</div>';
       return;
     }
     if (!filtered.length) {
@@ -2010,40 +2236,28 @@ html[data-theme="light"] {
       return;
     }
 
-    for (const r of filtered) {
-      const row = document.createElement('div');
-      row.className = 'row-item';
-      const dt = r.updatedAt ? new Date(r.updatedAt).toLocaleString() : '—';
-      const label = r.displayName || r.repo;
-      const checked = state.selectedRepos && state.selectedRepos.has(r.repo);
-      row.innerHTML = `
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;flex:1;">
-          ${r.isAdmin ? `<input type="checkbox" class="proj-chk" ${checked ? 'checked' : ''} title="Sélectionner ce projet" />` : ''}
-          <strong class="notranslate" translate="no" style="font-size:14px;">${esc(label)}</strong>
-          <span class="pill ${r.canWrite ? 'pill-write' : 'pill-read'}">${r.canWrite ? '✏️ Lecture & Écriture' : '👁 Lecture seule'}</span>
-          <span style="font-size:11.5px;color:var(--text-3);">Modifié le ${dt}</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          ${r.isAdmin ? '<button class="btn" data-pact="rename" title="Renommer le projet">✎ Renommer</button><button class="btn btn-danger" data-pact="delete" title="Supprimer ce projet">🗑 Supprimer</button>' : ''}
-          <button class="btn btn-ol" data-pact="open">Ouvrir →</button>
-        </div>
-      `;
-      const chk = row.querySelector('.proj-chk');
-      if (chk) {
-        chk.onchange = () => {
-          if (!state.selectedRepos) state.selectedRepos = new Set();
-          if (chk.checked) state.selectedRepos.add(r.repo);
-          else state.selectedRepos.delete(r.repo);
-          updateProjBulkBar(filtered);
-        };
+    const secPrivate = filtered.filter((r) => r.isOwner && r.collabCount === 0);
+    const secOwnedShared = filtered.filter((r) => r.isOwner && r.collabCount > 0);
+    const secSharedWithMe = filtered.filter((r) => !r.isOwner);
+
+    const appendSection = (title, items, emptyHint) => {
+      const head = document.createElement('div');
+      head.className = 'proj-sec-head';
+      head.innerHTML = `<span>${title}</span><span class="proj-sec-cnt">${items.length}</span>`;
+      box.appendChild(head);
+      if (!items.length) {
+        const em = document.createElement('div');
+        em.style.cssText = 'font-size:12px;color:var(--text-3);padding:4px 8px 8px;';
+        em.textContent = emptyHint;
+        box.appendChild(em);
+        return;
       }
-      row.querySelector('[data-pact="open"]').onclick = () => openProject(r);
-      const rBtn = row.querySelector('[data-pact="rename"]');
-      if (rBtn) rBtn.onclick = () => renameWebProject(r);
-      const dBtn = row.querySelector('[data-pact="delete"]');
-      if (dBtn) dBtn.onclick = () => openDeleteProjectsModal([r]);
-      box.appendChild(row);
-    }
+      for (const r of items) box.appendChild(buildProjectRow(r, filtered));
+    };
+
+    appendSection('🔒 Projets privés (personnels)', secPrivate, 'Aucun projet strictement privé.');
+    appendSection('👥 Mes projets partagés (Propriétaire)', secOwnedShared, 'Aucun de vos projets n’est encore partagé — cliquez sur « 👥 Collaborateurs » sur un projet pour inviter.');
+    appendSection('🤝 Projets partagés avec moi', secSharedWithMe, 'Aucun projet partagé avec vous pour l’instant.');
     updateProjBulkBar(filtered);
   }
 
@@ -2051,16 +2265,16 @@ html[data-theme="light"] {
   if ($('proj-check-all')) {
     $('proj-check-all').onchange = () => {
       const q = ($('proj-search') ? $('proj-search').value : '').trim().toLowerCase();
-      const filtered = (state.repos || []).filter((r) => r.isAdmin && (!q || (r.displayName || r.repo).toLowerCase().includes(q)));
+      const filtered = (state.repos || []).filter((r) => r.isOwner && (!q || (r.displayName || r.repo).toLowerCase().includes(q)));
       if (!state.selectedRepos) state.selectedRepos = new Set();
-      if ($('proj-check-all').checked) filtered.forEach((r) => state.selectedRepos.add(r.repo));
-      else filtered.forEach((r) => state.selectedRepos.delete(r.repo));
+      if ($('proj-check-all').checked) filtered.forEach((r) => state.selectedRepos.add(r.fullName));
+      else filtered.forEach((r) => state.selectedRepos.delete(r.fullName));
       renderProjectsList();
     };
   }
   if ($('btn-proj-bulk-del')) {
     $('btn-proj-bulk-del').onclick = () => {
-      const list = (state.repos || []).filter((r) => r.isAdmin && state.selectedRepos && state.selectedRepos.has(r.repo));
+      const list = (state.repos || []).filter((r) => r.isOwner && state.selectedRepos && state.selectedRepos.has(r.fullName));
       if (list.length) openDeleteProjectsModal(list);
     };
   }
@@ -2081,20 +2295,20 @@ html[data-theme="light"] {
       let actualRepo = r.repo;
       if (newSlug && newSlug !== r.repo) {
         try {
-          const res = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(r.repo)}`, {
+          const res = await gh(repoApi(r), {
             method: 'PATCH',
             body: { name: newSlug, description: `Projet LaTeXNC : ${newDisplay}` },
           });
           if (res.json && res.json.name) actualRepo = res.json.name;
         } catch (_) {
           // If slug already exists, still update display name in description
-          await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(r.repo)}`, {
+          await gh(repoApi(r), {
             method: 'PATCH',
             body: { description: `Projet LaTeXNC : ${newDisplay}` },
           });
         }
       } else {
-        await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(r.repo)}`, {
+        await gh(repoApi(r), {
           method: 'PATCH',
           body: { description: `Projet LaTeXNC : ${newDisplay}` },
         });
@@ -2129,19 +2343,20 @@ html[data-theme="light"] {
     pendingDelRepos = [];
     if (!list.length) return;
     let deleted = 0;
+    const permFailed = [];
     for (const r of list) {
       try {
-        await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(r.repo)}`, { method: 'DELETE' });
+        await gh(repoApi(r), { method: 'DELETE' });
         deleted++;
-        if (state.activeRepo && state.activeRepo.repo === r.repo) {
+        if (state.activeRepo && state.activeRepo.fullName === r.fullName) {
           disconnectRealtime();
           state.activeRepo = null;
           $('tab-btn-editor').style.display = 'none';
         }
       } catch (e) {
         const msg = String(e.message || '');
-        if (/403|admin|scope|Must have admin|Resource not accessible/i.test(msg)) {
-          toast('Permission manquante (delete_repo) : cliquez sur Déconnexion puis reconnectez-vous avec GitHub pour autoriser la suppression.', 6500);
+        if (/403|404|admin|scope|Must have admin|Resource not accessible/i.test(msg)) {
+          permFailed.push({ r, msg });
         } else {
           toast(`Erreur suppression ${r.displayName || r.repo} : ${msg}`, 5000);
         }
@@ -2150,6 +2365,38 @@ html[data-theme="light"] {
     if (deleted) {
       await loadRepos();
       toast(`✓ ${deleted} projet(s) supprimé(s)`);
+    }
+    if (permFailed.length) {
+      const oauthUrl = (OAUTH_CLIENT_ID && OAUTH_PROXY)
+        ? `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(OAUTH_CLIENT_ID)}&redirect_uri=${encodeURIComponent(location.origin + location.pathname)}&scope=repo%20delete_repo%20read:org%20workflow`
+        : 'https://github.com/settings/tokens/new?scopes=repo,delete_repo,read:org,workflow&description=LaTeXNC+Web';
+      $('del-proj-body').innerHTML = `
+        <div style="font-size:13px;line-height:1.5;">
+          GitHub a refusé la suppression définitive (<code>${esc(permFailed[0].msg)}</code>).<br/>
+          Deux solutions :
+          <ol style="margin:8px 0 10px 18px;padding:0;">
+            <li><strong>Suppression définitive GitHub</strong> : cliquez ci-dessous pour accorder la permission <code>delete_repo</code> à votre session GitHub (et vérifiez dans les paramètres de l’organisation que la suppression de dépôts est autorisée).</li>
+            <li><strong>Retirer immédiatement de LaTeXNC</strong> : archive le dépôt et le retire de la liste pour tout le monde sans reconnexion.</li>
+          </ol>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+          <a class="btn btn-ol" href="${oauthUrl}" ${OAUTH_CLIENT_ID && OAUTH_PROXY ? '' : 'target="_blank" rel="noopener"'}>🔑 Autoriser la suppression sur GitHub</a>
+          <button class="btn btn-danger" id="btn-dp-archive">📦 Retirer &amp; archiver maintenant</button>
+        </div>
+      `;
+      $('del-proj-modal').classList.add('open');
+      $('btn-dp-archive').onclick = async () => {
+        $('del-proj-modal').classList.remove('open');
+        let hidden = 0;
+        for (const item of permFailed) {
+          try {
+            await gh(`${repoApi(item.r)}/topics`, { method: 'PUT', body: { names: [] } });
+            await gh(repoApi(item.r), { method: 'PATCH', body: { archived: true } });
+            hidden++;
+          } catch (err) { toast(`Erreur archivage : ${err.message}`, 4500); }
+        }
+        if (hidden) { await loadRepos(); toast(`✓ ${hidden} projet(s) archivé(s) et retiré(s) de LaTeXNC`); }
+      };
     }
   };
   $('btn-refresh-projects').onclick = loadRepos;
@@ -2403,43 +2650,46 @@ jobs:
     btn.disabled = true; btn.textContent = 'Création…';
     try {
       toast(`Création de « ${rawName} » (${filesToPush.length} fichier(s))…`);
-      const repoRes = await gh(`/orgs/${encodeURIComponent(state.org)}/repos`, {
+      const repoRes = await gh('/user/repos', {
         method: 'POST',
         body: { name: slug, private: true, auto_init: true, description: `Projet LaTeXNC : ${rawName}` },
       });
       const createdSlug = (repoRes.json && repoRes.json.name) || slug;
-      await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(createdSlug)}/topics`, {
+      const createdOwner = (repoRes.json && repoRes.json.owner && repoRes.json.owner.login) || state.user.login;
+      const createdRef = { owner: createdOwner, repo: createdSlug };
+      await gh(`${repoApi(createdRef)}/topics`, {
         method: 'PUT',
         body: { names: ['latexnc'] },
       });
 
       // Atomic Git Data API commit for all files & folders
-      const refRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(createdSlug)}/git/ref/heads/main`);
+      const refRes = await gh(`${repoApi(createdRef)}/git/ref/heads/main`);
       const headSha = refRes.json.object.sha;
       const treeEntries = [];
       for (const f of filesToPush) {
-        const blobRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(createdSlug)}/git/blobs`, {
+        const blobRes = await gh(`${repoApi(createdRef)}/git/blobs`, {
           method: 'POST',
           body: { content: f.b64, encoding: 'base64' },
         });
         treeEntries.push({ path: f.path, mode: '100644', type: 'blob', sha: blobRes.json.sha });
       }
-      const treeRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(createdSlug)}/git/trees`, {
+      const treeRes = await gh(`${repoApi(createdRef)}/git/trees`, {
         method: 'POST',
         body: { tree: treeEntries },
       });
-      const commitRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(createdSlug)}/git/commits`, {
+      const commitRes = await gh(`${repoApi(createdRef)}/git/commits`, {
         method: 'POST',
         body: { message: `Création du projet ${rawName} via LaTeXNC Web`, tree: treeRes.json.sha, parents: [headSha] },
       });
-      await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(createdSlug)}/git/refs/heads/main`, {
+      await gh(`${repoApi(createdRef)}/git/refs/heads/main`, {
         method: 'PATCH',
         body: { sha: commitRes.json.sha, force: false },
       });
 
       $('new-proj-modal').classList.remove('open');
       await loadRepos();
-      const createdObj = (state.repos || []).find((x) => x.repo === createdSlug) || { repo: createdSlug, displayName: rawName, canWrite: true, isAdmin: true };
+      const createdObj = (state.repos || []).find((x) => x.owner.toLowerCase() === createdOwner.toLowerCase() && x.repo === createdSlug)
+        || { owner: createdOwner, repo: createdSlug, fullName: `${createdOwner}/${createdSlug}`, displayName: rawName, isOwner: true, isAdmin: true, canWrite: true, collabCount: 0 };
       toast(`✓ Projet « ${rawName} » créé !`);
       await openProject(createdObj);
     } catch (e) {
@@ -2470,7 +2720,7 @@ jobs:
     applyReadOnlyState();
     switchTab('editor');
     await refreshProjectFiles(true);
-    connectRealtimeForRepo(repoObj.repo);
+    connectRealtimeForRepo(repoObj);
     await loadCompiledPdf();
   }
 
@@ -2487,10 +2737,10 @@ jobs:
     if (!state.activeRepo) return;
     const repo = state.activeRepo.repo;
     try {
-      const refRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/ref/heads/main`);
+      const refRes = await gh(`${repoApi(state.activeRepo)}/git/ref/heads/main`);
       const headSha = refRes.json.object.sha;
-      const cRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/commits/${headSha}`);
-      const tRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/trees/${cRes.json.tree.sha}?recursive=1`);
+      const cRes = await gh(`${repoApi(state.activeRepo)}/git/commits/${headSha}`);
+      const tRes = await gh(`${repoApi(state.activeRepo)}/git/trees/${cRes.json.tree.sha}?recursive=1`);
       state.activeRepo.headSha = headSha;
       state.activeRepo.shas = {};
       state.files = [];
@@ -2988,12 +3238,14 @@ jobs:
     }, includeText ? 65 : 90);
   }
 
-  async function connectRealtimeForRepo(repoName) {
+  async function connectRealtimeForRepo(repoObj) {
     disconnectRealtime();
-    if (!state.org || !repoName || !window.crypto || !crypto.subtle) return;
+    const owner = (repoObj && repoObj.owner) || state.org;
+    const repoName = (repoObj && repoObj.repo) || repoObj;
+    if (!owner || !repoName || !window.crypto || !crypto.subtle) return;
     try {
-      const meta = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repoName)}`);
-      const secretSeed = `${state.org.toLowerCase()}/${repoName.toLowerCase()}:${(meta.json && meta.json.node_id) || repoName}`;
+      const meta = await gh(repoApi({ owner, repo: repoName }));
+      const secretSeed = `${owner.toLowerCase()}/${repoName.toLowerCase()}:${(meta.json && meta.json.node_id) || repoName}`;
       const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secretSeed));
       const hashHex = Array.from(new Uint8Array(hashBuf)).map((b) => b.toString(16).padStart(2, '0')).join('');
       rt.topic = `latexnc/rt1/${hashHex.slice(0, 32)}`;
@@ -3124,22 +3376,22 @@ jobs:
   // --- Atomic GitHub Git Data API Tree Commit (for recursive folder delete, rename, move) ---
   async function commitTreeTransform(transformFn, message) {
     const repo = state.activeRepo.repo;
-    const refRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/ref/heads/main`);
+    const refRes = await gh(`${repoApi(state.activeRepo)}/git/ref/heads/main`);
     const headSha = refRes.json.object.sha;
-    const commitRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/commits/${headSha}`);
+    const commitRes = await gh(`${repoApi(state.activeRepo)}/git/commits/${headSha}`);
     const baseTreeSha = commitRes.json.tree.sha;
-    const treeRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/trees/${baseTreeSha}?recursive=1`);
+    const treeRes = await gh(`${repoApi(state.activeRepo)}/git/trees/${baseTreeSha}?recursive=1`);
     const entries = (treeRes.json.tree || []).filter((x) => x.type === 'blob');
     const nextTree = transformFn(entries);
-    const newTreeRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/trees`, {
+    const newTreeRes = await gh(`${repoApi(state.activeRepo)}/git/trees`, {
       method: 'POST',
       body: { tree: nextTree.map((e) => ({ path: e.path, mode: e.mode || '100644', type: 'blob', sha: e.sha })) },
     });
-    const newCommitRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/commits`, {
+    const newCommitRes = await gh(`${repoApi(state.activeRepo)}/git/commits`, {
       method: 'POST',
       body: { message, tree: newTreeRes.json.sha, parents: [headSha] },
     });
-    await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/refs/heads/main`, {
+    await gh(`${repoApi(state.activeRepo)}/git/refs/heads/main`, {
       method: 'PATCH',
       body: { sha: newCommitRes.json.sha, force: false },
     });
@@ -3251,7 +3503,7 @@ jobs:
 
   async function downloadSingleRepoFile(f) {
     try {
-      const blob = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/git/blobs/${f.sha}`);
+      const blob = await gh(`${repoApi(state.activeRepo)}/git/blobs/${f.sha}`);
       const bin = atob(String(blob.json.content || '').replace(/\s+/g, ''));
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -3624,7 +3876,7 @@ jobs:
       });
       const existing = state.files.find((x) => x.path === destPath);
       try {
-        await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/${destPath.split('/').map(encodeURIComponent).join('/')}`, {
+        await gh(`${repoApi(state.activeRepo)}/contents/${destPath.split('/').map(encodeURIComponent).join('/')}`, {
           method: 'PUT',
           body: { message: `Import de ${destPath}`, content: b64, sha: existing ? existing.sha : undefined },
         });
@@ -3674,7 +3926,7 @@ jobs:
       return;
     }
     try {
-      const apiPath = `/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/${keepPath.split('/').map(encodeURIComponent).join('/')}`;
+      const apiPath = `${repoApi(state.activeRepo)}/contents/${keepPath.split('/').map(encodeURIComponent).join('/')}`;
       const existing = await gh(apiPath, { okStatuses: [404] });
       if (existing.status === 200 && existing.json && existing.json.sha) {
         state.selectedFolder = clean;
@@ -3710,7 +3962,7 @@ jobs:
     try {
       let cached = state.fileCache.get(filePath);
       if (!cached || cached.sha !== f.sha) {
-        const blob = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/git/blobs/${f.sha}`);
+        const blob = await gh(`${repoApi(state.activeRepo)}/git/blobs/${f.sha}`);
         const rawB64 = String(blob.json.content || '').replace(/\s+/g, '');
         if (f.isImage) {
           const ext = filePath.split('.').pop().toLowerCase().replace('jpg', 'jpeg');
@@ -3858,7 +4110,7 @@ jobs:
     $('save-status').textContent = 'Sauvegarde…';
     try {
       const content = $('code-editor').value;
-      const apiPath = `/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/${state.activeFile.split('/').map(encodeURIComponent).join('/')}`;
+      const apiPath = `${repoApi(state.activeRepo)}/contents/${state.activeFile.split('/').map(encodeURIComponent).join('/')}`;
       let res = await gh(apiPath, {
         method: 'PUT',
         okStatuses: [409],
@@ -3906,7 +4158,7 @@ jobs:
     if (!p || !p.trim()) return;
     const clean = p.trim().replace(/^\/+/, '').replace(/\/+/g, '/');
     try {
-      const apiPath = `/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/${clean.split('/').map(encodeURIComponent).join('/')}`;
+      const apiPath = `${repoApi(state.activeRepo)}/contents/${clean.split('/').map(encodeURIComponent).join('/')}`;
       const existing = await gh(apiPath, { okStatuses: [404] });
       if (existing.status === 200 && existing.json && existing.json.sha) {
         expandParentsOf(clean);
@@ -3950,7 +4202,7 @@ jobs:
       const destPath = `${prefix}${file.name}`;
       const existing = state.files.find((x) => x.path === destPath);
       try {
-        await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/${destPath.split('/').map(encodeURIComponent).join('/')}`, {
+        await gh(`${repoApi(state.activeRepo)}/contents/${destPath.split('/').map(encodeURIComponent).join('/')}`, {
           method: 'PUT',
           body: { message: `Import de ${destPath}`, content: b64, sha: existing ? existing.sha : undefined },
         });
@@ -3965,7 +4217,7 @@ jobs:
     if (!state.activeRepo || !state.activeRepo.canWrite) return;
     if (!confirm(`Supprimer définitivement « ${f.path} » ?`)) return;
     try {
-      await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/${f.path.split('/').map(encodeURIComponent).join('/')}`, {
+      await gh(`${repoApi(state.activeRepo)}/contents/${f.path.split('/').map(encodeURIComponent).join('/')}`, {
         method: 'DELETE',
         body: { message: `Suppression de ${f.path}`, sha: f.sha },
       });
@@ -4037,9 +4289,9 @@ jobs:
     state.synctexData = null;
     if (!state.activeRepo || typeof DecompressionStream === 'undefined') return;
     try {
-      const res = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/preview.synctex.gz?ref=pdf-preview`, { okStatuses: [404] });
+      const res = await gh(`${repoApi(state.activeRepo)}/contents/preview.synctex.gz?ref=pdf-preview`, { okStatuses: [404] });
       if (res.status !== 200 || !res.json || !res.json.sha) return;
-      const blobRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/git/blobs/${res.json.sha}`);
+      const blobRes = await gh(`${repoApi(state.activeRepo)}/git/blobs/${res.json.sha}`);
       const bin = atob(String(blobRes.json.content || '').replace(/\s+/g, ''));
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -4138,12 +4390,12 @@ jobs:
     if (!state.activeRepo) return false;
     $('pdf-status').textContent = 'Recherche du PDF...';
     try {
-      const res = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/preview.pdf?ref=pdf-preview`, { okStatuses: [404] });
+      const res = await gh(`${repoApi(state.activeRepo)}/contents/preview.pdf?ref=pdf-preview`, { okStatuses: [404] });
       if (res.status === 404 || !res.json || !res.json.sha) {
         $('pdf-status').textContent = 'Cliquez sur Recompiler';
         return false;
       }
-      const blobRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/git/blobs/${res.json.sha}`);
+      const blobRes = await gh(`${repoApi(state.activeRepo)}/git/blobs/${res.json.sha}`);
       const bin = atob(String(blobRes.json.content || '').replace(/\s+/g, ''));
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -4170,7 +4422,7 @@ jobs:
 
   async function ensureCompileWorkflow() {
     if (!state.activeRepo || !state.activeRepo.canWrite) return;
-    const apiPath = `/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/contents/.github/workflows/compile.yml`;
+    const apiPath = `${repoApi(state.activeRepo)}/contents/.github/workflows/compile.yml`;
     const check = await gh(apiPath, { okStatuses: [404] });
     if (check.status === 404) {
       await gh(apiPath, {
@@ -4207,7 +4459,7 @@ jobs:
     const poll = async () => {
       tries++;
       try {
-        const runs = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/actions/runs?per_page=3`, { okStatuses: [403, 404] });
+        const runs = await gh(`${repoApi(state.activeRepo)}/actions/runs?per_page=3`, { okStatuses: [403, 404] });
         const list = (runs.json && runs.json.workflow_runs) || [];
         const recent = list.find((r) => new Date(r.created_at).getTime() >= triggerTimeMs - 15000) || list[0];
         if (recent) {
@@ -4277,7 +4529,7 @@ jobs:
           triggeredBySave = true;
         }
         if (!triggeredBySave) {
-          await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/actions/workflows/compile.yml/dispatches`, {
+          await gh(`${repoApi(state.activeRepo)}/actions/workflows/compile.yml/dispatches`, {
             method: 'POST',
             okStatuses: [204, 404, 422],
             body: { ref: 'main' },
@@ -4309,7 +4561,7 @@ jobs:
         else {
           let c = state.fileCache.get(f.path);
           if (!c) {
-            const b = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/git/blobs/${f.sha}`);
+            const b = await gh(`${repoApi(state.activeRepo)}/git/blobs/${f.sha}`);
             c = { sha: f.sha, text: b64ToUtf8(b.json.content || '') };
             state.fileCache.set(f.path, c);
           }
@@ -4551,7 +4803,7 @@ jobs:
     const box = $('side-history');
     box.innerHTML = '<div style="color:var(--text-3);padding:6px;">Chargement de l’historique...</div>';
     try {
-      const res = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.activeRepo.repo)}/commits?sha=main&per_page=40`);
+      const res = await gh(`${repoApi(state.activeRepo)}/commits?sha=main&per_page=40`);
       state.commits = Array.isArray(res.json) ? res.json : [];
       const canWrite = Boolean(state.activeRepo.canWrite);
       box.innerHTML = '';
@@ -4616,14 +4868,14 @@ jobs:
     $('diff-modal').classList.add('open');
 
     try {
-      const oldRes = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/contents/${chosen.split('/').map(encodeURIComponent).join('/')}?ref=${c.sha}`, { okStatuses: [404] });
+      const oldRes = await gh(`${repoApi(state.activeRepo)}/contents/${chosen.split('/').map(encodeURIComponent).join('/')}?ref=${c.sha}`, { okStatuses: [404] });
       const oldTxt = oldRes.status === 200 && oldRes.json && oldRes.json.content ? b64ToUtf8(oldRes.json.content) : '';
       let curTxt = '';
       if (chosen === state.activeFile) curTxt = $('code-editor').value;
       else {
         const fObj = state.files.find((x) => x.path === chosen);
         if (fObj) {
-          const b = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/blobs/${fObj.sha}`);
+          const b = await gh(`${repoApi(state.activeRepo)}/git/blobs/${fObj.sha}`);
           curTxt = b64ToUtf8(b.json.content || '');
         }
       }
@@ -4647,10 +4899,10 @@ jobs:
     if (!confirm('Restaurer cette version antérieure ? Un nouveau commit de restauration sera créé (aucun historique perdu).')) return;
     try {
       const repo = state.activeRepo.repo;
-      const target = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/commits/${c.sha}`);
-      const ref = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/ref/heads/main`);
+      const target = await gh(`${repoApi(state.activeRepo)}/git/commits/${c.sha}`);
+      const ref = await gh(`${repoApi(state.activeRepo)}/git/ref/heads/main`);
       const dt = c.commit && c.commit.author && c.commit.author.date ? new Date(c.commit.author.date).toLocaleString('fr-FR') : c.sha.slice(0, 7);
-      const nc = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/commits`, {
+      const nc = await gh(`${repoApi(state.activeRepo)}/git/commits`, {
         method: 'POST',
         body: {
           message: `Restauration de la version du ${dt} par ${state.user.login}`,
@@ -4658,7 +4910,7 @@ jobs:
           parents: [ref.json.object.sha],
         },
       });
-      await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/git/refs/heads/main`, {
+      await gh(`${repoApi(state.activeRepo)}/git/refs/heads/main`, {
         method: 'PATCH',
         body: { sha: nc.json.sha, force: false },
       });
@@ -4672,54 +4924,292 @@ jobs:
     } catch (e) { toast(`Erreur restauration : ${e.message}`, 4500); }
   }
 
-  // --- Owner: Access Requests ---
-  async function loadRequests() {
-    if (state.role !== 'owner') return;
-    const box = $('requests-list');
+  // --- Per-Project Collaborators Modal (ONLY actual collaborators for remove/edit + Directory for add) ---
+  let cpActiveRepo = null;
+  let cpCurrentLogins = new Set();
+
+  function renderCpDirGrid() {
+    const grid = $('cp-dir-grid');
+    if (!grid) return;
+    const q = ($('cp-dir-search') ? $('cp-dir-search').value : '').trim().toLowerCase().replace(/^@/, '');
+    const myL = state.user ? state.user.login.toLowerCase() : '';
+    const ownL = cpActiveRepo ? cpActiveRepo.owner.toLowerCase() : '';
+    const candidates = (state.directory || []).filter((u) => {
+      const uL = u.login.toLowerCase();
+      if (u.banned || uL === myL || uL === ownL || cpCurrentLogins.has(uL)) return false;
+      return !q || uL.includes(q) || (u.name || '').toLowerCase().includes(q);
+    });
+    grid.innerHTML = '';
+    if (!candidates.length) {
+      grid.innerHTML = '<div style="font-size:12px;color:var(--text-3);padding:6px;">Aucun autre profil LaTeXNC trouvé — vous pouvez saisir directement un login GitHub ci-dessous.</div>';
+      return;
+    }
+    const selVal = ($('cp-add-login').value || '').trim().replace(/^@/, '').toLowerCase();
+    for (const u of candidates) {
+      const card = document.createElement('div');
+      card.className = 'profile-card' + (selVal === u.login.toLowerCase() ? ' selected' : '');
+      card.innerHTML = `
+        <img class="avatar" src="${esc(u.avatar)}" alt="" />
+        <div class="pinfo">
+          <div class="plogin notranslate" translate="no">@${esc(u.login)}</div>
+          ${u.name ? `<div class="pname notranslate" translate="no">${esc(u.name)}</div>` : ''}
+        </div>
+      `;
+      card.onclick = () => {
+        $('cp-add-login').value = u.login;
+        renderCpDirGrid();
+      };
+      grid.appendChild(card);
+    }
+  }
+
+  async function loadProjectCollabsList() {
+    const box = $('cp-current-list');
+    if (!cpActiveRepo || !box) return;
+    box.innerHTML = '<div style="color:var(--text-3);font-size:12px;">Chargement des collaborateurs…</div>';
     try {
-      const res = await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.hubRepo)}/issues?state=open&labels=demande-acces&per_page=100`, { okStatuses: [404] });
-      state.requests = (Array.isArray(res.json) ? res.json : []).filter((x) => !x.pull_request && x.user);
+      const myL = state.user ? state.user.login.toLowerCase() : '';
+      const ownL = cpActiveRepo.owner.toLowerCase();
+      const [collabs, invs] = await Promise.all([
+        ghPaginate(`${repoApi(cpActiveRepo)}/collaborators?affiliation=direct`).catch(() => []),
+        ghPaginate(`${repoApi(cpActiveRepo)}/invitations`).catch(() => []),
+      ]);
+      const all = [
+        ...collabs
+          .filter((c) => c.login && c.login.toLowerCase() !== myL && c.login.toLowerCase() !== ownL)
+          .map((c) => ({ login: c.login, avatar: c.avatar_url, perm: c.permissions && c.permissions.push ? 'push' : 'pull', pending: false, invId: null })),
+        ...invs
+          .filter((i) => i.invitee)
+          .map((i) => ({ login: i.invitee.login, avatar: i.invitee.avatar_url, perm: i.permissions === 'write' || i.permissions === 'admin' ? 'push' : 'pull', pending: true, invId: i.id })),
+      ];
+      cpCurrentLogins = new Set(all.map((a) => a.login.toLowerCase()));
+      cpActiveRepo.collabCount = all.length;
+      renderProjectsList();
+      renderCpDirGrid();
+
+      box.innerHTML = '';
+      if (!all.length) {
+        box.innerHTML = '<div style="font-size:12px;color:var(--text-3);padding:6px 8px;background:var(--bg-2);border-radius:var(--rad-md);">Aucun collaborateur sur ce projet (projet strictement privé).</div>';
+        return;
+      }
+      for (const a of all) {
+        const row = document.createElement('div');
+        row.className = 'row-item';
+        row.style.padding = '7px 10px';
+        row.innerHTML = `
+          <div style="display:flex;align-items:center;gap:8px;">
+            <img class="avatar" src="${esc(a.avatar)}" alt="" />
+            <strong class="notranslate" translate="no">@${esc(a.login)}</strong>
+            ${a.pending ? '<span class="pill pill-read">En attente</span>' : '<span class="pill pill-write">Actif</span>'}
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <select class="perm-sel" style="height:28px;padding:0 6px;font-size:12px;">
+              <option value="pull" ${a.perm === 'pull' ? 'selected' : ''}>👁 Lecture seule</option>
+              <option value="push" ${a.perm === 'push' ? 'selected' : ''}>✏️ Lecture &amp; Écriture</option>
+            </select>
+            <button class="btn btn-danger" style="height:28px;padding:0 8px;">✕ Retirer</button>
+          </div>
+        `;
+        row.querySelector('.perm-sel').onchange = async (e) => {
+          const perm = e.target.value;
+          try {
+            if (a.invId) {
+              await gh(`${repoApi(cpActiveRepo)}/invitations/${a.invId}`, { method: 'PATCH', body: { permissions: perm === 'push' ? 'write' : 'read' } });
+            } else {
+              await gh(`${repoApi(cpActiveRepo)}/collaborators/${encodeURIComponent(a.login)}`, { method: 'PUT', body: { permission: perm } });
+            }
+            toast(`✓ Droits mis à jour pour @${a.login}`);
+          } catch (err) { toast(`Erreur : ${err.message}`, 4500); loadProjectCollabsList(); }
+        };
+        row.querySelector('.btn-danger').onclick = async () => {
+          if (!confirm(`Retirer @${a.login} de « ${cpActiveRepo.displayName || cpActiveRepo.repo} » ?`)) return;
+          try {
+            if (a.invId) await gh(`${repoApi(cpActiveRepo)}/invitations/${a.invId}`, { method: 'DELETE' });
+            else await gh(`${repoApi(cpActiveRepo)}/collaborators/${encodeURIComponent(a.login)}`, { method: 'DELETE' });
+            toast(`✓ @${a.login} retiré du projet`);
+            await loadProjectCollabsList();
+          } catch (err) { toast(`Erreur : ${err.message}`, 4500); }
+        };
+        box.appendChild(row);
+      }
+    } catch (e) { box.innerHTML = `<div style="color:var(--danger);font-size:12px;">Erreur : ${esc(e.message)}</div>`; }
+  }
+
+  async function openProjectCollabsModal(r) {
+    cpActiveRepo = r;
+    $('cp-proj-name').textContent = r.displayName || r.repo;
+    $('cp-add-login').value = '';
+    $('cp-dir-search').value = '';
+    $('collab-proj-modal').classList.add('open');
+    await Promise.all([loadDirectoryAndBans(), loadProjectCollabsList()]);
+    renderCpDirGrid();
+  }
+  $('btn-cp-close').onclick = $('btn-cp-done').onclick = () => { $('collab-proj-modal').classList.remove('open'); cpActiveRepo = null; };
+  if ($('cp-dir-search')) $('cp-dir-search').oninput = renderCpDirGrid;
+  if ($('cp-add-login')) $('cp-add-login').oninput = renderCpDirGrid;
+  $('btn-cp-add').onclick = async () => {
+    if (!cpActiveRepo) return;
+    const login = $('cp-add-login').value.trim().replace(/^@/, '');
+    const perm = $('cp-add-perm').value;
+    if (!login) { toast('Sélectionnez un profil ou saisissez un login GitHub.'); return; }
+    if (state.bannedLogins.has(login.toLowerCase())) { toast(`@${login} est banni de LaTeXNC.`, 4000); return; }
+    try {
+      await gh(`${repoApi(cpActiveRepo)}/collaborators/${encodeURIComponent(login)}`, { method: 'PUT', body: { permission: perm } });
+      $('cp-add-login').value = '';
+      toast(`✓ Invitation envoyée à @${login}`);
+      await loadProjectCollabsList();
+    } catch (e) { toast(`Erreur : ${e.message}`, 4500); }
+  };
+
+  // --- Community Directory (Request Collaboration with Other LaTeXNC Users) ---
+  const selectedDirUsers = new Set();
+  function renderDirectoryGrid() {
+    const grid = $('dir-profiles-grid');
+    if (!grid) return;
+    const q = ($('dir-search') ? $('dir-search').value : '').trim().toLowerCase().replace(/^@/, '');
+    const myL = state.user ? state.user.login.toLowerCase() : '';
+    const list = (state.directory || []).filter((u) => {
+      if (u.banned || u.login.toLowerCase() === myL) return false;
+      return !q || u.login.toLowerCase().includes(q) || (u.name || '').toLowerCase().includes(q);
+    });
+    grid.innerHTML = '';
+    if (!list.length) {
+      grid.innerHTML = '<div style="font-size:12px;color:var(--text-3);padding:8px;">Aucun autre profil inscrit trouvé.</div>';
+    } else {
+      for (const u of list) {
+        const isSel = selectedDirUsers.has(u.login);
+        const card = document.createElement('div');
+        card.className = 'profile-card' + (isSel ? ' selected' : '');
+        card.innerHTML = `
+          <img class="avatar" src="${esc(u.avatar)}" alt="" />
+          <div class="pinfo">
+            <div class="plogin notranslate" translate="no">@${esc(u.login)}</div>
+            ${u.name ? `<div class="pname notranslate" translate="no">${esc(u.name)}</div>` : ''}
+          </div>
+          <span style="font-size:13px;color:var(--ol-green);">${isSel ? '✓' : ''}</span>
+        `;
+        card.onclick = () => {
+          if (selectedDirUsers.has(u.login)) selectedDirUsers.delete(u.login);
+          else selectedDirUsers.add(u.login);
+          renderDirectoryGrid();
+        };
+        grid.appendChild(card);
+      }
+    }
+    $('dir-sel-cnt').textContent = String(selectedDirUsers.size);
+    $('btn-send-collab-req').disabled = selectedDirUsers.size === 0;
+  }
+  if ($('dir-search')) $('dir-search').oninput = renderDirectoryGrid;
+  if ($('btn-send-collab-req')) {
+    $('btn-send-collab-req').onclick = async () => {
+      if (!selectedDirUsers.size || !state.user) return;
+      const targets = Array.from(selectedDirUsers);
+      const msg = ($('dir-req-msg').value || '').trim();
+      const btn = $('btn-send-collab-req');
+      btn.disabled = true;
+      let sent = 0;
+      for (const target of targets) {
+        try {
+          await gh(`${hubApi()}/issues`, {
+            method: 'POST',
+            body: {
+              title: `[COLLAB-REQ] @${state.user.login} -> @${target}`,
+              body: msg || `Bonjour @${target}, je souhaite collaborer avec vous sur LaTeXNC.`,
+            },
+          });
+          sent++;
+        } catch (e) { toast(`Erreur demande vers @${target} : ${e.message}`, 4000); }
+      }
+      selectedDirUsers.clear();
+      $('dir-req-msg').value = '';
+      renderDirectoryGrid();
+      if (sent) toast(`✓ ${sent} demande(s) de collaboration envoyée(s) !`);
+    };
+  }
+
+  // --- Incoming Collaboration Requests (For ALL Users' Own Projects) ---
+  function getHandledReqSet() {
+    try { return new Set(JSON.parse(localStorage.getItem('latexnc_handled_reqs') || '[]')); } catch (_) { return new Set(); }
+  }
+  function markReqHandled(num) {
+    const s = getHandledReqSet(); s.add(num);
+    try { localStorage.setItem('latexnc_handled_reqs', JSON.stringify(Array.from(s))); } catch (_) {}
+  }
+
+  async function loadRequests() {
+    if (!state.user) return;
+    const box = $('requests-list');
+    const myL = state.user.login.toLowerCase();
+    const handledLocal = getHandledReqSet();
+    try {
+      const res = await gh(`${hubApi()}/issues?state=open&per_page=100`, { okStatuses: [404] });
+      const issues = (Array.isArray(res.json) ? res.json : []).filter((x) => !x.pull_request && x.user && !handledLocal.has(x.number));
+      const matched = [];
+      for (const iss of issues) {
+        const labels = (iss.labels || []).map((l) => String(l.name || '').toLowerCase());
+        const m = String(iss.title || '').match(/^\[COLLAB-REQ\]\s*@([a-zA-Z0-9-]+)\s*->\s*@([a-zA-Z0-9-]+)$/i);
+        if (m && m[2].toLowerCase() === myL) {
+          if (state.bannedLogins.has(iss.user.login.toLowerCase())) continue;
+          // Skip if already resolved via comment by target user
+          if (iss.comments > 0) {
+            try {
+              const cRes = await gh(`${hubApi()}/issues/${iss.number}/comments?per_page=30`, { okStatuses: [404] });
+              const cList = Array.isArray(cRes.json) ? cRes.json : [];
+              if (cList.some((c) => c.user && c.user.login.toLowerCase() === myL && /\[LATEXNC-(RESOLVED|DECLINED)\]/i.test(c.body || ''))) continue;
+            } catch (_) {}
+          }
+          matched.push(iss);
+        } else if (state.isSiteAdmin && labels.includes('demande-acces')) {
+          matched.push(iss);
+        }
+      }
+
+      state.requests = matched;
       $('req-badge').style.display = state.requests.length ? 'inline-flex' : 'none';
       $('req-badge').textContent = String(state.requests.length);
 
       box.innerHTML = '';
       if (!state.requests.length) {
-        box.innerHTML = '<div class="card" style="color:var(--text-2);">Aucune demande d’accès en attente.</div>';
+        box.innerHTML = '<div class="card" style="color:var(--text-2);">Aucune demande de collaboration en attente pour vos projets.</div>';
         return;
       }
+      const myOwned = (state.repos || []).filter((r) => r.isOwner);
       for (const req of state.requests) {
         const card = document.createElement('div');
         card.className = 'card';
         const bodyTxt = String(req.body || '').replace(/### Qui êtes-vous[\s\S]*?\n/i, '').replace(/_No response_/gi, '').trim();
-        const projRows = state.repos.map((r) => `
+        const projRows = myOwned.map((r) => `
           <div class="row-item" style="padding:7px 10px;">
             <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-              <input type="checkbox" class="grant-chk" data-repo="${esc(r.repo)}" />
-              <strong>${esc(r.repo)}</strong>
+              <input type="checkbox" class="grant-chk" data-full="${esc(r.fullName)}" />
+              <strong class="notranslate" translate="no">${esc(r.displayName || r.repo)}</strong>
             </label>
-            <select class="grant-perm" data-repo="${esc(r.repo)}">
+            <select class="grant-perm" data-full="${esc(r.fullName)}">
               <option value="pull">👁 Lecture seule</option>
               <option value="push">✏️ Lecture &amp; Écriture</option>
             </select>
           </div>
-        `).join('') || '<div style="color:var(--text-3);font-size:12px;">Aucun projet partagé disponible.</div>';
+        `).join('') || '<div style="color:var(--text-3);font-size:12px;">Créez d’abord un projet dans « Mes projets » pour pouvoir partager.</div>';
 
         card.innerHTML = `
           <div style="display:flex;align-items:center;gap:10px;">
             <img class="avatar" src="${esc(req.user.avatar_url)}" alt="" />
-            <div><strong>@${esc(req.user.login)}</strong><div style="font-size:11px;color:var(--text-3);">${new Date(req.created_at).toLocaleString()}</div></div>
+            <div><strong class="notranslate" translate="no">@${esc(req.user.login)}</strong><div style="font-size:11px;color:var(--text-3);">${new Date(req.created_at).toLocaleString()}</div></div>
           </div>
           ${bodyTxt ? `<div style="padding:8px;border-radius:6px;background:var(--bg-1);font-size:12px;">${esc(bodyTxt)}</div>` : ''}
           <div style="display:flex;flex-direction:column;gap:6px;">${projRows}</div>
           <div style="display:flex;justify-content:flex-end;gap:8px;">
             <button class="btn btn-danger" data-a="deny">✕ Refuser</button>
-            <button class="btn btn-ol" data-a="grant">✅ Accorder</button>
+            <button class="btn btn-ol" data-a="grant">✅ Accorder &amp; Inviter</button>
           </div>
         `;
         card.querySelector('[data-a="deny"]').onclick = async () => {
           try {
-            await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.hubRepo)}/issues/${req.number}/comments`, { method: 'POST', body: { body: 'Demande non retenue.' } });
-            await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.hubRepo)}/issues/${req.number}`, { method: 'PATCH', body: { state: 'closed', state_reason: 'not_planned' } });
+            await gh(`${hubApi()}/issues/${req.number}/comments`, { method: 'POST', body: { body: '[LATEXNC-DECLINED] Demande non retenue.' } });
+            if (state.isSiteAdmin) {
+              await gh(`${hubApi()}/issues/${req.number}`, { method: 'PATCH', okStatuses: [403, 422], body: { state: 'closed', state_reason: 'not_planned' } });
+            }
+            markReqHandled(req.number);
             toast(`Demande de @${req.user.login} refusée`);
             await loadRequests();
           } catch (e) { toast(`Erreur : ${e.message}`, 4500); }
@@ -4727,27 +5217,29 @@ jobs:
         card.querySelector('[data-a="grant"]').onclick = async () => {
           const grants = [];
           card.querySelectorAll('.grant-chk:checked').forEach((chk) => {
-            const rp = chk.dataset.repo;
-            const perm = card.querySelector(`.grant-perm[data-repo="${CSS.escape(rp)}"]`).value;
-            grants.push({ repo: rp, permission: perm });
+            const full = chk.dataset.full;
+            const repoObj = myOwned.find((x) => x.fullName === full);
+            const perm = card.querySelector(`.grant-perm[data-full="${CSS.escape(full)}"]`).value;
+            if (repoObj) grants.push({ repoObj, permission: perm });
           });
           if (!grants.length) { toast('Cochez au moins un projet.'); return; }
           try {
             for (const g of grants) {
-              await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(g.repo)}/collaborators/${encodeURIComponent(req.user.login)}`, {
+              await gh(`${repoApi(g.repoObj)}/collaborators/${encodeURIComponent(req.user.login)}`, {
                 method: 'PUT',
                 body: { permission: g.permission },
               });
             }
-            await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.hubRepo)}/issues/${req.number}/comments`, {
+            await gh(`${hubApi()}/issues/${req.number}/comments`, {
               method: 'POST',
-              body: { body: '✅ Accès accordé ! Ouvrez simplement le site LaTeXNC et connectez-vous avec GitHub : vos projets autorisés apparaîtront automatiquement.' },
+              body: { body: '✅ [LATEXNC-RESOLVED] Invitation envoyée ! Connectez-vous sur LaTeXNC pour ouvrir le projet.' },
             });
-            await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(state.hubRepo)}/issues/${req.number}`, {
-              method: 'PATCH',
-              body: { state: 'closed', state_reason: 'completed' },
-            });
-            toast(`✓ Accès accordé à @${req.user.login} (${grants.length} projet(s))`);
+            if (state.isSiteAdmin) {
+              await gh(`${hubApi()}/issues/${req.number}`, { method: 'PATCH', okStatuses: [403, 422], body: { state: 'closed', state_reason: 'completed' } });
+            }
+            markReqHandled(req.number);
+            toast(`✓ Invitation envoyée à @${req.user.login} (${grants.length} projet(s))`);
+            await loadRepos();
             await loadRequests();
           } catch (e) { toast(`Erreur : ${e.message}`, 4500); }
         };
@@ -4755,89 +5247,97 @@ jobs:
       }
     } catch (e) { box.innerHTML = `<div style="color:var(--danger);">Erreur : ${esc(e.message)}</div>`; }
   }
-  $('btn-refresh-reqs').onclick = loadRequests;
+  $('btn-refresh-reqs').onclick = () => loadDirectoryAndBans().then(() => { renderDirectoryGrid(); loadRequests(); });
 
-  // --- Owner: Access Management (Unlimited Collaborators) ---
-  async function populateAccessSelect() {
-    await loadRepos();
-    const sel = $('acc-repo-select');
-    sel.innerHTML = state.repos.map((r) => {
-      const label = r.displayName || r.repo;
-      return `<option value="${esc(r.repo)}">${esc(label)}</option>`;
-    }).join('');
-    if (state.repos.length) await loadAccessForRepo(sel.value);
-    else $('access-list').innerHTML = '<div class="card" style="color:var(--text-2);">Aucun projet partagé.</div>';
+  // --- Site Admin Moderation (Ban / Unban GitHub Users — Site Admin ONLY) ---
+  async function ensureBannedLabel() {
+    await gh(`${hubApi()}/labels`, {
+      method: 'POST',
+      okStatuses: [201, 422],
+      body: { name: 'banned', color: 'c62828', description: 'Utilisateur banni de LaTeXNC' },
+    }).catch(() => {});
   }
 
-  async function loadAccessForRepo(repo) {
-    const box = $('access-list');
-    if (!repo) return;
-    box.innerHTML = '<div style="color:var(--text-3);">Chargement...</div>';
+  async function banGithubUser(login) {
+    if (!state.isSiteAdmin) return;
+    const clean = String(login || '').trim().replace(/^@/, '');
+    if (!clean) return;
+    if (clean.toLowerCase() === state.user.login.toLowerCase()) { toast('Vous ne pouvez pas vous bannir vous-même.'); return; }
     try {
-      const collabs = await ghPaginate(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/collaborators?affiliation=outside`);
-      const invs = await ghPaginate(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/invitations`);
-      const all = [
-        ...collabs.map((c) => ({ login: c.login, avatar: c.avatar_url, perm: c.permissions && c.permissions.push ? 'push' : 'pull', pending: false, invId: null })),
-        ...invs.filter((i) => i.invitee).map((i) => ({ login: i.invitee.login, avatar: i.invitee.avatar_url, perm: i.permissions === 'write' || i.permissions === 'admin' ? 'push' : 'pull', pending: true, invId: i.id })),
-      ];
-      box.innerHTML = '';
-      if (!all.length) { box.innerHTML = '<div class="card" style="color:var(--text-2);">Aucun collaborateur externe sur ce projet.</div>'; return; }
-      for (const a of all) {
-        const row = document.createElement('div');
-        row.className = 'row-item';
-        row.innerHTML = `
-          <div style="display:flex;align-items:center;gap:8px;">
-            <img class="avatar" src="${esc(a.avatar)}" alt="" />
-            <strong>@${esc(a.login)}</strong>
-            ${a.pending ? '<span class="pill pill-read">Invitation en attente</span>' : '<span class="pill pill-write">Actif</span>'}
-          </div>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <select class="perm-sel">
-              <option value="pull" ${a.perm === 'pull' ? 'selected' : ''}>👁 Lecture seule</option>
-              <option value="push" ${a.perm === 'push' ? 'selected' : ''}>✏️ Lecture &amp; Écriture</option>
-            </select>
-            <button class="btn btn-danger">Retirer</button>
-          </div>
-        `;
-        row.querySelector('.perm-sel').onchange = async (e) => {
-          const perm = e.target.value;
-          try {
-            if (a.invId) {
-              await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/invitations/${a.invId}`, { method: 'PATCH', body: { permissions: perm === 'push' ? 'write' : 'read' } });
-            } else {
-              await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/collaborators/${encodeURIComponent(a.login)}`, { method: 'PUT', body: { permission: perm } });
-            }
-            toast(`✓ Droits mis à jour pour @${a.login}`);
-          } catch (err) { toast(`Erreur : ${err.message}`, 4500); loadAccessForRepo(repo); }
-        };
-        row.querySelector('.btn-danger').onclick = async () => {
-          if (!confirm(`Retirer @${a.login} de « ${repo} » ?`)) return;
-          try {
-            if (a.invId) await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/invitations/${a.invId}`, { method: 'DELETE' });
-            else await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/collaborators/${encodeURIComponent(a.login)}`, { method: 'DELETE' });
-            toast(`@${a.login} retiré`);
-            await loadAccessForRepo(repo);
-          } catch (err) { toast(`Erreur : ${err.message}`, 4500); }
-        };
-        box.appendChild(row);
+      await ensureBannedLabel();
+      const prof = state.directory.find((u) => u.login.toLowerCase() === clean.toLowerCase() && u.issueNumber);
+      if (prof) {
+        await gh(`${hubApi()}/issues/${prof.issueNumber}/labels`, { method: 'POST', body: { labels: ['banned'] } });
+      } else {
+        await gh(`${hubApi()}/issues`, { method: 'POST', body: { title: `[BAN] @${clean}`, body: 'Banni par l’administrateur LaTeXNC.', labels: ['banned'] } });
       }
-    } catch (e) { box.innerHTML = `<div style="color:var(--danger);">Erreur : ${esc(e.message)}</div>`; }
+      toast(`🚫 @${clean} banni de LaTeXNC`);
+      await loadDirectoryAndBans();
+      renderAdminUsers();
+    } catch (e) { toast(`Erreur bannissement : ${e.message}`, 4500); }
   }
 
-  $('acc-repo-select').onchange = (e) => loadAccessForRepo(e.target.value);
-  $('btn-acc-refresh').onclick = () => loadAccessForRepo($('acc-repo-select').value);
-  $('btn-acc-add').onclick = async () => {
-    const repo = $('acc-repo-select').value;
-    const login = $('acc-add-login').value.trim().replace(/^@/, '');
-    const perm = $('acc-add-perm').value;
-    if (!repo || !login) return;
+  async function unbanGithubUser(u) {
+    if (!state.isSiteAdmin || !u) return;
     try {
-      await gh(`/repos/${encodeURIComponent(state.org)}/${encodeURIComponent(repo)}/collaborators/${encodeURIComponent(login)}`, { method: 'PUT', body: { permission: perm } });
-      $('acc-add-login').value = '';
-      toast(`✓ Invitation envoyée à @${login}`);
-      await loadAccessForRepo(repo);
-    } catch (e) { toast(`Erreur : ${e.message}`, 4500); }
-  };
+      if (u.issueNumber) {
+        await gh(`${hubApi()}/issues/${u.issueNumber}/labels/banned`, { method: 'DELETE', okStatuses: [200, 204, 404] });
+      }
+      if (u.banIssueNumber) {
+        await gh(`${hubApi()}/issues/${u.banIssueNumber}`, { method: 'PATCH', body: { state: 'closed', labels: [] } });
+      }
+      toast(`✓ @${u.login} débanni`);
+      await loadDirectoryAndBans();
+      renderAdminUsers();
+    } catch (e) { toast(`Erreur débannissement : ${e.message}`, 4500); }
+  }
+
+  function renderAdminUsers() {
+    const box = $('admin-users-list');
+    if (!box || !state.isSiteAdmin) return;
+    const q = ($('admin-search') ? $('admin-search').value : '').trim().toLowerCase().replace(/^@/, '');
+    const list = (state.directory || []).filter((u) => !q || u.login.toLowerCase().includes(q) || (u.name || '').toLowerCase().includes(q));
+    box.innerHTML = '';
+    if (!list.length) {
+      box.innerHTML = '<div class="card" style="color:var(--text-3);">Aucun utilisateur inscrit trouvé.</div>';
+      return;
+    }
+    const myL = state.user ? state.user.login.toLowerCase() : '';
+    for (const u of list) {
+      const isMe = u.login.toLowerCase() === myL;
+      const row = document.createElement('div');
+      row.className = 'row-item';
+      row.innerHTML = `
+        <div style="display:flex;align-items:center;gap:10px;">
+          <img class="avatar" src="${esc(u.avatar)}" alt="" />
+          <div>
+            <strong class="notranslate" translate="no">@${esc(u.login)}</strong>
+            ${u.name ? `<span style="font-size:12px;color:var(--text-3);margin-left:6px;">${esc(u.name)}</span>` : ''}
+          </div>
+          ${isMe ? '<span class="pill pill-owner">Admin (vous)</span>' : (u.banned ? '<span class="pill" style="background:var(--danger-bg);color:var(--danger);border-color:var(--danger-border);">🚫 Banni</span>' : '<span class="pill pill-write">Actif</span>')}
+        </div>
+        <div>
+          ${isMe ? '' : (u.banned ? '<button class="btn" data-act="unban">✓ Débannir</button>' : '<button class="btn btn-danger" data-act="ban">🚫 Bannir</button>')}
+        </div>
+      `;
+      const bBan = row.querySelector('[data-act="ban"]');
+      if (bBan) bBan.onclick = () => { if (confirm(`Bannir @${u.login} de LaTeXNC ?`)) banGithubUser(u.login); };
+      const bUn = row.querySelector('[data-act="unban"]');
+      if (bUn) bUn.onclick = () => unbanGithubUser(u);
+      box.appendChild(row);
+    }
+  }
+  if ($('admin-search')) $('admin-search').oninput = renderAdminUsers;
+  if ($('btn-admin-refresh')) $('btn-admin-refresh').onclick = () => loadDirectoryAndBans().then(renderAdminUsers);
+  if ($('btn-admin-ban-manual')) {
+    $('btn-admin-ban-manual').onclick = async () => {
+      const v = ($('admin-ban-manual').value || '').trim().replace(/^@/, '');
+      if (!v) return;
+      if (!confirm(`Bannir @${v} de LaTeXNC ?`)) return;
+      await banGithubUser(v);
+      $('admin-ban-manual').value = '';
+    };
+  }
 
   // Theme switcher (Overleaf 2025 Dark / Light + system preference)
   function applyWebTheme(t) {
@@ -5364,7 +5864,8 @@ jobs:
     'Nouveau fichier, dossier ou importer':'New file, folder or upload','Trier par':'Sort by','Nom':'Name','Type de fichier':'File type','Trier':'Sort','Fermer le panneau latéral':'Close side panel','Tout replier / déplier':'Collapse / expand all','Options':'Options','Renommer':'Rename','Télécharger (.zip)':'Download (.zip)',
     '📄 Nouveau fichier':'📄 New file','📁 Nouveau dossier':'📁 New folder','✎ Renommer':'✎ Rename','⬇ Télécharger':'⬇ Download','↗ Déplacer vers…':'↗ Move to…','✎ Renommer le dossier':'✎ Rename folder','🗑 Supprimer le dossier':'🗑 Delete folder',
     '📄 Nouveau fichier dans ce dossier':'📄 New file in this folder','📁 Nouveau dossier dans ce dossier':'📁 New folder in this folder','⬆ Importer dans ce dossier':'⬆ Upload into this folder','⬆ Importer des fichiers':'⬆ Upload files',
-    'Tout sélectionner':'Select all','✎ Renommer':'✎ Rename','Ouvrir →':'Open →','Nouveau projet privé LaTeXNC':'New private LaTeXNC project','📂 Importer (.zip / dossier / fichiers)':'📂 Import (.zip / folder / files)','📝 Coller du code':'📝 Paste code','📄 Nouveau modèle':'📄 New template','Modèle de départ':'Starter template','✓ Créer et ouvrir':'✓ Create & open','Supprimer le(s) projet(s)':'Delete project(s)','🗑 Supprimer définitivement':'🗑 Delete permanently','✕ Vider':'✕ Clear','Aucun projet ne correspond à la recherche.':'No matching projects.'
+    'Tout sélectionner':'Select all','Tout sélectionner (mes projets)':'Select all (my projects)','✎ Renommer':'✎ Rename','Ouvrir →':'Open →','Nouveau projet privé LaTeXNC':'New private LaTeXNC project','📂 Importer (.zip / dossier / fichiers)':'📂 Import (.zip / folder / files)','📝 Coller du code':'📝 Paste code','📄 Nouveau modèle':'📄 New template','Modèle de départ':'Starter template','✓ Créer et ouvrir':'✓ Create & open','Supprimer le(s) projet(s)':'Delete project(s)','🗑 Supprimer définitivement':'🗑 Delete permanently','✕ Vider':'✕ Clear','Aucun projet ne correspond à la recherche.':'No matching projects.',
+    '🤝 Communauté & Demandes':'🤝 Community & Requests','🛡 Modération':'🛡 Moderation','🔒 Projets privés (personnels)':'🔒 Private projects (personal)','👥 Mes projets partagés (Propriétaire)':'👥 My shared projects (Owner)','🤝 Projets partagés avec moi':'🤝 Shared with me','👥 Collaborateurs':'👥 Collaborators','+ Inviter':'+ Invite','✕ Retirer':'✕ Remove','🚫 Bannir':'🚫 Ban','✓ Débannir':'✓ Unban','Demandes de collaboration reçues':'Incoming collaboration requests','Rechercher un profil GitHub...':'Search a GitHub profile...','🛡 Modération LaTeXNC (Administrateur)':'🛡 LaTeXNC Moderation (Administrator)','Collaborateurs actuels de ce projet (modifier les droits ou retirer)':'Current collaborators on this project (change role or remove)','Ajouter un collaborateur':'Add a collaborator','🔒 Privé':'🔒 Private','Membre':'Member','Admin':'Admin'
   };
   const PAT = [
     [/^(\d+) sélectionné\(s\)$/, '$1 selected'], [/^✓ (.+) créé$/, '✓ $1 created'], [/^✓ (\d+) élément\(s\) supprimé\(s\)$/, '✓ $1 item(s) deleted'],
