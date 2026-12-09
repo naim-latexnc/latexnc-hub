@@ -819,6 +819,28 @@ html[data-theme="light"] {
     font-size: 11px; font-weight: var(--fw-semibold); padding: 1px 7px;
     border-radius: var(--rad-pill); background: var(--bg-3); color: var(--text-2);
   }
+  .proj-filter-bar {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 2px 0 4px;
+  }
+  .proj-fpill {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 28px; padding: 0 11px; border-radius: var(--rad-pill);
+    border: 1px solid var(--border-2); background: var(--bg-surface);
+    color: var(--text-2); font-size: 12px; font-weight: var(--fw-semibold);
+    cursor: pointer; transition: background var(--tr-fast), border-color var(--tr-fast), color var(--tr-fast);
+  }
+  .proj-fpill:hover { background: var(--bg-surface-hover); color: var(--text-1); }
+  .proj-fpill.active {
+    background: var(--ol-green-soft); border-color: var(--ol-green-border); color: var(--ol-green-text);
+  }
+  .proj-fpill .cnt {
+    font-size: 10.5px; padding: 0 6px; border-radius: var(--rad-pill);
+    background: var(--bg-3); color: var(--text-2);
+  }
+  .proj-fpill.active .cnt { background: var(--ol-green); color: #fff; }
+  .pill-priv {
+    background: var(--bg-3); color: var(--text-2); border: 1px solid var(--border-2);
+  }
   /* Overleaf-style Projects Table */
   .proj-table {
     display: flex; flex-direction: column; width: 100%;
@@ -2499,8 +2521,9 @@ html[data-theme="light"] {
       <div>${r.isOwner ? `<input type="checkbox" class="proj-chk" ${checked ? 'checked' : ''} title="Sélectionner" />` : ''}</div>
       <div class="proj-title-link" title="${esc(label)}">
         <span class="notranslate" translate="no" style="overflow:hidden;text-overflow:ellipsis;">${esc(label)}</span>
-        ${r.isOwner && r.collabCount > 0 ? `<span class="pill pill-owner" style="font-size:10px;padding:1px 6px;">👥 ${r.collabCount}</span>` : ''}
-        ${!r.isOwner ? `<span class="pill ${r.canWrite ? 'pill-write' : 'pill-read'}" style="font-size:10px;padding:1px 6px;">${r.canWrite ? '✏️' : '👁'}</span>` : ''}
+        ${r.isOwner && r.collabCount === 0 ? `<span class="pill pill-priv" style="font-size:10px;padding:1px 7px;">🔒 Privé</span>` : ''}
+        ${r.isOwner && r.collabCount > 0 ? `<span class="pill pill-owner" style="font-size:10px;padding:1px 7px;">👥 Partagé · ${r.collabCount}</span>` : ''}
+        ${!r.isOwner ? `<span class="pill ${r.canWrite ? 'pill-write' : 'pill-read'}" style="font-size:10px;padding:1px 7px;">🤝 Partagé · ${r.canWrite ? '✏️' : '👁'}</span>` : ''}
       </div>
       <div class="proj-owner-cell notranslate" translate="no">${esc(ownerTxt)}</div>
       <div class="proj-mod-cell" title="${esc(exactDt)}">${esc(relTime)} ${byWord} <span class="notranslate" translate="no">${esc(lastWho)}</span></div>
@@ -2536,10 +2559,12 @@ html[data-theme="light"] {
     return row;
   }
 
+  let projFilterMode = 'all'; // 'all' | 'private' | 'owned_shared' | 'shared_with_me'
+
   function renderProjectsList() {
     const box = $('projects-list');
     const q = ($('proj-search') ? $('proj-search').value : '').trim().toLowerCase();
-    const filtered = (state.repos || [])
+    const baseList = (state.repos || [])
       .filter((r) => !q || (r.displayName || r.repo).toLowerCase().includes(q) || r.repo.toLowerCase().includes(q) || r.owner.toLowerCase().includes(q))
       .sort((a, b) => projSortDir * String(a.updatedAt || '').localeCompare(String(b.updatedAt || '')));
     box.innerHTML = '';
@@ -2548,9 +2573,43 @@ html[data-theme="light"] {
       box.innerHTML = '<div class="card" style="color:var(--text-2);">Aucun projet pour l’instant. Cliquez sur <strong>+ Nouveau projet</strong> pour créer votre premier projet LaTeX privé (ou importez un <code>.zip</code> Overleaf).</div>';
       return;
     }
+
+    const cntAll = baseList.length;
+    const cntPriv = baseList.filter((r) => r.isOwner && r.collabCount === 0).length;
+    const cntOwnedSh = baseList.filter((r) => r.isOwner && r.collabCount > 0).length;
+    const cntWithMe = baseList.filter((r) => !r.isOwner).length;
+
+    const fbar = document.createElement('div');
+    fbar.className = 'proj-filter-bar';
+    const filters = [
+      { id: 'all', label: 'Tous', cnt: cntAll },
+      { id: 'private', label: '🔒 Privés', cnt: cntPriv },
+      { id: 'owned_shared', label: '👥 Partagés par moi', cnt: cntOwnedSh },
+      { id: 'shared_with_me', label: '🤝 Partagés avec moi', cnt: cntWithMe },
+    ];
+    for (const f of filters) {
+      const b = document.createElement('button');
+      b.className = 'proj-fpill' + (projFilterMode === f.id ? ' active' : '');
+      b.innerHTML = `<span>${f.label}</span><span class="cnt">${f.cnt}</span>`;
+      b.onclick = () => { projFilterMode = f.id; renderProjectsList(); };
+      fbar.appendChild(b);
+    }
+    box.appendChild(fbar);
+
+    const filtered = baseList.filter((r) => {
+      if (projFilterMode === 'private') return r.isOwner && r.collabCount === 0;
+      if (projFilterMode === 'owned_shared') return r.isOwner && r.collabCount > 0;
+      if (projFilterMode === 'shared_with_me') return !r.isOwner;
+      return true;
+    });
+
     if (!filtered.length) {
       updateProjBulkBar([]);
-      box.innerHTML = '<div class="card" style="color:var(--text-3);">Aucun projet ne correspond à la recherche.</div>';
+      const empty = document.createElement('div');
+      empty.className = 'card';
+      empty.style.color = 'var(--text-3)';
+      empty.textContent = 'Aucun projet dans cette catégorie.';
+      box.appendChild(empty);
       return;
     }
 
@@ -2567,22 +2626,7 @@ html[data-theme="light"] {
     `;
     table.appendChild(th);
 
-    const secPrivate = filtered.filter((r) => r.isOwner && r.collabCount === 0);
-    const secOwnedShared = filtered.filter((r) => r.isOwner && r.collabCount > 0);
-    const secSharedWithMe = filtered.filter((r) => !r.isOwner);
-
-    const appendSection = (title, items) => {
-      if (!items.length) return;
-      const head = document.createElement('div');
-      head.className = 'proj-sec-row';
-      head.innerHTML = `<span>${title}</span><span class="proj-sec-cnt">${items.length}</span>`;
-      table.appendChild(head);
-      for (const r of items) table.appendChild(buildProjectRow(r, filtered));
-    };
-
-    appendSection('🔒 Projets privés (personnels)', secPrivate);
-    appendSection('👥 Mes projets partagés (Propriétaire)', secOwnedShared);
-    appendSection('🤝 Projets partagés avec moi', secSharedWithMe);
+    for (const r of filtered) table.appendChild(buildProjectRow(r, filtered));
 
     box.appendChild(table);
 
@@ -5036,22 +5080,119 @@ jobs:
     } catch (_) {}
   }
 
+  // --- Smart PDF.js Text Extraction + Word-to-Line Reverse Search ---
+  function extractWordAtPdfPoint(pageNum, xPt, yPt) {
+    const items = (state.pdfPageTexts && state.pdfPageTexts.get(pageNum)) || [];
+    if (!items.length) return { word: '', phrase: '' };
+    let best = null, bestDist = Infinity;
+    for (const it of items) {
+      const dx = xPt < it.x ? (it.x - xPt) : (xPt > it.x + it.w ? xPt - (it.x + it.w) : 0);
+      const dy = yPt < it.y - it.h ? ((it.y - it.h) - yPt) : (yPt > it.y ? yPt - it.y : 0);
+      const d = Math.hypot(dx, dy * 1.4);
+      if (d < bestDist) { bestDist = d; best = it; }
+    }
+    if (!best || bestDist > 26) return { word: '', phrase: '' };
+    const sameLine = items
+      .filter((it) => Math.abs(it.y - best.y) <= 6)
+      .sort((a, b) => a.x - b.x)
+      .map((it) => it.str)
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    let word = best.str.trim();
+    if (word.includes(' ') && best.w > 0) {
+      const ratio = Math.max(0, Math.min(1, (xPt - best.x) / best.w));
+      const idx = Math.floor(ratio * word.length);
+      let s = idx, e = idx;
+      while (s > 0 && !/\s/.test(word[s - 1])) s--;
+      while (e < word.length && !/\s/.test(word[e])) e++;
+      word = word.slice(s, e).trim();
+    }
+    word = word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+    return { word, phrase: sameLine };
+  }
+
+  function normLatexForMatch(s) {
+    return String(s || '')
+      .replace(/\\['`^"~]([a-zA-Z])/g, '$1')
+      .replace(/\\[a-zA-Z]+\*?(\[[^\]]*\])?\{([^}]*)\}/g, ' $2 ')
+      .replace(/\\[a-zA-Z]+\*?/g, ' ')
+      .replace(/[{}$\\~]/g, ' ')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, ' ')
+      .toLowerCase()
+      .trim();
+  }
+
+  async function findLatexSourceLineByText(word, phrase, pageNum, totalPages) {
+    const wNorm = normLatexForMatch(word);
+    const pWords = normLatexForMatch(phrase).split(' ').filter((w) => w.length >= 3);
+    if (!wNorm && !pWords.length) return null;
+
+    const candidates = [];
+    if (state.activeFile && /\.tex$/i.test(state.activeFile)) {
+      candidates.push({ path: state.activeFile, content: $('code-editor').value || '' });
+    }
+    const otherTex = (state.files || []).filter((f) => /\.tex$/i.test(f.path) && f.path !== state.activeFile).slice(0, 12);
+    for (const f of otherTex) {
+      if (f._cachedText != null) candidates.push({ path: f.path, content: f._cachedText });
+    }
+
+    const targetRatio = totalPages > 0 ? (pageNum - 0.5) / totalPages : 0.5;
+    let best = null;
+    for (const c of candidates) {
+      const lines = c.content.split('\n');
+      const totalL = Math.max(1, lines.length);
+      for (let i = 0; i < lines.length; i++) {
+        const raw = lines[i];
+        const codeOnly = raw.replace(/(^|[^\\])%.*/, '$1');
+        if (!codeOnly.trim()) continue;
+        const lnNorm = normLatexForMatch(codeOnly);
+        if (!lnNorm) continue;
+        let score = 0;
+        if (wNorm && wNorm.length >= 2) {
+          if (raw.toLowerCase().includes(word.toLowerCase())) score += 8;
+          else if (lnNorm.includes(wNorm)) score += 6;
+        }
+        let phraseHits = 0;
+        for (const pw of pWords) {
+          if (lnNorm.includes(pw)) phraseHits++;
+        }
+        score += phraseHits * 3;
+        if (score <= 0) continue;
+        const lineRatio = i / totalL;
+        score -= Math.abs(lineRatio - targetRatio) * 2.5;
+        if (!best || score > best.score) best = { file: c.path, line: i + 1, score };
+      }
+    }
+    return best;
+  }
+
   async function handleWebPdfReverseJump(pageNum, xPt, yPt) {
     if (window.getSelection) window.getSelection().removeAllRanges();
-    if (!state.synctexData) {
-      toast('Aucune donnée SyncTeX. Cliquez sur « 💾 Enregistrer & Compiler » pour générer SyncTeX.', 3800);
+    const { word, phrase } = extractWordAtPdfPoint(pageNum, xPt, yPt);
+    if (state.synctexData) {
+      const hit = lookupWebSynctex(pageNum, xPt, yPt);
+      if (hit.ok) {
+        if (hit.file !== state.activeFile) await openFile(hit.file);
+        jumpWebToLine(hit.line, word);
+        if (state.dirty) toast(`SyncTeX → ${hit.file}:${hit.line} (PDF peut être décalé — recompilez pour actualiser)`, 3500);
+        else toast(`SyncTeX → ${hit.file}:${hit.line}`, 2000);
+        return;
+      }
+      if (hit.code === 'GENERATED_FILE') {
+        toast('Cette position provient d’un fichier généré et ne peut pas être éditée ici.', 3200);
+        return;
+      }
+    }
+    const textHit = await findLatexSourceLineByText(word, phrase, pageNum, state.pdfNumPages || 1);
+    if (textHit) {
+      if (textHit.file !== state.activeFile) await openFile(textHit.file);
+      jumpWebToLine(textHit.line, word);
+      toast(`↗ ${textHit.file} : ligne ${textHit.line}${word ? ` (« ${word} »)` : ''}`, 2200);
       return;
     }
-    const hit = lookupWebSynctex(pageNum, xPt, yPt);
-    if (!hit.ok) {
-      if (hit.code === 'GENERATED_FILE') toast('Cette position provient d’un fichier généré et ne peut pas être éditée ici.', 3500);
-      else toast('Aucune correspondance source trouvée à cet endroit.', 2600);
-      return;
-    }
-    if (hit.file !== state.activeFile) await openFile(hit.file);
-    jumpWebToLine(hit.line);
-    if (state.dirty) toast(`SyncTeX → ${hit.file}:${hit.line} (PDF peut être décalé — recompilez pour actualiser)`, 3800);
-    else toast(`SyncTeX → ${hit.file}:${hit.line}`, 2200);
+    toast('Aucune correspondance source trouvée à cet endroit.', 2400);
   }
 
   async function renderPdfWithPdfJs(bytes) {
@@ -5059,6 +5200,8 @@ jobs:
     try {
       window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
       const pdf = await window.pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
+      state.pdfNumPages = pdf.numPages;
+      state.pdfPageTexts = new Map();
       const wrap = $('pdf-pages-wrap');
       wrap.innerHTML = '';
       wrap.style.display = 'flex';
@@ -5087,11 +5230,28 @@ jobs:
         ctx.scale(dpr, dpr);
         await page.render({ canvasContext: ctx, viewport: vp }).promise;
 
+        try {
+          const tc = await page.getTextContent();
+          const pageH = baseVp.height;
+          const tItems = [];
+          for (const it of (tc.items || [])) {
+            if (!it.str || !it.str.trim()) continue;
+            const tx = it.transform || [1, 0, 0, 1, 0, 0];
+            const x = tx[4];
+            const y = pageH - tx[5];
+            const h = Math.max(8, Math.hypot(tx[2], tx[3]) || it.height || 10);
+            const w = Math.max(4, it.width || (it.str.length * h * 0.5));
+            tItems.push({ str: it.str, x, y, w, h });
+          }
+          state.pdfPageTexts.set(p, tItems);
+        } catch (_) {}
+
         const badge = document.createElement('div');
         badge.className = 'pdf-page-badge';
         badge.textContent = `${p} / ${pdf.numPages}`;
         card.appendChild(canvas);
         card.appendChild(badge);
+        card.title = 'Double-cliquez sur un mot pour aller à la ligne correspondante dans le code';
 
         const triggerJump = (clientX, clientY) => {
           const rect = canvas.getBoundingClientRect();
@@ -5190,7 +5350,7 @@ jobs:
     });
   }
 
-  async function waitAndLoadGitHubPdf(triggerTimeMs) {
+  async function waitAndLoadGitHubPdf(triggerTimeMs, silentUpgrade = false) {
     clearTimeout(state.pdfPollTimer);
     const repo = state.activeRepo.repo;
     let tries = 0;
@@ -5201,31 +5361,38 @@ jobs:
         const list = (runs.json && runs.json.workflow_runs) || [];
         const recent = list.find((r) => new Date(r.created_at).getTime() >= triggerTimeMs - 15000) || list[0];
         if (recent) {
-          if (recent.status === 'queued') $('pdf-status').textContent = `⏳ TeX Live en file (${tries * 4}s)…`;
-          else if (recent.status === 'in_progress') $('pdf-status').textContent = `⚙ Compilation TeX Live + figures (${tries * 4}s)…`;
-          else if (recent.status === 'completed') {
+          if (!silentUpgrade) {
+            if (recent.status === 'queued') $('pdf-status').textContent = `⏳ TeX Live en file (${tries * 4}s)…`;
+            else if (recent.status === 'in_progress') $('pdf-status').textContent = `⚙ Compilation TeX Live + figures (${tries * 4}s)…`;
+          }
+          if (recent.status === 'completed') {
             if (recent.conclusion === 'success') {
               const ok = await loadCompiledPdf(true);
-              if (ok) { toast('✓ PDF compilé avec toutes les figures !', 3000); return; }
-            } else {
+              if (ok) {
+                if (!silentUpgrade) toast('✓ PDF compilé avec toutes les figures !', 3000);
+                return;
+              }
+            } else if (!silentUpgrade) {
               $('pdf-status').textContent = '⚠ Erreur compilation TeX Live';
               await loadCompileErrorLog();
               return;
+            } else {
+              return;
             }
           }
-        } else {
+        } else if (!silentUpgrade) {
           $('pdf-status').textContent = `⚙ Compilation TeX Live (${tries * 4}s)…`;
         }
       } catch (_) {
-        $('pdf-status').textContent = `⚙ Compilation TeX Live (${tries * 4}s)…`;
+        if (!silentUpgrade) $('pdf-status').textContent = `⚙ Compilation TeX Live (${tries * 4}s)…`;
       }
       if (tries < 35) {
         state.pdfPollTimer = setTimeout(poll, 4000);
-      } else {
+      } else if (!silentUpgrade) {
         await loadCompiledPdf(true);
       }
     };
-    state.pdfPollTimer = setTimeout(poll, 4000);
+    state.pdfPollTimer = setTimeout(poll, silentUpgrade ? 8000 : 4000);
   }
 
   function pollCompiledPdf() {
@@ -5617,7 +5784,14 @@ jobs:
       $('pdf-frame-wrap').style.display = 'block';
       applyPdfZoom(state.pdfZoom);
       form.submit();
-      if (state.dirty) saveAndPushFile(true);
+      if (state.dirty) {
+        saveAndPushFile(true).then(() => {
+          if (state.activeRepo && state.activeRepo.canWrite) {
+            ensureCompileWorkflow().catch(() => {});
+            waitAndLoadGitHubPdf(Date.now(), true);
+          }
+        }).catch(() => {});
+      }
     } catch (e) {
       $('pdf-status').textContent = '⚠ Erreur compilation';
       showPdfErrorView([{ file: state.activeFile || 'main.tex', line: 1, message: e.message || 'Erreur inconnue' }], '', { allowForce: false });
