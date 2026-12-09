@@ -819,6 +819,10 @@ html[data-theme="light"] {
     font-size: 11px; font-weight: var(--fw-semibold); padding: 1px 7px;
     border-radius: var(--rad-pill); background: var(--bg-3); color: var(--text-2);
   }
+  .ui-ico {
+    width: 14px; height: 14px; flex-shrink: 0; stroke: currentColor; fill: none;
+    stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; display: inline-block; vertical-align: -2px;
+  }
   .proj-filter-bar {
     display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 2px 0 4px;
   }
@@ -1519,7 +1523,7 @@ html[data-theme="light"] {
     </div>
 
     <div id="banned-box" class="step-box" style="display:none;border-color:var(--danger);background:var(--danger-bg);color:var(--danger);">
-      <div class="step-title" style="color:var(--danger);">🚫 Accès suspendu</div>
+      <div class="step-title" style="color:var(--danger);display:inline-flex;align-items:center;gap:6px;"><svg class="ui-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>Accès suspendu</div>
       <div class="step-desc" id="banned-msg" style="color:var(--danger);">Votre compte GitHub a été banni de LaTeXNC par l’administrateur.</div>
     </div>
 
@@ -1527,12 +1531,12 @@ html[data-theme="light"] {
       <div class="step-title">Connectez-vous avec votre compte GitHub</div>
       <div class="step-desc" id="login-desc">Accédez immédiatement à votre <strong>espace privé personnel</strong> (stocké en privé sur votre propre GitHub), créez ou importez vos projets LaTeX (<code>.zip</code>, dossiers, modèles) et collaborez en direct avec d’autres membres LaTeXNC.</div>
       <div id="oauth-oneclick-box" style="display:none;flex-direction:column;gap:8px;">
-        <div><a class="btn btn-ol" id="btn-oauth-login" href="#">🔑 Se connecter avec GitHub</a></div>
+        <div><a class="btn btn-ol" id="btn-oauth-login" href="#"><svg class="ui-ico" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg> Se connecter avec GitHub</a></div>
         <div style="font-size:11.5px;color:var(--text-3);">Connexion officielle GitHub en 1 clic — vos projets privés restent 100 % privés sur votre compte.</div>
       </div>
       <div id="key-login-box" style="display:flex;flex-direction:column;gap:8px;">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <a class="btn" id="btn-gen-token" href="https://github.com/settings/tokens/new?scopes=repo,delete_repo,read:org,workflow&description=LaTeXNC+Web" target="_blank" rel="noopener">🔑 1. Obtenir ma clé d’accès GitHub</a>
+          <a class="btn" id="btn-gen-token" href="https://github.com/settings/tokens/new?scopes=repo,delete_repo,read:org,workflow&description=LaTeXNC+Web" target="_blank" rel="noopener"><svg class="ui-ico" viewBox="0 0 24 24"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg> 1. Obtenir ma clé d’accès GitHub</a>
           <span style="font-size:11.5px;color:var(--text-3);">(cliquez sur <strong>Generate token</strong> en bas de la page GitHub)</span>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1559,10 +1563,10 @@ html[data-theme="light"] {
     <span class="logo">NC</span>
     <strong>LaTeXNC</strong>
     <div class="tabs">
-      <button class="tab active" data-tab="projects">📁 Mes projets</button>
-      <button class="tab" data-tab="editor" id="tab-btn-editor" style="display:none !important;">📝 Éditeur</button>
-      <button class="tab" data-tab="requests" id="tab-btn-requests">🤝 Communauté &amp; Demandes <span class="badge" id="req-badge" style="display:none;">0</span></button>
-      <button class="tab" data-tab="admin" id="tab-btn-admin" style="display:none;">🛡 Modération</button>
+      <button class="tab active" data-tab="projects"><svg class="ui-ico" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> Mes projets</button>
+      <button class="tab" data-tab="editor" id="tab-btn-editor" style="display:none !important;">Éditeur</button>
+      <button class="tab" data-tab="requests" id="tab-btn-requests"><svg class="ui-ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Communauté &amp; Demandes <span class="badge" id="req-badge" style="display:none;">0</span></button>
+      <button class="tab" data-tab="admin" id="tab-btn-admin" style="display:none;"><svg class="ui-ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Modération</button>
     </div>
     <div class="spacer"></div>
     <div style="display:flex;align-items:center;gap:8px;">
@@ -1597,7 +1601,7 @@ html[data-theme="light"] {
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <input type="text" id="proj-search" placeholder="Rechercher un projet..." style="width:200px;height:30px;padding:0 10px;" />
-          <button class="btn btn-danger" id="btn-proj-bulk-del" style="display:none;">🗑 Supprimer la sélection (<span id="proj-sel-count">0</span>)</button>
+          <button class="btn btn-danger" id="btn-proj-bulk-del" style="display:none;"><svg class="ui-ico" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg> Supprimer (<span id="proj-sel-count">0</span>)</button>
           <button class="btn btn-ol" id="btn-new-shared-proj">+ Nouveau projet</button>
           <button class="btn" id="btn-refresh-projects">↻ Actualiser</button>
         </div>
@@ -1682,7 +1686,7 @@ html[data-theme="light"] {
       </div>
 
       <section class="editor-col" id="ed-code-col">
-        <div class="ro-banner" id="ro-banner">👁 <strong>Lecture seule</strong> — vous pouvez consulter les fichiers, voir l’historique et le PDF, mais pas modifier.</div>
+        <div class="ro-banner" id="ro-banner"><svg class="ui-ico" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> <strong>Lecture seule</strong> — vous pouvez consulter les fichiers, voir l’historique et le PDF, mais pas modifier.</div>
         <div class="ed-bar">
           <button class="ed-home-btn" id="btn-ed-home-collapsed" title="Retour à Mes projets (Accueil)" aria-label="Retour à Mes projets">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
@@ -1762,7 +1766,7 @@ html[data-theme="light"] {
         </div>
         <div class="ed-settings-pop" id="ed-settings-pop">
           <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:6px;border-bottom:1px solid var(--border-1);">
-            <strong style="font-size:12.5px;">⚙ Paramètres de l’éditeur</strong>
+            <strong style="font-size:12.5px;display:inline-flex;align-items:center;gap:6px;"><svg class="ui-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Paramètres de l’éditeur</strong>
           </div>
           <div class="ed-set-row">
             <span>Couleurs du code</span>
@@ -1861,7 +1865,7 @@ html[data-theme="light"] {
       <div class="card" style="margin-top:8px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
           <div>
-            <h3 style="margin:0;font-size:15px;">👥 Membres inscrits sur LaTeXNC — Demander à collaborer</h3>
+            <h3 style="margin:0;font-size:15px;display:inline-flex;align-items:center;gap:7px;"><svg class="ui-ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Membres inscrits sur LaTeXNC — Demander à collaborer</h3>
             <div style="font-size:12px;color:var(--text-2);">Cliquez sur un ou plusieurs profils GitHub inscrits sur LaTeXNC pour leur envoyer une demande de collaboration.</div>
           </div>
           <input type="text" id="dir-search" placeholder="Rechercher un profil GitHub..." style="width:230px;height:30px;padding:0 10px;" />
@@ -1869,7 +1873,7 @@ html[data-theme="light"] {
         <div class="profile-grid" id="dir-profiles-grid"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:6px;border-top:1px solid var(--border-1);">
           <input type="text" id="dir-req-msg" placeholder="Message optionnel (ex: Projet MATH-H-301, groupe 4)" style="flex:1;min-width:200px;" />
-          <button class="btn btn-ol" id="btn-send-collab-req" disabled>✉️ Envoyer une demande (<span id="dir-sel-cnt">0</span>)</button>
+          <button class="btn btn-ol" id="btn-send-collab-req" disabled><svg class="ui-ico" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> Envoyer une demande (<span id="dir-sel-cnt">0</span>)</button>
         </div>
       </div>
     </div>
@@ -1880,7 +1884,7 @@ html[data-theme="light"] {
     <div class="scroll-pad">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
         <div>
-          <h2 style="margin:0;font-size:17px;">🛡 Modération LaTeXNC (Administrateur)</h2>
+          <h2 style="margin:0;font-size:17px;display:inline-flex;align-items:center;gap:7px;"><svg class="ui-ico" style="width:17px;height:17px;" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Modération LaTeXNC (Administrateur)</h2>
           <div style="font-size:12px;color:var(--text-2);">Gérez les utilisateurs inscrits et bannissez/débannissez des comptes GitHub en cas d’abus. Vous seul disposez de ces droits.</div>
         </div>
         <button class="btn" id="btn-admin-refresh">↻ Actualiser</button>
@@ -1890,7 +1894,7 @@ html[data-theme="light"] {
           <input type="text" id="admin-search" placeholder="Filtrer les utilisateurs..." style="width:220px;" />
           <div class="spacer"></div>
           <input type="text" id="admin-ban-manual" placeholder="Bannir un @login GitHub..." style="width:220px;" />
-          <button class="btn btn-danger" id="btn-admin-ban-manual">🚫 Bannir</button>
+          <button class="btn btn-danger" id="btn-admin-ban-manual"><svg class="ui-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg> Bannir</button>
         </div>
       </div>
       <div id="admin-users-list" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -1902,7 +1906,7 @@ html[data-theme="light"] {
 <div class="modal-bg" id="collab-proj-modal">
   <div class="modal" style="max-width:600px;">
     <div class="modal-head">
-      <span>👥 Collaborateurs — <span id="cp-proj-name" class="notranslate" translate="no"></span></span>
+      <span style="display:inline-flex;align-items:center;gap:6px;"><svg class="ui-ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Collaborateurs — <span id="cp-proj-name" class="notranslate" translate="no"></span></span>
       <button class="btn btn-ghost" id="btn-cp-close" style="margin-left:auto;">✕</button>
     </div>
     <div class="modal-body" style="display:flex;flex-direction:column;gap:14px;">
@@ -1919,8 +1923,8 @@ html[data-theme="light"] {
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <input type="text" id="cp-add-login" placeholder="Login GitHub sélectionné ou saisi (ex: prenom-nom)" style="flex:1;min-width:180px;" />
           <select id="cp-add-perm">
-            <option value="pull">👁 Lecture seule</option>
-            <option value="push">✏️ Lecture &amp; Écriture</option>
+            <option value="pull">Lecture seule</option>
+            <option value="push">Lecture &amp; Écriture</option>
           </select>
           <button class="btn btn-ol" id="btn-cp-add">+ Inviter</button>
         </div>
@@ -1992,9 +1996,9 @@ html[data-theme="light"] {
       <button class="btn btn-ghost" id="btn-np-close" style="margin-left:auto;">✕</button>
     </div>
     <div class="modal-tabs" id="np-tabs">
-      <button class="modal-tab active" data-nptab="import">📂 Importer (.zip / dossier / fichiers)</button>
-      <button class="modal-tab" data-nptab="paste">📝 Coller du code</button>
-      <button class="modal-tab" data-nptab="template">📄 Nouveau modèle</button>
+      <button class="modal-tab active" data-nptab="import"><svg class="ui-ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Importer (.zip / dossier / fichiers)</button>
+      <button class="modal-tab" data-nptab="paste"><svg class="ui-ico" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg> Coller du code</button>
+      <button class="modal-tab" data-nptab="template"><svg class="ui-ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Nouveau modèle</button>
     </div>
     <div class="modal-body" style="display:flex;flex-direction:column;gap:12px;">
       <div style="display:flex;flex-direction:column;gap:4px;">
@@ -2004,7 +2008,7 @@ html[data-theme="light"] {
 
       <div id="np-panel-import" style="display:flex;flex-direction:column;gap:10px;">
         <div id="np-dropzone" style="border:2px dashed var(--border-2);border-radius:var(--rad-lg);padding:22px 16px;text-align:center;cursor:pointer;background:var(--bg-2);color:var(--text-2);">
-          <div style="font-weight:700;color:var(--text-1);margin-bottom:4px;">📦 Glissez une archive <code>.zip</code> Overleaf, un dossier ou des fichiers ici</div>
+          <div style="font-weight:700;color:var(--text-1);margin-bottom:4px;display:inline-flex;align-items:center;gap:6px;"><svg class="ui-ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Glissez une archive <code>.zip</code> Overleaf, un dossier ou des fichiers ici</div>
           <div style="font-size:12px;">ou cliquez pour sélectionner (<code>.tex</code>, <code>.bib</code>, <code>.cls</code>, images, <code>.zip</code>)</div>
         </div>
         <input type="file" id="np-file-input" multiple style="display:none;" />
@@ -2490,17 +2494,17 @@ html[data-theme="light"] {
     if (!r.isOwner) return;
     const menu = $('tree-ctx-menu');
     const items = [
-      { label: '👥 Collaborateurs', fn: () => openProjectCollabsModal(r) },
-      { label: '✎ Renommer', fn: () => renameWebProject(r) },
+      { label: 'Collaborateurs', ico: '<svg class="ui-ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>', fn: () => openProjectCollabsModal(r) },
+      { label: 'Renommer', ico: '<svg class="ui-ico" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>', fn: () => renameWebProject(r) },
       { sep: true },
-      { label: '🗑 Supprimer', danger: true, fn: () => openDeleteProjectsModal([r]) },
+      { label: 'Supprimer', ico: '<svg class="ui-ico" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>', danger: true, fn: () => openDeleteProjectsModal([r]) },
     ];
     menu.innerHTML = '';
     for (const it of items) {
       if (it.sep) { const s = document.createElement('div'); s.className = 'ctx-sep'; menu.appendChild(s); continue; }
       const b = document.createElement('button');
       b.className = 'ctx-item' + (it.danger ? ' danger' : '');
-      b.textContent = it.label;
+      b.innerHTML = `${it.ico || ''}<span>${esc(it.label)}</span>`;
       b.onclick = () => { closeTreeCtxMenu(); it.fn(); };
       menu.appendChild(b);
     }
@@ -2542,9 +2546,9 @@ html[data-theme="light"] {
       <div>${r.isOwner ? `<input type="checkbox" class="proj-chk" ${checked ? 'checked' : ''} title="Sélectionner" />` : ''}</div>
       <div class="proj-title-link" title="${esc(label)}">
         <span class="notranslate" translate="no" style="overflow:hidden;text-overflow:ellipsis;">${esc(label)}</span>
-        ${r.isOwner && r.collabCount === 0 ? `<span class="pill pill-priv" style="font-size:10px;padding:1px 7px;">🔒 Privé</span>` : ''}
-        ${r.isOwner && r.collabCount > 0 ? `<span class="pill pill-owner" style="font-size:10px;padding:1px 7px;">👥 Partagé · ${r.collabCount}</span>` : ''}
-        ${!r.isOwner ? `<span class="pill ${r.canWrite ? 'pill-write' : 'pill-read'}" style="font-size:10px;padding:1px 7px;">🤝 Partagé · ${r.canWrite ? '✏️' : '👁'}</span>` : ''}
+        ${r.isOwner && r.collabCount === 0 ? `<span class="pill pill-priv" style="font-size:10px;padding:1px 7px;display:inline-flex;align-items:center;gap:4px;"><svg class="ui-ico" style="width:11px;height:11px;" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Privé</span>` : ''}
+        ${r.isOwner && r.collabCount > 0 ? `<span class="pill pill-owner" style="font-size:10px;padding:1px 7px;display:inline-flex;align-items:center;gap:4px;"><svg class="ui-ico" style="width:11px;height:11px;" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Partagé · ${r.collabCount}</span>` : ''}
+        ${!r.isOwner ? `<span class="pill ${r.canWrite ? 'pill-write' : 'pill-read'}" style="font-size:10px;padding:1px 7px;display:inline-flex;align-items:center;gap:4px;"><svg class="ui-ico" style="width:11px;height:11px;" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>${r.canWrite ? 'Partagé · Édition' : 'Partagé · Lecture'}</span>` : ''}
       </div>
       <div class="proj-owner-cell notranslate" translate="no">${esc(ownerTxt)}</div>
       <div class="proj-mod-cell" title="${esc(exactDt)}">${esc(relTime)} ${byWord} <span class="notranslate" translate="no">${esc(lastWho)}</span></div>
@@ -2603,15 +2607,15 @@ html[data-theme="light"] {
     const fbar = document.createElement('div');
     fbar.className = 'proj-filter-bar';
     const filters = [
-      { id: 'all', label: 'Tous', cnt: cntAll },
-      { id: 'private', label: '🔒 Privés', cnt: cntPriv },
-      { id: 'owned_shared', label: '👥 Partagés par moi', cnt: cntOwnedSh },
-      { id: 'shared_with_me', label: '🤝 Partagés avec moi', cnt: cntWithMe },
+      { id: 'all', ico: '', label: 'Tous', cnt: cntAll },
+      { id: 'private', ico: '<svg class="ui-ico" style="width:12px;height:12px;" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>', label: 'Privés', cnt: cntPriv },
+      { id: 'owned_shared', ico: '<svg class="ui-ico" style="width:12px;height:12px;" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>', label: 'Partagés par moi', cnt: cntOwnedSh },
+      { id: 'shared_with_me', ico: '<svg class="ui-ico" style="width:12px;height:12px;" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>', label: 'Partagés avec moi', cnt: cntWithMe },
     ];
     for (const f of filters) {
       const b = document.createElement('button');
       b.className = 'proj-fpill' + (projFilterMode === f.id ? ' active' : '');
-      b.innerHTML = `<span>${f.label}</span><span class="cnt">${f.cnt}</span>`;
+      b.innerHTML = `${f.ico}<span>${f.label}</span><span class="cnt">${f.cnt}</span>`;
       b.onclick = () => { projFilterMode = f.id; renderProjectsList(); };
       fbar.appendChild(b);
     }
