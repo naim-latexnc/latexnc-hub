@@ -1201,26 +1201,57 @@ html[data-theme="light"] {
     border-bottom: 1px solid var(--warn-border); color: var(--warn);
     font-size: var(--text-sm);
   }
+  /* Overleaf 2025 Compact File Tab Strip + Single-Row Icon Formatting Bar */
   .ed-bar {
-    display: flex; align-items: center; gap: 5px;
-    min-height: var(--dim-ed-toolbar-h); padding: 4px 10px;
-    background: var(--bg-toolbar); border-bottom: 1px solid var(--border-1);
-    flex-wrap: wrap;
+    display: flex; align-items: center; gap: 6px;
+    height: 32px; padding: 0 10px 0 0;
+    background: var(--bg-2); border-bottom: 1px solid var(--border-1);
+    flex-wrap: nowrap; overflow: hidden; flex-shrink: 0;
+  }
+  .ed-file-tab {
+    display: inline-flex; align-items: center; gap: 6px; height: 100%;
+    padding: 0 12px; background: var(--bg-toolbar); border-right: 1px solid var(--border-1);
+    color: var(--text-1); font-size: 12px; max-width: 260px; flex-shrink: 0;
+  }
+  .ed-file-tab #active-file-label {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .ed-fmt-bar {
-    display: flex; align-items: center; gap: 2px; padding: 3px 8px;
+    display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 8px;
     background: var(--bg-toolbar); border-bottom: 1px solid var(--border-1);
-    flex-wrap: wrap; position: relative;
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex-shrink: 0; position: relative;
   }
+  .ed-fmt-bar::-webkit-scrollbar { display: none; }
+  .ed-fmt-tools { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
   .ed-fmt-bar .fmt-btn {
-    height: 26px; min-width: 26px; padding: 0 6px; border: 1px solid transparent;
+    height: 28px; min-width: 28px; padding: 0 5px; border: 1px solid transparent;
     border-radius: var(--rad-sm); background: transparent; color: var(--text-2);
-    font-size: 12px; font-weight: var(--fw-semibold); cursor: pointer;
+    font-size: 12.5px; font-weight: var(--fw-semibold); cursor: pointer; flex-shrink: 0;
     display: inline-flex; align-items: center; justify-content: center;
     transition: background var(--tr-fast), color var(--tr-fast);
   }
   .ed-fmt-bar .fmt-btn:hover { background: var(--bg-surface-hover); color: var(--text-1); }
-  .ed-fmt-bar .fmt-sep { width: 1px; height: 16px; background: var(--border-2); margin: 0 4px; }
+  .ed-fmt-bar .fmt-btn.active { background: var(--ol-green-soft); color: var(--ol-green-text); }
+  .ed-fmt-bar .fmt-sep { width: 1px; height: 18px; background: var(--border-2); margin: 0 4px; flex-shrink: 0; }
+  .ed-fmt-bar .fmt-sel {
+    height: 26px; padding: 0 4px; font-size: 12px; font-weight: var(--fw-semibold);
+    background: transparent; border: 1px solid transparent; border-radius: var(--rad-sm);
+    color: var(--text-2); cursor: pointer; flex-shrink: 0; max-width: 64px;
+  }
+  .ed-fmt-bar .fmt-sel:hover, .ed-fmt-bar .fmt-sel:focus {
+    background: var(--bg-surface-hover); color: var(--text-1); border-color: var(--border-2);
+  }
+  .ed-settings-pop {
+    display: none; position: fixed; z-index: var(--z-popover); width: 268px; padding: 12px 14px;
+    background: var(--bg-surface); border: 1px solid var(--border-2); border-radius: var(--rad-lg);
+    box-shadow: var(--shadow-lg); flex-direction: column; gap: 10px;
+  }
+  .ed-settings-pop.open { display: flex; }
+  .ed-set-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 12px; color: var(--text-2);
+  }
+  .ed-set-row select { height: 28px; padding: 0 8px; font-size: 12px; flex: 1; max-width: 155px; }
   .web-sym-pop {
     display: none; position: fixed; z-index: var(--z-popover); width: 260px; padding: 8px;
     background: var(--bg-surface); border: 1px solid var(--border-2); border-radius: var(--rad-lg);
@@ -1616,10 +1647,16 @@ html[data-theme="light"] {
       <section class="editor-col" id="ed-code-col">
         <div class="ro-banner" id="ro-banner">👁 <strong>Lecture seule</strong> — vous pouvez consulter les fichiers, voir l’historique et le PDF, mais pas modifier.</div>
         <div class="ed-bar">
-          <button class="btn btn-ghost" id="btn-undo" title="Annuler (Ctrl+Z)" style="width:28px;padding:0;font-size:15px;">↶</button>
-          <button class="btn btn-ghost" id="btn-redo" title="Rétablir (Ctrl+Y)" style="width:28px;padding:0;font-size:15px;">↷</button>
+          <div class="ed-file-tab">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;opacity:.75;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <strong id="active-file-label" class="notranslate" translate="no" style="font-family:var(--font-mono);font-size:12px;">—</strong>
+            <span id="dirty-indicator" style="display:none;color:var(--warn);font-size:11px;font-weight:700;">●</span>
+          </div>
+          <span id="save-status" style="font-size:11px;color:var(--text-3);white-space:nowrap;">✓ Enregistré</span>
+          <div class="spacer"></div>
+          <div class="live-peers" id="live-peers" title="Collaborateurs connectés en direct"></div>
           <button class="btn-hist-icon" id="btn-history-toggle" title="Historique des versions" aria-label="Historique des versions">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
               <path d="M3 3v5h5"/>
               <path d="M12 7v5l3.5 2"/>
@@ -1632,58 +1669,88 @@ html[data-theme="light"] {
               <path d="M12 22V12"/>
             </svg>
           </button>
-          <strong id="active-file-label" class="notranslate" translate="no" style="font-family:var(--font-mono);font-size:12px;margin-left:4px;">—</strong>
-          <span id="dirty-indicator" style="display:none;color:var(--warn);font-size:11px;font-weight:700;">●</span>
-          <span id="save-status" style="font-size:11px;color:var(--text-3);">✓ Enregistré</span>
-          <div class="spacer"></div>
-          <div class="live-peers" id="live-peers" title="Collaborateurs connectés en direct"></div>
-          <div class="zoom-mini" title="Zoom indépendant du code (ou Ctrl + Molette)">
-            <button id="btn-code-zout" title="Réduire la police du code">A−</button>
-            <span id="code-zoom-lbl">100%</span>
-            <button id="btn-code-zin" title="Agrandir la police du code">A+</button>
-          </div>
-          <button class="btn btn-math-tog on notranslate" translate="no" id="btn-autoclose-toggle" title="Fermeture auto des paires ({}, [], (), $$, \begin) : activée">{}</button>
-          <button class="btn btn-math-tog on notranslate" translate="no" id="btn-math-preview-toggle" title="Aperçu math (Math preview) : activé">Σ</button>
-          <select id="ed-theme-sel" title="Thème de l'éditeur de code (indépendant du thème global)" style="height:28px;padding:0 8px;font-size:11.5px;">
-            <option value="light">Éditeur : Overleaf Blanc</option>
-            <option value="dark">Éditeur : Overleaf Sombre</option>
-            <option value="monokai">Éditeur : Monokai</option>
-            <option value="solarized">Éditeur : Solarized</option>
-            <option value="nord">Éditeur : Nord</option>
-            <option value="dracula">Éditeur : Dracula</option>
-          </select>
         </div>
         <div class="ed-fmt-bar" id="ed-fmt-bar">
-          <select id="web-style-sel" title="Insérer une section / titre" style="height:26px;padding:0 6px;font-size:11.5px;max-width:105px;">
-            <option value="">Style...</option>
-            <option value="section">Section</option>
-            <option value="subsection">Subsection</option>
-            <option value="subsubsection">Subsubsection</option>
-            <option value="paragraph">Paragraphe</option>
-            <option value="chapter">Chapitre</option>
-          </select>
-          <div class="fmt-sep"></div>
-          <button class="fmt-btn" id="wfmt-bold" title="Gras (Ctrl+B)"><strong>B</strong></button>
-          <button class="fmt-btn" id="wfmt-italic" title="Italique (Ctrl+I)"><em>I</em></button>
-          <button class="fmt-btn" id="wfmt-link" title="Insérer un lien (\href)">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <div class="ed-fmt-tools" id="ed-fmt-tools">
+            <button class="fmt-btn" id="btn-undo" title="Annuler (Ctrl+Z)" style="font-size:15px;">↶</button>
+            <button class="fmt-btn" id="btn-redo" title="Rétablir (Ctrl+Y)" style="font-size:15px;">↷</button>
+            <div class="fmt-sep"></div>
+            <select class="fmt-sel" id="web-style-sel" title="Insérer une section / titre (TT)">
+              <option value="">TT</option>
+              <option value="section">Section</option>
+              <option value="subsection">Subsection</option>
+              <option value="subsubsection">Subsubsection</option>
+              <option value="paragraph">Paragraphe</option>
+              <option value="chapter">Chapitre</option>
+            </select>
+            <div class="fmt-sep"></div>
+            <button class="fmt-btn" id="wfmt-bold" title="Gras (Ctrl+B)" style="font-size:13.5px;"><strong>B</strong></button>
+            <button class="fmt-btn" id="wfmt-italic" title="Italique (Ctrl+I)" style="font-size:13.5px;font-family:Georgia,serif;"><em>I</em></button>
+            <div class="fmt-sep"></div>
+            <button class="fmt-btn" id="wfmt-math-in" title="Math en ligne ($...$)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="7" y1="9" x2="11" y2="9"/><line x1="9" y1="7" x2="9" y2="11"/><line x1="13" y1="9" x2="17" y2="9"/><line x1="7" y1="15" x2="11" y2="15"/><line x1="13" y1="14" x2="17" y2="14"/><line x1="13" y1="17" x2="17" y2="17"/></svg>
+            </button>
+            <button class="fmt-btn notranslate" translate="no" id="wfmt-math-blk" title="Équation en bloc (\[...\])">∑</button>
+            <button class="fmt-btn notranslate" translate="no" id="wfmt-sym" title="Palette de symboles LaTeX" style="font-size:14px;">Ω</button>
+            <div class="fmt-sep"></div>
+            <button class="fmt-btn" id="wfmt-link" title="Insérer un lien (\href)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            </button>
+            <button class="fmt-btn" id="wfmt-ref" title="Référence croisée (\ref)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+            </button>
+            <button class="fmt-btn" id="wfmt-cite" title="Citation (\cite)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            </button>
+            <button class="fmt-btn" id="wfmt-fig" title="Insérer une figure">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            </button>
+            <button class="fmt-btn" id="wfmt-tbl" title="Insérer un tableau">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+            </button>
+            <div class="fmt-sep"></div>
+            <button class="fmt-btn" id="wfmt-ul" title="Liste à puces (itemize)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1.2" fill="currentColor"/><circle cx="4" cy="12" r="1.2" fill="currentColor"/><circle cx="4" cy="18" r="1.2" fill="currentColor"/></svg>
+            </button>
+            <button class="fmt-btn" id="wfmt-ol" title="Liste numérotée (enumerate)" style="font-size:11.5px;">1≡</button>
+            <button class="fmt-btn notranslate" translate="no" id="wfmt-cmt" title="Commenter / décommenter (Ctrl+/)">%</button>
+          </div>
+          <div class="spacer"></div>
+          <button class="fmt-btn" id="btn-ed-settings" title="Paramètres de l'éditeur (Couleurs du code, Zoom, Aperçu math)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           </button>
-          <div class="fmt-sep"></div>
-          <button class="fmt-btn notranslate" translate="no" id="wfmt-ref" title="Référence croisée (\ref)">#Ref</button>
-          <button class="fmt-btn notranslate" translate="no" id="wfmt-cite" title="Citation (\cite)">@Cite</button>
-          <button class="fmt-btn" id="wfmt-fig" title="Insérer une figure">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-          </button>
-          <button class="fmt-btn" id="wfmt-tbl" title="Insérer un tableau">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
-          </button>
-          <div class="fmt-sep"></div>
-          <button class="fmt-btn notranslate" translate="no" id="wfmt-math-in" title="Math en ligne ($...$)">$x$</button>
-          <button class="fmt-btn notranslate" translate="no" id="wfmt-math-blk" title="Équation bloc">∑</button>
-          <button class="fmt-btn" id="wfmt-ul" title="Liste à puces (itemize)">•≡</button>
-          <button class="fmt-btn" id="wfmt-ol" title="Liste numérotée (enumerate)">1≡</button>
-          <button class="fmt-btn notranslate" translate="no" id="wfmt-sym" title="Palette de symboles LaTeX">Ω</button>
-          <button class="fmt-btn notranslate" translate="no" id="wfmt-cmt" title="Commenter / décommenter (Ctrl+/)">%</button>
+        </div>
+        <div class="ed-settings-pop" id="ed-settings-pop">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:6px;border-bottom:1px solid var(--border-1);">
+            <strong style="font-size:12.5px;">⚙ Paramètres de l’éditeur</strong>
+          </div>
+          <div class="ed-set-row">
+            <span>Couleurs du code</span>
+            <select id="ed-theme-sel" title="Thème de l'éditeur de code (indépendant du thème global)">
+              <option value="light">Overleaf Blanc</option>
+              <option value="dark">Overleaf Sombre</option>
+              <option value="monokai">Monokai</option>
+              <option value="solarized">Solarized</option>
+              <option value="nord">Nord</option>
+              <option value="dracula">Dracula</option>
+            </select>
+          </div>
+          <div class="ed-set-row">
+            <span>Zoom du code</span>
+            <div class="zoom-mini" title="Zoom indépendant du code (ou Ctrl + Molette)">
+              <button id="btn-code-zout" title="Réduire la police du code">A−</button>
+              <span id="code-zoom-lbl">100%</span>
+              <button id="btn-code-zin" title="Agrandir la police du code">A+</button>
+            </div>
+          </div>
+          <div class="ed-set-row">
+            <span>Fermeture auto des paires</span>
+            <button class="btn btn-math-tog on notranslate" translate="no" id="btn-autoclose-toggle" title="Fermeture auto des paires ({}, [], (), $$, \begin)">{}</button>
+          </div>
+          <div class="ed-set-row">
+            <span>Aperçu math au survol</span>
+            <button class="btn btn-math-tog on notranslate" translate="no" id="btn-math-preview-toggle" title="Aperçu math (Math preview)">Σ</button>
+          </div>
         </div>
         <div class="web-sym-pop notranslate" translate="no" id="web-sym-pop">
           <div class="web-sym-grid" id="web-sym-grid"></div>
@@ -3271,7 +3338,7 @@ jobs:
     const ro = !(state.activeRepo && state.activeRepo.canWrite);
     $('ro-banner').style.display = ro ? 'flex' : 'none';
     $('code-editor').readOnly = ro;
-    if ($('ed-fmt-bar')) $('ed-fmt-bar').style.display = ro ? 'none' : 'flex';
+    if ($('ed-fmt-tools')) $('ed-fmt-tools').style.display = ro ? 'none' : 'inline-flex';
     if ($('btn-undo')) $('btn-undo').style.display = ro ? 'none' : 'inline-flex';
     if ($('btn-redo')) $('btn-redo').style.display = ro ? 'none' : 'inline-flex';
     if ($('btn-tree-plus')) $('btn-tree-plus').style.display = ro ? 'none' : 'inline-flex';
@@ -4690,7 +4757,21 @@ jobs:
     pop.style.left = `${Math.max(8, Math.min(window.innerWidth - 270, r.left))}px`;
     pop.style.top = `${r.bottom + 4}px`;
   };
-  document.addEventListener('click', (e) => { if (!e.target.closest('#web-sym-pop') && !e.target.closest('#wfmt-sym')) { const p = $('web-sym-pop'); if (p) p.classList.remove('open'); } });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#web-sym-pop') && !e.target.closest('#wfmt-sym')) { const p = $('web-sym-pop'); if (p) p.classList.remove('open'); }
+    if (!e.target.closest('#ed-settings-pop') && !e.target.closest('#btn-ed-settings')) { const s = $('ed-settings-pop'); if (s) s.classList.remove('open'); const b = $('btn-ed-settings'); if (b) b.classList.remove('active'); }
+  });
+  if ($('btn-ed-settings')) $('btn-ed-settings').onclick = (e) => {
+    e.stopPropagation();
+    const pop = $('ed-settings-pop');
+    const r = e.currentTarget.getBoundingClientRect();
+    const open = pop.classList.toggle('open');
+    e.currentTarget.classList.toggle('active', open);
+    if (open) {
+      pop.style.left = `${Math.max(8, Math.min(window.innerWidth - 278, r.right - 268))}px`;
+      pop.style.top = `${r.bottom + 6}px`;
+    }
+  };
 
   function scheduleAutoSave() {
     if (!state.activeRepo || !state.activeRepo.canWrite) return;
