@@ -1764,11 +1764,8 @@ html[data-theme="light"] {
       <div id="np-panel-template" style="display:none;flex-direction:column;gap:8px;">
         <label style="font-size:12px;font-weight:600;color:var(--text-2);">Modèle de départ</label>
         <select id="np-template-sel">
-          <option value="article">Article scientifique (amsmath, graphicx)</option>
-          <option value="report">Rapport / Mémoire (chapitres, table des matières)</option>
-          <option value="beamer">Présentation Beamer (slides Warsaw)</option>
-          <option value="letter">Lettre / Document formel</option>
-          <option value="blank">Document minimal vide</option>
+          <option value="ulb">Rapport ULB</option>
+          <option value="beamer_warsaw">Beamer Warsaw</option>
         </select>
       </div>
     </div>
@@ -1891,7 +1888,7 @@ html[data-theme="light"] {
     };
     if (state.token) headers.Authorization = `Bearer ${state.token}`;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
-    const res = await fetch(url, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
+    const res = await fetch(url, { method, headers, cache: 'no-store', body: body !== undefined ? JSON.stringify(body) : undefined });
     const text = await res.text();
     let json = null;
     try { json = text ? JSON.parse(text) : null; } catch (_) {}
@@ -2366,7 +2363,10 @@ html[data-theme="light"] {
       }
     }
     if (deleted) {
-      await loadRepos();
+      const delSet = new Set(list.filter((r) => !permFailed.some((p) => p.r.fullName === r.fullName)).map((r) => r.fullName));
+      state.repos = (state.repos || []).filter((r) => !delSet.has(r.fullName));
+      if (state.selectedRepos) delSet.forEach((k) => state.selectedRepos.delete(k));
+      renderProjectsList();
       toast(`✓ ${deleted} projet(s) supprimé(s)`);
     }
     if (permFailed.length) {
@@ -2402,7 +2402,12 @@ html[data-theme="light"] {
             hidden++;
           } catch (err) { toast(`Erreur archivage : ${err.message}`, 4500); }
         }
-        if (hidden) { await loadRepos(); toast(`✓ ${hidden} projet(s) retiré(s) de LaTeXNC`); }
+        if (hidden) {
+          const hidSet = new Set(permFailed.map((p) => p.r.fullName));
+          state.repos = (state.repos || []).filter((r) => !hidSet.has(r.fullName));
+          renderProjectsList();
+          toast(`✓ ${hidden} projet(s) retiré(s) de LaTeXNC`);
+        }
       };
     }
   };
@@ -2535,20 +2540,151 @@ jobs:
   }
 
   function getTemplateContent(kind, title) {
-    const author = (state.user && state.user.login) || 'Auteur';
-    if (kind === 'report') {
-      return `\\documentclass[12pt,a4paper]{report}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage[french]{babel}\n\\usepackage{amsmath,amssymb,graphicx}\n\n\\title{${title}}\n\\author{${author}}\n\\date{\\today}\n\n\\begin{document}\n\\maketitle\n\\tableofcontents\n\n\\chapter{Introduction}\nContexte et objectifs du rapport.\n\n\\chapter{Méthodologie}\nDéveloppements théoriques et numériques.\n\n\\end{document}\n`;
+    const author = (state.user && (state.user.name || state.user.login)) || 'Auteur';
+    if (kind === 'ulb') {
+      return [
+        '\\documentclass[12pt,a4paper]{ULBreport}',
+        '\\usepackage[utf8]{inputenc}',
+        '\\graphicspath{ {./Pictures/} }',
+        '\\sceau{Pictures/sceauULB.jpg}',
+        '',
+        '\\usepackage{multirow}',
+        '\\usepackage{verbatim}',
+        '\\usepackage{array}',
+        '\\usepackage{booktabs}',
+        '\\usepackage{longtable}',
+        '\\usepackage{subcaption}',
+        '\\usepackage{siunitx}',
+        '\\usepackage{float}',
+        '\\usepackage{tcolorbox}',
+        '',
+        '\\definecolor{myblue}{RGB}{216,230,250}',
+        '\\definecolor{mygreen}{RGB}{213,232,212}',
+        '',
+        '\\newcommand{\\dd}[1]{\\mathrm{d}#1}',
+        '\\newcommand{\\avec}[0]{\\hspace{0.2cm}\\text{avec :}\\hspace{0.2cm}}',
+        '\\newcommand{\\ou}[0]{\\hspace{0.2cm}\\text{d\'o\\`u : }\\hspace{0.2cm}}',
+        '\\newcommand{\\et}[0]{\\hspace{0.2cm}\\text{et}\\hspace{0.2cm}}',
+        '\\newcommand{\\mtxt}[1]{\\hspace{0.2cm}\\text{#1}}',
+        '',
+        '\\newcommand{\\insererImage}[4][width=0.7\\textwidth]{%',
+        '    \\begin{figure}[H]',
+        '        \\centering',
+        '        \\includegraphics[#1]{#2}',
+        '        \\caption{#3}',
+        '        \\label{#4}',
+        '    \\end{figure}%',
+        '}',
+        '',
+        '\\begin{document}',
+        '',
+        '\\titleULB{',
+        `    title={${title}},`,
+        '    studies={IRCI - BA2},',
+        '    course={CODE-H-XXX},',
+        `    author={\\textit{Auteurs :} \\\\ ${author}},`,
+        '    date={\\textbf{Année Académique :} \\\\ 2025 - 2026},',
+        '    teacher={\\textit{Superviseur :} \\\\ Nom Prénom},',
+        '    logo={Pictures/logo-polytech.jpg},',
+        '    manyAuthor',
+        '}',
+        '',
+        '\\end{document}',
+        '',
+      ].join('\n');
     }
-    if (kind === 'beamer') {
-      return `\\documentclass[10pt]{beamer}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage[french]{babel}\n\\usepackage{amsmath,amssymb,graphicx}\n\\usetheme{Warsaw}\n\n\\title{${title}}\n\\author{${author}}\n\\date{\\today}\n\n\\begin{document}\n\\begin{frame}\\titlepage\\end{frame}\n\\begin{frame}{Introduction}\n\\begin{itemize}\n  \\item Point clé 1\n  \\item Point clé 2\n\\end{itemize}\n\\end{frame}\n\\end{document}\n`;
-    }
-    if (kind === 'letter') {
-      return `\\documentclass[11pt,a4paper]{letter}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage[french]{babel}\n\\signature{${author}}\n\\begin{document}\n\\begin{letter}{Destinataire}\n\\opening{Madame, Monsieur,}\n\nVeuillez trouver ci-joint...\n\n\\closing{Cordialement,}\n\\end{letter}\n\\end{document}\n`;
-    }
-    if (kind === 'blank') {
-      return `\\documentclass{article}\n\\begin{document}\n\n\\end{document}\n`;
-    }
-    return `\\documentclass[12pt,a4paper]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T1]{fontenc}\n\\usepackage[french]{babel}\n\\usepackage{amsmath,amssymb,graphicx}\n\n\\title{${title}}\n\\author{${author}}\n\\date{\\today}\n\n\\begin{document}\n\\maketitle\n\n\\section{Introduction}\nCommencez votre document LaTeX collaboratif ici.\n\n\\end{document}\n`;
+    return [
+      '\\documentclass[10pt]{beamer}',
+      '',
+      '\\usepackage[utf8]{inputenc}',
+      '\\usepackage[T1]{fontenc}',
+      '\\usepackage[french]{babel}',
+      '\\usepackage{mathptmx}',
+      '\\usepackage{amsmath,amssymb}',
+      '\\usepackage{graphicx}',
+      '\\usepackage{booktabs}',
+      '\\usepackage{array}',
+      '\\usepackage{xcolor}',
+      '',
+      '% Thème scientifique classique ULB (Warsaw + serif)',
+      '\\usetheme{Warsaw}',
+      '\\usefonttheme{serif}',
+      '\\setbeamertemplate{navigation symbols}{}',
+      '',
+      '% Pied de page propre Warsaw + numérotation',
+      '\\defbeamertemplate*{footline}{warsaw numbered}',
+      '{%',
+      '  \\leavevmode%',
+      '  \\hbox{%',
+      '  \\begin{beamercolorbox}[wd=.42\\paperwidth,ht=2.25ex,dp=1ex,right]{author in head/foot}%',
+      '    \\usebeamerfont{author in head/foot}\\insertshortauthor\\hspace*{2ex}',
+      '  \\end{beamercolorbox}%',
+      '  \\begin{beamercolorbox}[wd=.48\\paperwidth,ht=2.25ex,dp=1ex,left]{title in head/foot}%',
+      '    \\usebeamerfont{title in head/foot}\\hspace*{2ex}\\insertshorttitle',
+      '  \\end{beamercolorbox}%',
+      '  \\begin{beamercolorbox}[wd=.10\\paperwidth,ht=2.25ex,dp=1ex,right]{title in head/foot}%',
+      '    \\usebeamerfont{title in head/foot}\\insertframenumber/\\inserttotalframenumber\\hspace*{1.5ex}',
+      '  \\end{beamercolorbox}}%',
+      '  \\vskip0pt%',
+      '}',
+      '\\setbeamertemplate{footline}[warsaw numbered]',
+      '',
+      '\\definecolor{ulbblue}{RGB}{30,50,150}',
+      '\\definecolor{okgreen}{RGB}{20,115,40}',
+      '\\definecolor{warnred}{RGB}{185,30,30}',
+      '',
+      `\\title[CODE-H-XXX --- Projet]{${title}\\\\Sous-titre \\'eventuel}`,
+      `\\author[${author}]{${author}}`,
+      '\\institute[ULB --- Polytech]{CODE-H-XXX --- Intitul\\\'e du cours\\\\\\\'Ecole Polytechnique de Bruxelles --- ULB}',
+      '\\date{\\today}',
+      '',
+      '\\begin{document}',
+      '',
+      '\\begin{frame}',
+      '  \\titlepage',
+      '\\end{frame}',
+      '',
+      '\\section{Mod\\`ele \\& m\\\'ethode}',
+      '\\begin{frame}{Probl\\\'ematique et mod\\`ele}',
+      '  \\begin{columns}[c]',
+      '    \\begin{column}{0.48\\textwidth}',
+      '      \\begin{block}{Hypoth\\`eses principales}',
+      '        \\begin{itemize}\\small',
+      '          \\item Premier point cl\\\'e du mod\\`ele',
+      '          \\item Conditions aux limites / contraintes',
+      '          \\item Param\\`etres de simulation',
+      '        \\end{itemize}',
+      '      \\end{block}',
+      '    \\end{column}',
+      '    \\begin{column}{0.48\\textwidth}',
+      '      \\begin{block}{Formulation math\\\'ematique}',
+      '        \\setlength{\\abovedisplayskip}{3pt}\\setlength{\\belowdisplayskip}{5pt}',
+      '        \\[',
+      '          -\\Delta u = f(x,y) \\quad \\text{sur } \\Omega',
+      '        \\]',
+      '        {\\footnotesize Ajoutez ici vos \\\'equations ou figures (\\texttt{figures/...}).}',
+      '      \\end{block}',
+      '    \\end{column}',
+      '  \\end{columns}',
+      '\\end{frame}',
+      '',
+      '\\section{R\\\'esultats}',
+      '\\begin{frame}{R\\\'esultats principaux}',
+      '  \\begin{center}',
+      '    \\begin{tabular}{@{}lcc@{}}',
+      '      \\toprule',
+      '      \\textbf{M\\\'ethode} & \\textbf{Pr\\\'ecision} & \\textbf{Temps CPU} \\\\',
+      '      \\midrule',
+      '      Approche A & $98{,}2\\,\\%$ & $2{,}0\\text{ s}$ \\\\',
+      '      Approche B & $99{,}4\\,\\%$ & $1{,}4\\text{ s}$ \\\\',
+      '      \\bottomrule',
+      '    \\end{tabular}',
+      '  \\end{center}',
+      '\\end{frame}',
+      '',
+      '\\end{document}',
+      '',
+    ].join('\n');
   }
 
   let npMode = 'import';
@@ -2638,16 +2774,34 @@ jobs:
     let filesToPush = [];
     if (npMode === 'import') {
       if (!npImportedFiles.length) {
-        filesToPush.push({ path: 'main.tex', b64: utf8ToB64(getTemplateContent('article', rawName)) });
+        filesToPush.push({ path: 'presentation.tex', b64: utf8ToB64(getTemplateContent('beamer_warsaw', rawName)) });
       } else {
         filesToPush = [...npImportedFiles];
       }
     } else if (npMode === 'paste') {
-      const code = $('np-paste-code').value.trim() || getTemplateContent('blank', rawName);
+      const code = $('np-paste-code').value.trim() || getTemplateContent('beamer_warsaw', rawName);
       filesToPush.push({ path: 'main.tex', b64: utf8ToB64(code) });
     } else {
-      const tpl = $('np-template-sel').value || 'article';
-      filesToPush.push({ path: 'main.tex', b64: utf8ToB64(getTemplateContent(tpl, rawName)) });
+      const tpl = $('np-template-sel').value || 'ulb';
+      if (tpl === 'ulb') {
+        filesToPush.push({ path: 'main.tex', b64: utf8ToB64(getTemplateContent('ulb', rawName)) });
+        const ulbAssets = [
+          { src: './templates/ulb/ULBreport.cls', dst: 'ULBreport.cls' },
+          { src: './templates/ulb/Pictures/logo-polytech.jpg', dst: 'Pictures/logo-polytech.jpg' },
+          { src: './templates/ulb/Pictures/sceauULB.jpg', dst: 'Pictures/sceauULB.jpg' },
+        ];
+        for (const a of ulbAssets) {
+          try {
+            const resp = await fetch(a.src);
+            if (resp.ok) {
+              const ab = await resp.arrayBuffer();
+              filesToPush.push({ path: a.dst, b64: bytesToBase64(new Uint8Array(ab)) });
+            }
+          } catch (_) {}
+        }
+      } else {
+        filesToPush.push({ path: 'presentation.tex', b64: utf8ToB64(getTemplateContent('beamer_warsaw', rawName)) });
+      }
     }
     if (!filesToPush.some((f) => f.path === '.github/workflows/compile.yml')) {
       filesToPush.push({ path: '.github/workflows/compile.yml', b64: utf8ToB64(compileWorkflowYml()) });
@@ -2694,9 +2848,19 @@ jobs:
       });
 
       $('new-proj-modal').classList.remove('open');
-      await loadRepos();
-      const createdObj = (state.repos || []).find((x) => x.owner.toLowerCase() === createdOwner.toLowerCase() && x.repo === createdSlug)
-        || { owner: createdOwner, repo: createdSlug, fullName: `${createdOwner}/${createdSlug}`, displayName: rawName, isOwner: true, isAdmin: true, canWrite: true, collabCount: 0 };
+      const createdObj = {
+        owner: createdOwner,
+        repo: createdSlug,
+        fullName: `${createdOwner}/${createdSlug}`,
+        displayName: rawName,
+        isOwner: true,
+        isAdmin: true,
+        canWrite: true,
+        updatedAt: new Date().toISOString(),
+        collabCount: 0,
+      };
+      state.repos = [createdObj, ...(state.repos || []).filter((x) => x.fullName !== createdObj.fullName)];
+      renderProjectsList();
       toast(`✓ Projet « ${rawName} » créé !`);
       await openProject(createdObj);
     } catch (e) {
