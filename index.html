@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="referrer" content="no-referrer" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://translate.google.com https://translate.googleapis.com https://translate-pa.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://translate.googleapis.com https://www.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://api.github.com https://latex.ytotech.com https://texlive.net https://*.workers.dev wss://broker.emqx.io:8084 https://translate.googleapis.com; frame-src 'self' blob: https://texlive.net https://translate.google.com; worker-src 'self' blob: https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self';" />
 <title>LaTeXNC Web — Espace de collaboration privé</title>
 <style>
   /* ============================================================================
@@ -2156,7 +2158,10 @@ html[data-theme="light"] {
   }
 
   function esc(s) {
-    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function safeHexColor(c) {
+    return /^#[0-9a-fA-F]{6}$/.test(String(c || '')) ? c : '#2B7DE9';
   }
 
   function b64ToUtf8(b64) {
@@ -2789,7 +2794,35 @@ html[data-theme="light"] {
     const permFailed = [];
     for (const r of list) {
       try {
-        await gh(repoApi(r), { method: 'DELETE' });
+        // Authoritative owner check + server-side deletion via hardened Worker when available
+        const callerL = state.user ? state.user.login.toLowerCase() : '';
+        const ownerL = String(r.owner || '').toLowerCase();
+        if (!callerL || ownerL !== callerL) {
+          throw new Error('Seul le propriétaire légitime du dépôt peut supprimer ce projet.');
+        }
+        let deletedViaWorker = false;
+        if (OAUTH_PROXY) {
+          try {
+            const wRes = await fetch(`${OAUTH_PROXY.replace(/\/+$/, '')}/api/projects/${encodeURIComponent(r.owner)}/${encodeURIComponent(r.repo)}`, {
+              method: 'DELETE',
+              credentials: 'include',
+              headers: {
+                Authorization: state.token ? `Bearer ${state.token}` : '',
+                Accept: 'application/json',
+              },
+            });
+            if (wRes.status === 200) { deletedViaWorker = true; }
+            else if (wRes.status === 403 || wRes.status === 401) {
+              const wj = await wRes.json().catch(() => ({}));
+              throw new Error(wj.message || wj.error || `HTTP ${wRes.status}`);
+            }
+          } catch (wErr) {
+            if (/FORBIDDEN_NOT_OWNER|USER_BANNED|propriétaire/i.test(String(wErr.message || ''))) throw wErr;
+          }
+        }
+        if (!deletedViaWorker) {
+          await gh(repoApi(r), { method: 'DELETE' });
+        }
         deleted++;
         if (state.activeRepo && state.activeRepo.fullName === r.fullName) {
           disconnectRealtime();
@@ -2857,6 +2890,7 @@ html[data-theme="light"] {
   $('btn-refresh-projects').onclick = loadRepos;
 
   // --- Create New Private Project (Owner) ---
+  // Hardened GitHub Actions workflow: SHA-pinned actions, minimal permissions, zero shell injection
   function compileWorkflowYml() {
     return `name: Compile LaTeX PDF
 on:
@@ -2865,35 +2899,48 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
-      - name: Detect main tex
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: true
+      - name: Detect main tex safely
         id: detect
         run: |
+          set -euo pipefail
           MAIN=""
           for f in main.tex rapport.tex presentation.tex paper.tex report.tex document.tex; do
             if [ -f "$f" ]; then MAIN="$f"; break; fi
           done
           if [ -z "$MAIN" ]; then
-            MAIN=$(grep -rl "\\\\documentclass" --include="*.tex" . | head -n 1 | sed 's|^\\./||')
+            MAIN=$(grep -rl --include="*.tex" "\\\\documentclass" . | head -n 1 | sed 's|^\\./||')
           fi
-          echo "file=\${MAIN:-main.tex}" >> $GITHUB_OUTPUT
+          MAIN="\${MAIN:-main.tex}"
+          if [[ ! "$MAIN" =~ ^[A-Za-z0-9._/-]+$ ]] || [[ "$MAIN" == *".."* ]]; then
+            echo "Invalid main tex filename" >&2
+            exit 1
+          fi
+          echo "file=$MAIN" >> "$GITHUB_OUTPUT"
       - name: Compile PDF
-        uses: xu-cheng/latex-action@v3
+        uses: xu-cheng/latex-action@e08c6f33b70f42d41e188504699e1a05a1b64234 # v3.2.0
         with:
           root_file: \${{ steps.detect.outputs.file }}
           latexmk_use_xelatex: false
           args: -pdf -latexoption="-file-line-error -interaction=nonstopmode -synctex=1"
           continue_on_error: true
       - name: Publish preview PDF to pdf-preview branch
+        env:
+          MAIN_TEX: \${{ steps.detect.outputs.file }}
         run: |
-          STEM=$(basename "\${{ steps.detect.outputs.file }}" .tex)
-          DIR=$(dirname "\${{ steps.detect.outputs.file }}")
+          set -euo pipefail
+          STEM=$(basename -- "$MAIN_TEX" .tex)
+          DIR=$(dirname -- "$MAIN_TEX")
           PDF="$DIR/$STEM.pdf"
           SYNCTEX="$DIR/$STEM.synctex.gz"
           LOG="$DIR/$STEM.log"
@@ -2990,7 +3037,7 @@ jobs:
       const refRes = await gh(`${repoApi(r)}/git/ref/heads/main`);
       const cRes = await gh(`${repoApi(r)}/git/commits/${refRes.json.object.sha}`);
       const tRes = await gh(`${repoApi(r)}/git/trees/${cRes.json.tree.sha}?recursive=1`);
-      const blobs = (tRes.json.tree || []).filter((x) => x.type === 'blob' && !x.path.startsWith('.github/') && !x.path.endsWith('/.gitkeep') && x.path !== 'README.md');
+      const blobs = (tRes.json.tree || []).filter((x) => x.type === 'blob' && !x.path.startsWith('.github/') && !x.path.endsWith('/.gitkeep') && x.path !== 'README.md' && x.path !== '.latexnc-rt-key.json');
       if (!blobs.length) { toast('Projet vide.', 3000); return; }
       const entries = [];
       for (const b of blobs) {
@@ -3015,10 +3062,47 @@ jobs:
   if ($('btn-dl-proj-zip')) $('btn-dl-proj-zip').onclick = () => { if (state.activeRepo) downloadProjectZip(state.activeRepo); };
 
   // Pure-JS ZIP Extractor (supports Store=0 and Deflate=8 via browser DecompressionStream)
+  // Hardened ZIP extractor: ZIP bomb limits, streaming byte cap, path traversal & .github/ workflow protection
+  const ZIP_LIMITS = {
+    maxFiles: 300,
+    maxFileBytes: 25 * 1024 * 1024,
+    maxTotalBytes: 100 * 1024 * 1024,
+    maxRatio: 100,
+  };
+  function sanitizeArchivePath(raw) {
+    const clean = String(raw || '').replace(/\\/g, '/').replace(/^\/+/, '');
+    if (!clean || clean.endsWith('/')) return '';
+    if (clean.includes('\0') || /[\x00-\x1f\x7f]/.test(clean)) return '';
+    if (/^[A-Za-z]:/.test(clean)) return '';
+    const segs = clean.split('/').filter(Boolean);
+    if (!segs.length || segs.some((s) => s === '.' || s === '..')) return '';
+    const joined = segs.join('/');
+    if (/^(__MACOSX|\.git|\.github)\//i.test(joined) || joined === '.latexnc-rt-key.json') return '';
+    return joined;
+  }
+  async function readStreamWithLimit(stream, maxBytes) {
+    const reader = stream.getReader();
+    const chunks = [];
+    let total = 0;
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        try { await reader.cancel(); } catch (_) {}
+        throw new Error(`Archive .zip refusée : fichier trop volumineux (> ${Math.round(maxBytes / (1024 * 1024))} Mo, protection ZIP bomb).`);
+      }
+      chunks.push(value);
+    }
+    const out = new Uint8Array(total);
+    let off = 0;
+    for (const c of chunks) { out.set(c, off); off += c.byteLength; }
+    return out;
+  }
   async function extractWebZip(arrayBuffer) {
     const bytes = new Uint8Array(arrayBuffer);
+    if (bytes.length > ZIP_LIMITS.maxTotalBytes) throw new Error('Archive .zip trop volumineuse (> 100 Mo).');
     const dv = new DataView(arrayBuffer);
-    // Find End of Central Directory (0x06054b50)
     let eocd = -1;
     for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
       if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
@@ -3026,47 +3110,68 @@ jobs:
     if (eocd < 0) throw new Error('Archive .zip invalide');
     let cdOffset = dv.getUint32(eocd + 16, true);
     const totalEntries = dv.getUint16(eocd + 10, true);
+    if (totalEntries > ZIP_LIMITS.maxFiles) {
+      throw new Error(`Archive .zip refusée : trop de fichiers (${totalEntries} > ${ZIP_LIMITS.maxFiles}).`);
+    }
     const dec = new TextDecoder('utf-8');
     const rawFiles = [];
+    let totalDecompressed = 0;
 
     for (let n = 0; n < totalEntries && cdOffset < eocd; n++) {
       if (dv.getUint32(cdOffset, true) !== 0x02014b50) break;
       const method = dv.getUint16(cdOffset + 10, true);
       const compSize = dv.getUint32(cdOffset + 20, true);
+      const uncompSize = dv.getUint32(cdOffset + 24, true);
       const nameLen = dv.getUint16(cdOffset + 28, true);
       const extraLen = dv.getUint16(cdOffset + 30, true);
       const cmtLen = dv.getUint16(cdOffset + 32, true);
       const localHdr = dv.getUint32(cdOffset + 42, true);
-      const rawName = dec.decode(bytes.slice(cdOffset + 46, cdOffset + 46 + nameLen)).replace(/\\/g, '/');
+      const rawName = dec.decode(bytes.slice(cdOffset + 46, cdOffset + 46 + nameLen));
       cdOffset += 46 + nameLen + extraLen + cmtLen;
 
-      if (!rawName || rawName.endsWith('/') || rawName.startsWith('__MACOSX/') || rawName.includes('..')) continue;
-      if (dv.getUint32(localHdr, true) !== 0x04034b50) continue;
+      const safePath = sanitizeArchivePath(rawName);
+      if (!safePath) continue;
+      if (uncompSize > ZIP_LIMITS.maxFileBytes) {
+        throw new Error(`Fichier « ${safePath} » trop volumineux (> 25 Mo).`);
+      }
+      if (compSize > 0 && uncompSize / compSize > ZIP_LIMITS.maxRatio && uncompSize > 1024 * 1024) {
+        throw new Error(`Archive .zip suspecte refusée (ratio de compression anormal sur « ${safePath} »).`);
+      }
+      if (localHdr + 30 > bytes.length || dv.getUint32(localHdr, true) !== 0x04034b50) continue;
       const lNameLen = dv.getUint16(localHdr + 26, true);
       const lExtraLen = dv.getUint16(localHdr + 28, true);
       const dataStart = localHdr + 30 + lNameLen + lExtraLen;
+      if (dataStart + compSize > bytes.length) continue;
       const compBytes = bytes.slice(dataStart, dataStart + compSize);
 
       let outBytes = null;
-      if (method === 0) outBytes = compBytes;
-      else if (method === 8 && typeof DecompressionStream !== 'undefined') {
+      const remainingBudget = Math.min(ZIP_LIMITS.maxFileBytes, ZIP_LIMITS.maxTotalBytes - totalDecompressed);
+      if (remainingBudget <= 0) throw new Error('Archive .zip refusée : taille totale décompressée > 100 Mo.');
+      if (method === 0) {
+        if (compBytes.length > remainingBudget) throw new Error('Archive .zip refusée : limite de taille dépassée.');
+        outBytes = compBytes;
+      } else if (method === 8 && typeof DecompressionStream !== 'undefined') {
         const ds = new DecompressionStream('deflate-raw');
-        const ab = await new Response(new Blob([compBytes]).stream().pipeThrough(ds)).arrayBuffer();
-        outBytes = new Uint8Array(ab);
+        outBytes = await readStreamWithLimit(new Blob([compBytes]).stream().pipeThrough(ds), remainingBudget);
       }
-      if (outBytes) rawFiles.push({ path: rawName.replace(/^\/+/, ''), bytes: outBytes });
+      if (outBytes) {
+        if (compSize > 0 && outBytes.length / compSize > ZIP_LIMITS.maxRatio && outBytes.length > 1024 * 1024) {
+          throw new Error('Archive .zip refusée : compression anormale (ZIP bomb).');
+        }
+        totalDecompressed += outBytes.length;
+        rawFiles.push({ path: safePath, bytes: outBytes });
+      }
     }
 
-    // Strip common top-level wrapper folder if all entries share it
     if (rawFiles.length > 1) {
       const firstSegs = rawFiles.map((f) => f.path.split('/')[0]);
       const allHaveSub = rawFiles.every((f) => f.path.includes('/'));
       if (allHaveSub && firstSegs.every((s) => s === firstSegs[0])) {
         const prefixLen = firstSegs[0].length + 1;
-        rawFiles.forEach((f) => { f.path = f.path.slice(prefixLen); });
+        rawFiles.forEach((f) => { f.path = sanitizeArchivePath(f.path.slice(prefixLen)); });
       }
     }
-    return rawFiles.filter((f) => f.path && !f.path.startsWith('.git/'));
+    return rawFiles.filter((f) => f.path);
   }
 
   function bytesToBase64(u8) {
@@ -3457,7 +3562,7 @@ jobs:
       for (const item of (tRes.json.tree || [])) {
         if (item.type !== 'blob') continue;
         state.activeRepo.shas[item.path] = item.sha;
-        if (item.path.startsWith('.github/') || item.path === 'README.md') continue;
+        if (item.path.startsWith('.github/') || item.path === 'README.md' || item.path === '.latexnc-rt-key.json') continue;
         state.files.push({
           path: item.path,
           sha: item.sha,
@@ -3920,19 +4025,26 @@ jobs:
     return concatBytes(new Uint8Array([0x30]), encodeVarLen(rem.length), rem);
   }
 
+  // Hardened AES-256-GCM with AAD binding + Replay Protection + Participant Verification
+  function rtRandomHex(n = 12) {
+    const b = crypto.getRandomValues(new Uint8Array(n));
+    return Array.from(b).map((x) => x.toString(16).padStart(2, '0')).join('');
+  }
   async function rtEncrypt(obj) {
     if (!rt.key) return null;
     const iv = crypto.getRandomValues(new Uint8Array(12));
+    const aad = new TextEncoder().encode(rt.aad || rt.topic || '');
     const pt = new TextEncoder().encode(JSON.stringify(obj));
-    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, rt.key, pt));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aad }, rt.key, pt));
     return concatBytes(iv, ct);
   }
   async function rtDecrypt(buf) {
-    if (!rt.key || buf.length < 20) return null;
+    if (!rt.key || buf.length < 28) return null;
     try {
       const iv = buf.slice(0, 12);
       const ct = buf.slice(12);
-      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, rt.key, ct);
+      const aad = new TextEncoder().encode(rt.aad || rt.topic || '');
+      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv, additionalData: aad }, rt.key, ct);
       return JSON.parse(new TextDecoder().decode(pt));
     } catch (_) { return null; }
   }
@@ -3942,6 +4054,8 @@ jobs:
     if (rt.ws) { try { rt.ws.close(); } catch (_) {} rt.ws = null; }
     if (rt.bc) { try { rt.bc.close(); } catch (_) {} rt.bc = null; }
     rt.peers.clear();
+    if (rt.seenNonces) rt.seenNonces.clear();
+    if (rt.lastSeqByClient) rt.lastSeqByClient.clear();
     renderLivePeers();
     renderRemoteCursors();
   }
@@ -3954,12 +4068,31 @@ jobs:
       if (now - p.lastSeen > 35000) rt.peers.delete(id);
     }
     const online = Array.from(rt.peers.values());
+    box.textContent = '';
     if (!online.length) {
-      box.innerHTML = rt.ws && rt.ws.readyState === 1 ? '<span style="font-size:11px;color:var(--text-3);display:inline-flex;align-items:center;gap:4px;"><span class="peer-dot"></span>En direct</span>' : '';
+      if (rt.ws && rt.ws.readyState === 1) {
+        const wrap = document.createElement('span');
+        wrap.style.cssText = 'font-size:11px;color:var(--text-3);display:inline-flex;align-items:center;gap:4px;';
+        const dot = document.createElement('span');
+        dot.className = 'peer-dot';
+        wrap.appendChild(dot);
+        wrap.appendChild(document.createTextNode('En direct'));
+        box.appendChild(wrap);
+      }
       return;
     }
-    box.innerHTML = '<span class="peer-dot" title="Synchronisation en direct active"></span>'
-      + online.slice(0, 5).map((p) => `<span class="peer-chip" style="background:${p.color};" title="@${esc(p.login)} sur ${esc(p.file || 'projet')}">@${esc(p.login)}</span>`).join('');
+    const dot = document.createElement('span');
+    dot.className = 'peer-dot';
+    dot.title = 'Synchronisation en direct chiffrée active';
+    box.appendChild(dot);
+    for (const p of online.slice(0, 5)) {
+      const chip = document.createElement('span');
+      chip.className = 'peer-chip';
+      chip.style.background = safeHexColor(p.color);
+      chip.title = `@${p.login} sur ${p.file || 'projet'}`;
+      chip.textContent = `@${p.login}`;
+      box.appendChild(chip);
+    }
   }
 
   function measureMonoCharWidth() {
@@ -3991,8 +4124,13 @@ jobs:
       caret.style.left = `${left}px`;
       caret.style.top = `${top}px`;
       caret.style.height = `${lineH}px`;
-      caret.style.background = p.color;
-      caret.innerHTML = `<div class="remote-tag" style="background:${p.color};">@${esc(p.login)}</div>`;
+      const safeCol = safeHexColor(p.color);
+      caret.style.background = safeCol;
+      const tag = document.createElement('div');
+      tag.className = 'remote-tag';
+      tag.style.background = safeCol;
+      tag.textContent = `@${p.login}`;
+      caret.appendChild(tag);
       layer.appendChild(caret);
     }
   }
@@ -4020,19 +4158,39 @@ jobs:
   }
 
   function handleRealtimeMessage(msg) {
-    if (!msg || msg.clientId === rt.clientId) return;
+    if (!msg || typeof msg !== 'object' || msg.clientId === rt.clientId) return;
+    // Replay protection: verify fresh timestamp (±60s), unique nonce, and monotonic per-client sequence
+    const now = Date.now();
+    if (typeof msg.ts !== 'number' || Math.abs(now - msg.ts) > 60000) return;
+    if (!rt.seenNonces) rt.seenNonces = new Set();
+    if (!rt.lastSeqByClient) rt.lastSeqByClient = new Map();
+    if (typeof msg.nonce === 'string') {
+      if (rt.seenNonces.has(msg.nonce)) return;
+      rt.seenNonces.add(msg.nonce);
+      if (rt.seenNonces.size > 1000) rt.seenNonces.delete(rt.seenNonces.values().next().value);
+    }
+    if (typeof msg.seq === 'number') {
+      const prevSeq = rt.lastSeqByClient.get(msg.clientId) || 0;
+      if (msg.seq <= prevSeq) return;
+      rt.lastSeqByClient.set(msg.clientId, msg.seq);
+    }
+    // Participant verification: ignore messages from logins not authorized on this repo
+    const peerLogin = String(msg.login || '').trim();
+    if (rt.allowedLogins && rt.allowedLogins.size > 0 && !rt.allowedLogins.has(peerLogin.toLowerCase())) {
+      return;
+    }
     if (msg.type === 'leave') {
       rt.peers.delete(msg.clientId);
       renderLivePeers(); renderRemoteCursors();
       return;
     }
     rt.peers.set(msg.clientId, {
-      login: msg.login || 'collaborateur',
-      color: msg.color || PEER_COLORS[0],
-      file: msg.file || '',
-      line: msg.line || 1,
-      col: msg.col || 0,
-      lastSeen: Date.now(),
+      login: peerLogin || 'collaborateur',
+      color: safeHexColor(msg.color),
+      file: String(msg.file || ''),
+      line: Number(msg.line) || 1,
+      col: Number(msg.col) || 0,
+      lastSeen: now,
     });
     renderLivePeers();
     if (msg.type === 'patch' && msg.file === state.activeFile && typeof msg.text === 'string') {
@@ -4049,7 +4207,16 @@ jobs:
 
   async function rtBroadcast(payload) {
     if (!rt.topic || !state.user) return;
-    const full = { ...payload, clientId: rt.clientId, login: state.user.login, color: rt.myColor, ts: Date.now() };
+    rt.seq = (rt.seq || 0) + 1;
+    const full = {
+      ...payload,
+      clientId: rt.clientId,
+      login: state.user.login,
+      color: safeHexColor(rt.myColor),
+      seq: rt.seq,
+      nonce: rtRandomHex(12),
+      ts: Date.now(),
+    };
     if (rt.bc) { try { rt.bc.postMessage(full); } catch (_) {} }
     if (rt.ws && rt.ws.readyState === 1 && rt.key) {
       const enc = await rtEncrypt(full);
@@ -4074,18 +4241,53 @@ jobs:
     }, includeText ? 65 : 90);
   }
 
+  async function loadOrCreateRepoRealtimeKey(owner, repoName, canWrite) {
+    const keyPath = `${repoApi({ owner, repo: repoName })}/contents/.latexnc-rt-key.json`;
+    const res = await gh(keyPath, { okStatuses: [404] });
+    if (res.status === 200 && res.json && res.json.content) {
+      const parsed = JSON.parse(b64ToUtf8(res.json.content));
+      if (parsed && parsed.room && parsed.keyB64) {
+        return { room: parsed.room, keyBytes: b64ToBytes(parsed.keyB64), ver: parsed.ver || 1, sha: res.json.sha };
+      }
+    }
+    if (!canWrite) return null;
+    // Generate cryptographically random 256-bit AES key + unpredictable 128-bit MQTT room ID
+    const keyBytes = crypto.getRandomValues(new Uint8Array(32));
+    const room = rtRandomHex(16);
+    const payload = { v: 2, ver: 1, room, keyB64: bytesToBase64(keyBytes), createdAt: new Date().toISOString() };
+    await gh(keyPath, {
+      method: 'PUT',
+      okStatuses: [409, 422],
+      body: { message: 'Init encrypted realtime session key', content: utf8ToB64(JSON.stringify(payload)) },
+    });
+    return { room, keyBytes, ver: 1 };
+  }
+
   async function connectRealtimeForRepo(repoObj) {
     disconnectRealtime();
     const owner = (repoObj && repoObj.owner) || state.org;
     const repoName = (repoObj && repoObj.repo) || repoObj;
     if (!owner || !repoName || !window.crypto || !crypto.subtle) return;
     try {
-      const meta = await gh(repoApi({ owner, repo: repoName }));
-      const secretSeed = `${owner.toLowerCase()}/${repoName.toLowerCase()}:${(meta.json && meta.json.node_id) || repoName}`;
-      const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secretSeed));
-      const hashHex = Array.from(new Uint8Array(hashBuf)).map((b) => b.toString(16).padStart(2, '0')).join('');
-      rt.topic = `latexnc/rt1/${hashHex.slice(0, 32)}`;
-      rt.key = await crypto.subtle.importKey('raw', hashBuf, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+      rt.seq = 0;
+      rt.seenNonces = new Set();
+      rt.lastSeqByClient = new Map();
+      rt.allowedLogins = new Set([owner.toLowerCase()]);
+      if (state.user && state.user.login) rt.allowedLogins.add(state.user.login.toLowerCase());
+
+      // Fetch authorized collaborators list in background to verify peer identities
+      gh(`${repoApi({ owner, repo: repoName })}/collaborators?per_page=100`, { okStatuses: [403, 404] })
+        .then((cRes) => {
+          if (Array.isArray(cRes && cRes.json)) {
+            cRes.json.forEach((u) => { if (u && u.login) rt.allowedLogins.add(u.login.toLowerCase()); });
+          }
+        }).catch(() => {});
+
+      const keyRec = await loadOrCreateRepoRealtimeKey(owner, repoName, Boolean(repoObj && repoObj.canWrite));
+      if (!keyRec) return;
+      rt.topic = `latexnc/rt2/${keyRec.room}`;
+      rt.aad = `${owner.toLowerCase()}/${repoName.toLowerCase()}:${rt.topic}:v${keyRec.ver}`;
+      rt.key = await crypto.subtle.importKey('raw', keyRec.keyBytes, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
 
       if (typeof BroadcastChannel !== 'undefined') {
         rt.bc = new BroadcastChannel(rt.topic);
@@ -5818,7 +6020,7 @@ jobs:
 
   async function runWebRecompile(forceBypassPreflight = false) {
     if (!state.activeRepo) return;
-    const allProjectFiles = state.files.filter((f) => !f.path.endsWith('/.gitkeep') && !f.path.startsWith('.github/'));
+    const allProjectFiles = state.files.filter((f) => !f.path.endsWith('/.gitkeep') && !f.path.startsWith('.github/') && f.path !== '.latexnc-rt-key.json');
     const texFiles = allProjectFiles.filter((f) => f.isText);
     if (!texFiles.length) return;
 
@@ -7309,7 +7511,7 @@ jobs:
   let handlingOAuthCode = false;
   if (OAUTH_CLIENT_ID && OAUTH_PROXY) {
     const redirectUri = location.origin + location.pathname;
-    $('btn-oauth-login').href = `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(OAUTH_CLIENT_ID)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=repo%20delete_repo%20read:org%20workflow`;
+    $('btn-oauth-login').href = `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(OAUTH_CLIENT_ID)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=repo%20read:org%20workflow`;
     $('oauth-oneclick-box').style.display = 'flex';
     $('key-login-box').style.display = 'none';
     const params = new URLSearchParams(location.search);
