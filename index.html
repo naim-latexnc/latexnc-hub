@@ -4186,9 +4186,85 @@ jobs:
     rt.applyingRemote = false;
   }
 
-  function handleRealtimeMessage(msg) {
+  // Persistent anti-replay store across reconnects/reloads (sessionStorage, capped to 400 nonces)
+  function loadRtReplayState(topic) {
+    const key = `lnc_rt_replay_${topic}`;
+    try {
+      const raw = JSON.parse(sessionStorage.getItem(key) || 'null');
+      if (raw && Array.isArray(raw.nonces) && Array.isArray(raw.seqs)) {
+        return { nonces: new Set(raw.nonces.slice(-400)), seqs: new Map(raw.seqs) };
+      }
+    } catch (_) {}
+    return { nonces: new Set(), seqs: new Map() };
+  }
+  function saveRtReplayState(topic, nonces, seqs) {
+    if (!topic) return;
+    try {
+      sessionStorage.setItem(`lnc_rt_replay_${topic}`, JSON.stringify({
+        nonces: Array.from(nonces).slice(-400),
+        seqs: Array.from(seqs.entries()).slice(-100),
+      }));
+    } catch (_) {}
+  }
+
+  async function verifyPeerCertViaWorker(certStr, certSig) {
+    if (!certStr || !certSig || !OAUTH_PROXY) return null;
+    if (!rt.verifiedCerts) rt.verifiedCerts = new Map();
+    const cached = rt.verifiedCerts.get(certSig);
+    if (cached) {
+      if (cached.valid && Date.now() < cached.cert.exp) return cached;
+      rt.verifiedCerts.delete(certSig);
+      return null;
+    }
+    try {
+      const hdrs = { 'Content-Type': 'application/json' };
+      if (state.csrfToken) hdrs['X-LaTeXNC-CSRF'] = state.csrfToken;
+      const r = await fetch(`${OAUTH_PROXY.replace(/\/+$/, '')}/api/rt/verify`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: hdrs,
+        body: JSON.stringify({ certStr, certSig }),
+      });
+      const d = await r.json().catch(() => null);
+      if (!r.ok || !d || !d.valid || !d.cert || !d.cert.pubJwk) return null;
+      const pubKey = await crypto.subtle.importKey('jwk', d.cert.pubJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+      const entry = { valid: true, cert: d.cert, pubKey };
+      rt.verifiedCerts.set(certSig, entry);
+      if (rt.verifiedCerts.size > 100) rt.verifiedCerts.delete(rt.verifiedCerts.keys().next().value);
+      return entry;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function handleRealtimeMessage(envelope) {
+    if (!envelope || typeof envelope !== 'object') return;
+    const { payloadStr, sig, certStr, certSig } = envelope;
+    if (typeof payloadStr !== 'string' || typeof sig !== 'string' || typeof certStr !== 'string' || typeof certSig !== 'string') return;
+
+    // 1) Verify Worker-signed identity & role certificate (cryptographically prevents read-only -> writer impersonation!)
+    const verified = await verifyPeerCertViaWorker(certStr, certSig);
+    if (!verified || !verified.cert || !verified.pubKey) return;
+    if (rt.repoKey && verified.cert.repo !== rt.repoKey) return;
+    if (Date.now() > verified.cert.exp) return;
+
+    // 2) Verify ECDSA P-256 signature over payloadStr using the certified peer public key
+    try {
+      const sigBytes = b64ToBytes(sig);
+      const okSig = await crypto.subtle.verify(
+        { name: 'ECDSA', hash: 'SHA-256' },
+        verified.pubKey,
+        sigBytes,
+        new TextEncoder().encode(payloadStr),
+      );
+      if (!okSig) return;
+    } catch (_) { return; }
+
+    let msg = null;
+    try { msg = JSON.parse(payloadStr); } catch (_) { return; }
     if (!msg || typeof msg !== 'object' || msg.clientId === rt.clientId) return;
-    // Mandatory anti-replay checks: fresh timestamp (±60s), mandatory nonce (>= 16 chars), mandatory monotonic seq
+
+    // 3) Mandatory persistent anti-replay checks (timestamp ±60s, mandatory nonce >= 16 chars, mandatory monotonic seq)
     const now = Date.now();
     if (typeof msg.ts !== 'number' || Math.abs(now - msg.ts) > 60000) return;
     if (typeof msg.nonce !== 'string' || msg.nonce.length < 16) return;
@@ -4199,16 +4275,15 @@ jobs:
     const prevSeq = rt.lastSeqByClient.get(msg.clientId) || 0;
     if (msg.seq <= prevSeq) return;
     rt.seenNonces.add(msg.nonce);
-    if (rt.seenNonces.size > 1000) rt.seenNonces.delete(rt.seenNonces.values().next().value);
+    if (rt.seenNonces.size > 400) rt.seenNonces.delete(rt.seenNonces.values().next().value);
     rt.lastSeqByClient.set(msg.clientId, msg.seq);
+    saveRtReplayState(rt.topic, rt.seenNonces, rt.lastSeqByClient);
 
-    // Participant authorization & read/write role separation
-    const peerLogin = String(msg.login || '').trim();
-    const peerLower = peerLogin.toLowerCase();
-    if (!peerLower) return;
-    if (rt.allowedLogins && rt.allowedLogins.size > 0 && !rt.allowedLogins.has(peerLower)) {
-      return;
-    }
+    // 4) Authoritative identity & role come EXCLUSIVELY from the Worker-signed certificate (NEVER msg.login!)
+    const peerLogin = String(verified.cert.login || '').trim();
+    const isAuthorizedWriter = verified.cert.role === 'write';
+    if (!peerLogin) return;
+
     if (msg.type === 'leave') {
       rt.peers.delete(msg.clientId);
       renderLivePeers(); renderRemoteCursors();
@@ -4223,8 +4298,7 @@ jobs:
       lastSeen: now,
     });
     renderLivePeers();
-    // Enforce write permission before applying remote code/tree mutations (read-only viewers cannot inject patches)
-    const isAuthorizedWriter = rt.writers && rt.writers.has(peerLower);
+    // Only cryptographically verified writers (cert.role === 'write') can apply remote patches or tree reloads
     if (msg.type === 'patch' && isAuthorizedWriter && msg.file === state.activeFile && typeof msg.text === 'string') {
       applyRemoteTextSmart(msg.text);
       if (state.fileCache.has(msg.file)) {
@@ -4238,20 +4312,22 @@ jobs:
   }
 
   async function rtBroadcast(payload) {
-    if (!rt.topic || !state.user) return;
+    if (!rt.topic || !state.user || !rt.signPrivKey || !rt.certStr || !rt.certSig) return;
     rt.seq = (rt.seq || 0) + 1;
     const full = {
       ...payload,
       clientId: rt.clientId,
-      login: state.user.login,
       color: safeHexColor(rt.myColor),
       seq: rt.seq,
       nonce: rtRandomHex(12),
       ts: Date.now(),
     };
-    if (rt.bc) { try { rt.bc.postMessage(full); } catch (_) {} }
+    const payloadStr = JSON.stringify(full);
+    const sigBuf = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, rt.signPrivKey, new TextEncoder().encode(payloadStr));
+    const envelope = { payloadStr, sig: bytesToBase64(new Uint8Array(sigBuf)), certStr: rt.certStr, certSig: rt.certSig };
+    if (rt.bc) { try { rt.bc.postMessage(envelope); } catch (_) {} }
     if (rt.ws && rt.ws.readyState === 1 && rt.key) {
-      const enc = await rtEncrypt(full);
+      const enc = await rtEncrypt(envelope);
       if (enc) { try { rt.ws.send(mqttPublishPkt(rt.topic, enc)); } catch (_) {} }
     }
   }
@@ -4302,31 +4378,37 @@ jobs:
     if (!owner || !repoName || !window.crypto || !crypto.subtle) return;
     try {
       rt.seq = 0;
-      rt.seenNonces = new Set();
-      rt.lastSeqByClient = new Map();
-      rt.allowedLogins = new Set([owner.toLowerCase()]);
-      rt.writers = new Set([owner.toLowerCase()]);
-      if (state.user && state.user.login) {
-        rt.allowedLogins.add(state.user.login.toLowerCase());
-        if (repoObj && repoObj.canWrite) rt.writers.add(state.user.login.toLowerCase());
-      }
+      rt.repoKey = `${owner.toLowerCase()}/${repoName.toLowerCase()}`;
+      rt.verifiedCerts = new Map();
+      rt.signPrivKey = null;
+      rt.certStr = '';
+      rt.certSig = '';
 
-      // Fetch authorized collaborators & distinguish read-only vs write roles
-      gh(`${repoApi({ owner, repo: repoName })}/collaborators?per_page=100`, { okStatuses: [403, 404] })
-        .then((cRes) => {
-          if (Array.isArray(cRes && cRes.json)) {
-            cRes.json.forEach((u) => {
-              if (!u || !u.login) return;
-              const l = u.login.toLowerCase();
-              rt.allowedLogins.add(l);
-              if (u.permissions && (u.permissions.push || u.permissions.admin)) rt.writers.add(l);
-            });
-          }
-        }).catch(() => {});
+      // Generate ephemeral ECDSA P-256 keypair and obtain Worker-signed identity + role certificate
+      if (OAUTH_PROXY) {
+        const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+        const pubJwk = await crypto.subtle.exportKey('jwk', kp.publicKey);
+        const hdrs = { 'Content-Type': 'application/json' };
+        if (state.csrfToken) hdrs['X-LaTeXNC-CSRF'] = state.csrfToken;
+        const tRes = await fetch(`${OAUTH_PROXY.replace(/\/+$/, '')}/api/rt/ticket`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: hdrs,
+          body: JSON.stringify({ owner, repo: repoName, pubJwk }),
+        });
+        const tData = await tRes.json().catch(() => null);
+        if (!tRes.ok || !tData || !tData.ok || !tData.certStr || !tData.certSig) return;
+        rt.signPrivKey = kp.privateKey;
+        rt.certStr = tData.certStr;
+        rt.certSig = tData.certSig;
+      }
 
       const keyRec = await loadOrCreateRepoRealtimeKey(owner, repoName, Boolean(repoObj && repoObj.canWrite));
       if (!keyRec) return;
       rt.topic = `latexnc/rt2/${keyRec.room}`;
+      const persisted = loadRtReplayState(rt.topic);
+      rt.seenNonces = persisted.nonces;
+      rt.lastSeqByClient = persisted.seqs;
       rt.aad = `${owner.toLowerCase()}/${repoName.toLowerCase()}:${rt.topic}:v${keyRec.ver}`;
       rt.key = await crypto.subtle.importKey('raw', keyRec.keyBytes, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
 
