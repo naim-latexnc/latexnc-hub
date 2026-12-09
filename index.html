@@ -2041,24 +2041,23 @@ html[data-theme="light"] {
     } catch (_) {}
   }
 
-  // --- Authentication & Auto-Accept Invitations ---
+  // --- Authentication & Auto-Accept Invitations (Parallelized for instant login) ---
   async function loginWithToken(token) {
     state.token = token.trim();
     if (!state.token) throw new Error('Collez votre clé d’accès GitHub (commence par ghp_...).');
     if (!state.org) throw new Error('Indiquez le nom du hub GitHub.');
     if ($('banned-box')) $('banned-box').style.display = 'none';
 
-    const uRes = await gh('/user');
+    // Run user lookup, hub admin check, and ban/directory check IN PARALLEL
+    const [uRes, hRes] = await Promise.all([
+      gh('/user'),
+      gh(hubApi(), { okStatuses: [403, 404] }).catch(() => ({ status: 0, json: null })),
+      loadDirectoryAndBans(),
+    ]);
     state.user = uRes.json;
     localStorage.setItem('latexnc_token', state.token);
 
-    state.isSiteAdmin = false;
-    try {
-      const hRes = await gh(hubApi(), { okStatuses: [403, 404] });
-      if (hRes.status === 200 && hRes.json && hRes.json.permissions && (hRes.json.permissions.admin || hRes.json.permissions.push)) {
-        state.isSiteAdmin = true;
-      }
-    } catch (_) {}
+    state.isSiteAdmin = Boolean(hRes && hRes.status === 200 && hRes.json && hRes.json.permissions && (hRes.json.permissions.admin || hRes.json.permissions.push));
     if (!state.isSiteAdmin) {
       try {
         const mRes = await gh(`/orgs/${encodeURIComponent(state.org)}/memberships/${encodeURIComponent(state.user.login)}`, { okStatuses: [403, 404] });
@@ -2067,7 +2066,6 @@ html[data-theme="light"] {
     }
     state.role = state.isSiteAdmin ? 'owner' : 'member';
 
-    await loadDirectoryAndBans();
     if (!state.isSiteAdmin && state.bannedLogins.has(state.user.login.toLowerCase())) {
       localStorage.removeItem('latexnc_token');
       state.token = '';
@@ -2076,19 +2074,7 @@ html[data-theme="light"] {
       throw new Error('Votre compte GitHub a été banni de LaTeXNC par l’administrateur.');
     }
 
-    ensureSelfRegistered().catch(() => {});
-
-    try {
-      const invs = await ghPaginate('/user/repository_invitations');
-      for (const inv of invs) {
-        const topics = (inv.repository && inv.repository.topics) || [];
-        const own = inv.repository && inv.repository.owner && inv.repository.owner.login;
-        if (topics.includes('latexnc') || (own && own.toLowerCase() === state.org.toLowerCase())) {
-          await gh(`/user/repository_invitations/${inv.id}`, { method: 'PATCH', okStatuses: [204, 404] });
-        }
-      }
-    } catch (_) {}
-
+    // Show UI immediately!
     $('landing-view').style.display = 'none';
     $('app-view').style.display = 'flex';
     $('user-login').textContent = `@${state.user.login}`;
@@ -2099,8 +2085,9 @@ html[data-theme="light"] {
     if ($('tab-btn-admin')) $('tab-btn-admin').style.display = state.isSiteAdmin ? 'inline-flex' : 'none';
     $('btn-new-shared-proj').style.display = 'inline-flex';
 
-    await loadRepos();
-    await loadRequests();
+    // Non-blocking background registration & requests badge
+    ensureSelfRegistered().catch(() => {});
+    loadRepos().then(() => loadRequests().catch(() => {}));
   }
 
   $('btn-do-login').onclick = async () => {
@@ -2132,23 +2119,33 @@ html[data-theme="light"] {
   }
   document.querySelectorAll('.tab').forEach((b) => b.onclick = () => switchTab(b.dataset.tab));
 
-  // --- Projects (Private / Owned Shared / Shared With Me) ---
+  // --- Projects (Private / Owned Shared / Shared With Me — Instant render + background collab sync) ---
   async function loadRepos() {
     const box = $('projects-list');
-    box.innerHTML = '<div style="color:var(--text-3);">Chargement de vos projets...</div>';
+    if (!state.repos || !state.repos.length) {
+      box.innerHTML = '<div style="color:var(--text-3);">Chargement de vos projets...</div>';
+    }
     try {
-      try {
-        const invs = await ghPaginate('/user/repository_invitations');
-        for (const inv of invs) {
-          const topics = (inv.repository && inv.repository.topics) || [];
-          const own = inv.repository && inv.repository.owner && inv.repository.owner.login;
-          if (topics.includes('latexnc') || (own && own.toLowerCase() === state.org.toLowerCase())) {
-            await gh(`/user/repository_invitations/${inv.id}`, { method: 'PATCH', okStatuses: [204, 404] });
-          }
-        }
-      } catch (_) {}
+      // Fetch repos & pending invitations IN PARALLEL
+      const [all, invs] = await Promise.all([
+        ghPaginate('/user/repos?affiliation=owner,collaborator,organization_member'),
+        ghPaginate('/user/repository_invitations').catch(() => []),
+      ]);
 
-      const all = await ghPaginate('/user/repos?affiliation=owner,collaborator,organization_member');
+      // Auto-accept pending LaTeXNC invitations in background; refresh once if any accepted
+      const toAccept = (invs || []).filter((inv) => {
+        const topics = (inv.repository && inv.repository.topics) || [];
+        const own = inv.repository && inv.repository.owner && inv.repository.owner.login;
+        return topics.includes('latexnc') || (own && own.toLowerCase() === state.org.toLowerCase());
+      });
+      if (toAccept.length) {
+        Promise.all(toAccept.map((inv) => gh(`/user/repository_invitations/${inv.id}`, { method: 'PATCH', okStatuses: [204, 404] }).catch(() => {})))
+          .then(() => loadRepos()).catch(() => {});
+      }
+
+      let cachedCounts = {};
+      try { cachedCounts = JSON.parse(localStorage.getItem('latexnc_collab_counts') || '{}'); } catch (_) {}
+
       const orgL = state.org.toLowerCase();
       const hubL = state.hubRepo.toLowerCase();
       const myL = state.user ? state.user.login.toLowerCase() : '';
@@ -2165,36 +2162,48 @@ html[data-theme="light"] {
           const m = desc.match(/^Projet LaTeXNC\s*:\s*(.+)$/i);
           const oL = r.owner.login.toLowerCase();
           const isOwner = oL === myL || (state.isSiteAdmin && oL === orgL);
+          const fullName = `${r.owner.login}/${r.name}`;
           return {
             owner: r.owner.login,
             repo: r.name,
-            fullName: `${r.owner.login}/${r.name}`,
+            fullName,
             displayName: m ? m[1].trim() : r.name,
             isOwner,
             isAdmin: Boolean(r.permissions && r.permissions.admin) || isOwner,
             canWrite: Boolean(r.permissions && r.permissions.push) || isOwner,
             updatedAt: r.pushed_at || r.updated_at || '',
-            collabCount: 0,
+            collabCount: typeof cachedCounts[fullName] === 'number' ? cachedCounts[fullName] : 0,
           };
         })
         .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
 
-      const owned = state.repos.filter((r) => r.isOwner);
-      await Promise.all(owned.map(async (r) => {
-        try {
-          const [cRes, iRes] = await Promise.all([
-            gh(`${repoApi(r)}/collaborators?affiliation=direct&per_page=30`, { okStatuses: [403, 404] }),
-            gh(`${repoApi(r)}/invitations?per_page=30`, { okStatuses: [403, 404] }),
-          ]);
-          const oL = r.owner.toLowerCase();
-          const cList = (Array.isArray(cRes.json) ? cRes.json : []).filter((c) => c.login && c.login.toLowerCase() !== myL && c.login.toLowerCase() !== oL);
-          const iList = (Array.isArray(iRes.json) ? iRes.json : []).filter((i) => i.invitee);
-          r.collabCount = cList.length + iList.length;
-        } catch (_) { r.collabCount = 0; }
-      }));
-
       state.selectedRepos = new Set();
+      // Render IMMEDIATELY without waiting for per-repo collaborator count queries!
       renderProjectsList();
+
+      // Refresh exact collaborator counts in background and re-render only if changed
+      const owned = state.repos.filter((r) => r.isOwner);
+      if (owned.length) {
+        Promise.all(owned.map(async (r) => {
+          try {
+            const [cRes, iRes] = await Promise.all([
+              gh(`${repoApi(r)}/collaborators?affiliation=direct&per_page=30`, { okStatuses: [403, 404] }),
+              gh(`${repoApi(r)}/invitations?per_page=30`, { okStatuses: [403, 404] }),
+            ]);
+            const oL = r.owner.toLowerCase();
+            const cList = (Array.isArray(cRes.json) ? cRes.json : []).filter((c) => c.login && c.login.toLowerCase() !== myL && c.login.toLowerCase() !== oL);
+            const iList = (Array.isArray(iRes.json) ? iRes.json : []).filter((i) => i.invitee);
+            const nextCnt = cList.length + iList.length;
+            const changed = nextCnt !== r.collabCount;
+            r.collabCount = nextCnt;
+            cachedCounts[r.fullName] = nextCnt;
+            return changed;
+          } catch (_) { return false; }
+        })).then((flags) => {
+          try { localStorage.setItem('latexnc_collab_counts', JSON.stringify(cachedCounts)); } catch (_) {}
+          if (flags.some(Boolean)) renderProjectsList();
+        }).catch(() => {});
+      }
     } catch (e) {
       box.innerHTML = `<div style="color:var(--danger);">Erreur : ${esc(e.message)}</div>`;
     }
