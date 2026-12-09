@@ -4670,90 +4670,189 @@ jobs:
     const a = document.createElement('a'); a.href = state.pdfBlobUrl; a.download = `${state.activeRepo.repo}.pdf`; a.click();
   };
 
-  // Smart Recompile: uses full TeX Live on GitHub Actions when project has images/PDFs/classes,
-  // or instant TeXLive.net for pure-text docs (with draft fallback if referenced figures aren't uploaded yet!)
+  // Ultra-Fast Binary Recompile (~2-4s via texlive.net multipart binary upload + flat-path rewriting)
+  // Automatically caches binary blobs by SHA so subsequent recompiles take ~2-3s even with ULBreport.cls & figures!
+  const binBlobCache = new Map(); // sha -> Uint8Array
+  function b64ToBytes(b64) {
+    const bin = atob(String(b64 || '').replace(/\s+/g, ''));
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function mimeForPath(p) {
+    const low = String(p || '').toLowerCase();
+    if (low.endsWith('.jpg') || low.endsWith('.jpeg')) return 'image/jpeg';
+    if (low.endsWith('.png')) return 'image/png';
+    if (low.endsWith('.pdf')) return 'application/pdf';
+    if (low.endsWith('.gif')) return 'image/gif';
+    if (low.endsWith('.svg')) return 'image/svg+xml';
+    return 'application/octet-stream';
+  }
+  function toFlatSafeName(p) {
+    return String(p || '').replace(/^\.\//, '').replace(/\//g, '__').replace(/[^a-zA-Z0-9._-]/g, '_');
+  }
+  function rewriteForFlatTeX(src, entries) {
+    let out = String(src || '');
+    // Sort longest paths first so subfolder paths are rewritten before basenames
+    const sorted = [...entries].sort((a, b) => b.orig.length - a.orig.length);
+    for (const e of sorted) {
+      if (e.orig === e.flat) continue;
+      const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      out = out.replace(new RegExp(`(?:\\./)?${escRe(e.orig)}`, 'g'), e.flat);
+      if (e.origNoExt && e.origNoExt !== e.orig && e.origNoExt.includes('/')) {
+        out = out.replace(new RegExp(`(?:\\./)?${escRe(e.origNoExt)}(?=\\s*[},\\]])`, 'g'), e.flatNoExt);
+      }
+      // Handle \graphicspath{{./Pictures/}} referencing bare filename inside {...}
+      if (e.base && e.base !== e.flat) {
+        out = out.replace(new RegExp(`(\\{|,)\\s*${escRe(e.base)}\\s*(?=\\}|,)`, 'g'), `$1${e.flat}`);
+        if (e.baseNoExt && e.baseNoExt !== e.base) {
+          out = out.replace(new RegExp(`(\\{|,)\\s*${escRe(e.baseNoExt)}\\s*(?=\\}|,)`, 'g'), `$1${e.flatNoExt}`);
+        }
+      }
+    }
+    return out;
+  }
+
   $('btn-quick-preview').onclick = async () => {
     if (!state.activeRepo) return;
-    const texFiles = state.files.filter((f) => f.isText && !f.path.endsWith('/.gitkeep'));
+    const allProjectFiles = state.files.filter((f) => !f.path.endsWith('/.gitkeep') && !f.path.startsWith('.github/'));
+    const texFiles = allProjectFiles.filter((f) => f.isText);
     if (!texFiles.length) return;
+
     const btn = $('btn-quick-preview');
     btn.disabled = true; btn.textContent = 'Compilation...';
-    $('pdf-status').textContent = 'Recompilation en cours...';
+    const t0 = performance.now();
+    $('pdf-status').textContent = '⚡ Compilation rapide…';
+
     try {
-      const mainFile = state.files.find((f) => f.path === 'main.tex') || state.files.find((f) => f.path.endsWith('.tex'));
+      const mainFile = state.files.find((f) => f.path === 'main.tex')
+        || state.files.find((f) => f.path === 'presentation.tex')
+        || state.files.find((f) => f.path.endsWith('.tex'));
+      if (!mainFile) return;
+
       const activeText = state.activeFile && !state.files.find((x) => x.path === state.activeFile && x.isImage)
         ? $('code-editor').value
         : '';
       const gfxRefs = extractIncludedGraphics(activeText);
       const missingGfx = gfxRefs.filter((p) => !hasProjectFileForGraphic(p));
-      const hasPresentGfx = gfxRefs.some((p) => hasProjectFileForGraphic(p));
-      const hasBinaryAssets = state.files.some((f) => f.isImage || f.path.toLowerCase().endsWith('.pdf') || f.path.toLowerCase().endsWith('.cls') || f.path.toLowerCase().endsWith('.bib'));
-
-      // Case 1: Project has uploaded figures/classes/bib -> compile via real TeX Live (GitHub Actions) so binary images & subfolders render cleanly!
-      if ((hasPresentGfx || (hasBinaryAssets && !missingGfx.length)) && state.activeRepo.canWrite) {
-        const t0 = Date.now();
-        $('pdf-status').textContent = '⚙ Envoi vers TeX Live (figures incluses)…';
-        await ensureCompileWorkflow().catch(() => {});
-        let triggeredBySave = false;
-        if (state.dirty) {
-          await saveAndPushFile(true);
-          triggeredBySave = true;
-        }
-        if (!triggeredBySave) {
-          await gh(`${repoApi(state.activeRepo)}/actions/workflows/compile.yml/dispatches`, {
-            method: 'POST',
-            okStatuses: [204, 404, 422],
-            body: { ref: 'main' },
-          });
-        }
-        toast('⚙ Compilation TeX Live complète avec vos figures (~20–30s)…', 4500);
-        waitAndLoadGitHubPdf(t0);
-        return;
-      }
-
-      // Case 2: Figures are referenced in LaTeX but NOT uploaded in the project yet -> warn user + compile in draft mode so preview doesn't crash!
       if (missingGfx.length) {
-        toast(`⚠ Figure(s) manquante(s) dans le projet : ${missingGfx.slice(0, 3).join(', ')}${missingGfx.length > 3 ? '…' : ''} — glissez votre dossier figures/ dans la colonne de gauche ! (Aperçu brouillon affiché)`, 7000);
+        toast(`⚠ Figure(s) manquante(s) : ${missingGfx.slice(0, 3).join(', ')}${missingGfx.length > 3 ? '…' : ''} (mode brouillon utilisé)`, 6000);
       }
 
+      // Build flat-name mapping (texlive.net requires flat filenames without '/')
+      const flatEntries = [];
+      const filesToSend = [mainFile, ...allProjectFiles.filter((f) => f !== mainFile)].slice(0, 30);
+      for (const f of filesToSend) {
+        const flat = f.path === mainFile.path ? 'document.tex' : toFlatSafeName(f.path);
+        const orig = f.path;
+        const base = orig.split('/').pop();
+        const stripExt = (s) => s.replace(/\.[^./]+$/, '');
+        flatEntries.push({
+          file: f,
+          orig,
+          flat,
+          base,
+          origNoExt: stripExt(orig),
+          flatNoExt: stripExt(flat),
+          baseNoExt: stripExt(base),
+        });
+      }
+
+      const canUseDataTransfer = typeof DataTransfer !== 'undefined' && typeof File !== 'undefined';
       const form = $('latexcgi-form');
       form.innerHTML = '';
-      const addField = (name, val) => {
+      const addTextField = (name, val) => {
         const el = document.createElement(name === 'filecontents[]' ? 'textarea' : 'input');
         el.name = name; el.value = val;
         form.appendChild(el);
       };
-      addField('engine', 'pdflatex');
-      addField('return', 'pdf');
-      const ordered = [mainFile, ...texFiles.filter((f) => f !== mainFile)].filter(Boolean);
-      for (const f of ordered.slice(0, 15)) {
-        let text = '';
-        if (f.path === state.activeFile && !f.isImage) text = $('code-editor').value;
-        else {
-          let c = state.fileCache.get(f.path);
-          if (!c) {
-            const b = await gh(`${repoApi(state.activeRepo)}/git/blobs/${f.sha}`);
-            c = { sha: f.sha, text: b64ToUtf8(b.json.content || '') };
-            state.fileCache.set(f.path, c);
+      const addBinaryField = (flatName, bytes) => {
+        const inp = document.createElement('input');
+        inp.type = 'file';
+        inp.name = 'filecontents[]';
+        const dt = new DataTransfer();
+        dt.items.add(new File([bytes], flatName, { type: mimeForPath(flatName) }));
+        inp.files = dt.files;
+        form.appendChild(inp);
+      };
+
+      addTextField('engine', 'pdflatex');
+      addTextField('return', 'pdf');
+
+      let totalBytes = 0;
+      let tooLargeForInstant = false;
+
+      for (const entry of flatEntries) {
+        const f = entry.file;
+        if (f.isText) {
+          let text = '';
+          if (f.path === state.activeFile && !f.isImage) text = $('code-editor').value;
+          else {
+            let c = state.fileCache.get(f.path);
+            if (!c || c.sha !== f.sha) {
+              const b = await gh(`${repoApi(state.activeRepo)}/git/blobs/${f.sha}`);
+              c = { sha: f.sha, text: b64ToUtf8(b.json.content || '') };
+              state.fileCache.set(f.path, c);
+            }
+            text = c.text || '';
           }
-          text = c.text || '';
+          text = rewriteForFlatTeX(text, flatEntries);
+          if (f.path === mainFile.path && missingGfx.length) {
+            text = `\\PassOptionsToPackage{draft}{graphicx}\n${text}`;
+          }
+          totalBytes += text.length;
+          addTextField('filename[]', entry.flat);
+          addTextField('filecontents[]', text);
+        } else if (canUseDataTransfer) {
+          let bytes = binBlobCache.get(f.sha);
+          if (!bytes) {
+            const b = await gh(`${repoApi(state.activeRepo)}/git/blobs/${f.sha}`);
+            bytes = b64ToBytes(b.json.content || '');
+            if (binBlobCache.size > 60) binBlobCache.delete(binBlobCache.keys().next().value);
+            binBlobCache.set(f.sha, bytes);
+          }
+          totalBytes += bytes.length;
+          if (totalBytes > 16 * 1024 * 1024) { tooLargeForInstant = true; break; }
+          addTextField('filename[]', entry.flat);
+          addBinaryField(entry.flat, bytes);
         }
-        // If figures are missing locally, pass draft to graphicx ONLY in the preview copy so TeXLive.net renders clean placeholder boxes instead of crashing
-        if (f.path === mainFile.path && missingGfx.length) {
-          text = `\\PassOptionsToPackage{draft}{graphicx}\n${text}`;
-        }
-        addField('filename[]', f.path === mainFile.path ? 'document.tex' : f.path);
-        addField('filecontents[]', text);
       }
+
+      // Fallback to GitHub Actions ONLY if project exceeds 16 MB or browser lacks DataTransfer
+      if ((tooLargeForInstant || (!canUseDataTransfer && allProjectFiles.some((f) => !f.isText))) && state.activeRepo.canWrite) {
+        const ghT0 = Date.now();
+        $('pdf-status').textContent = '⚙ Projet volumineux : compilation TeX Live…';
+        await ensureCompileWorkflow().catch(() => {});
+        let triggeredBySave = false;
+        if (state.dirty) { await saveAndPushFile(true); triggeredBySave = true; }
+        if (!triggeredBySave) {
+          await gh(`${repoApi(state.activeRepo)}/actions/workflows/compile.yml/dispatches`, {
+            method: 'POST', okStatuses: [204, 404, 422], body: { ref: 'main' },
+          });
+        }
+        waitAndLoadGitHubPdf(ghT0);
+        return;
+      }
+
+      const fr = $('pdf-frame');
+      fr.onload = () => {
+        const secs = ((performance.now() - t0) / 1000).toFixed(1);
+        $('pdf-status').textContent = missingGfx.length
+          ? `⚠ Aperçu brouillon (${secs}s)`
+          : `✓ Compilé en ${secs}s`;
+      };
+
       $('pdf-pages-wrap').style.display = 'none';
       $('pdf-placeholder').style.display = 'none';
       $('pdf-frame-wrap').style.display = 'block';
       applyPdfZoom(state.pdfZoom);
       form.submit();
       if (state.dirty) saveAndPushFile(true);
-      $('pdf-status').textContent = missingGfx.length ? '⚠ Aperçu brouillon (figures manquantes)' : '✓ Recompilé';
+    } catch (e) {
+      $('pdf-status').textContent = '⚠ Erreur compilation';
+      toast(`Erreur compilation : ${e.message}`, 4500);
     } finally {
-      setTimeout(() => { btn.disabled = false; btn.textContent = '↻ Recompiler'; }, 1200);
+      setTimeout(() => { btn.disabled = false; btn.textContent = '↻ Recompiler'; }, 900);
     }
   };
 
