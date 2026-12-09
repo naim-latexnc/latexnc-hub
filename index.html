@@ -1537,7 +1537,7 @@ html[data-theme="light"] {
     .editor-col, .preview-col { min-height: 360px; border-right: none; }
   }
 </style>
-<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js" crossorigin="anonymous" defer></script>
 </head>
 <body>
 
@@ -2215,6 +2215,26 @@ html[data-theme="light"] {
     return { status: res.status, json, headers: res.headers };
   }
 
+  async function workerApi(path, { method = 'GET', body } = {}) {
+    if (!OAUTH_PROXY) throw new Error('Passerelle Worker non configurée.');
+    const headers = { Accept: 'application/json' };
+    if (state.csrfToken && !['GET', 'HEAD'].includes(method.toUpperCase())) {
+      headers['X-LaTeXNC-CSRF'] = state.csrfToken;
+    }
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const res = await fetch(`${OAUTH_PROXY.replace(/\/+$/, '')}${path}`, {
+      method,
+      credentials: 'include',
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+    const text = await res.text();
+    let json = null;
+    try { json = text ? JSON.parse(text) : null; } catch (_) {}
+    if (res.status >= 400) throw new Error((json && (json.message || json.error)) || `HTTP ${res.status}`);
+    return { status: res.status, json };
+  }
+
   async function ghPaginate(path) {
     const out = [];
     const sep = path.includes('?') ? '&' : '?';
@@ -2255,18 +2275,24 @@ html[data-theme="light"] {
   state.directory = [];
   state.bannedLogins = new Set();
   state.isSiteAdmin = false;
+  state.siteAdminIds = new Set();
 
   async function loadDirectoryAndBans() {
     state.directory = [];
     state.bannedLogins = new Set();
     if (!state.org || !state.hubRepo) return;
     try {
-      const res = await gh(`${hubApi()}/issues?state=open&per_page=100`, { okStatuses: [404] });
-      const issues = (Array.isArray(res.json) ? res.json : []).filter((x) => !x.pull_request);
+      // Full pagination (up to 20 pages = 2000 issues) so bans beyond #100 are never missed
+      const allIssues = await ghPaginate(`${hubApi()}/issues?state=open`).catch(() => []);
+      const issues = allIssues.filter((x) => x && !x.pull_request);
       const byLogin = new Map();
+      const knownAdminIds = state.siteAdminIds && state.siteAdminIds.size ? state.siteAdminIds : null;
       for (const iss of issues) {
         const labels = (iss.labels || []).map((l) => String(l.name || '').toLowerCase());
-        const isBanned = labels.includes('banned');
+        const authorId = iss.user && iss.user.id ? String(iss.user.id) : '';
+        // Sync dynamically with ADMIN_GITHUB_ID returned by Worker (/auth/me, /auth/exchange, /auth/pat)
+        const isAuthorVerifiedAdmin = knownAdminIds ? knownAdminIds.has(authorId) : false;
+        const isBanned = labels.includes('banned') && isAuthorVerifiedAdmin;
         const profM = String(iss.title || '').match(/^\[PROFILE\]\s*@([a-zA-Z0-9-]+)$/i);
         const banM = String(iss.title || '').match(/^\[BAN\]\s*@([a-zA-Z0-9-]+)$/i);
         if (profM) {
@@ -2348,7 +2374,7 @@ html[data-theme="light"] {
     loadRepos().then(() => loadRequests().catch(() => {}));
   }
 
-  async function loginWithWorkerSession(userObj, isSiteAdmin, csrfToken) {
+  async function loginWithWorkerSession(userObj, isSiteAdmin, csrfToken, adminIds = []) {
     if (!state.org) throw new Error('Indiquez le nom du hub GitHub.');
     if ($('banned-box')) $('banned-box').style.display = 'none';
     localStorage.removeItem('latexnc_token');
@@ -2357,6 +2383,7 @@ html[data-theme="light"] {
     state.csrfToken = csrfToken || '';
     state.user = userObj;
     state.isSiteAdmin = Boolean(isSiteAdmin);
+    state.siteAdminIds = new Set(Array.isArray(adminIds) ? adminIds.map(String) : []);
     state.role = state.isSiteAdmin ? 'owner' : 'member';
     await loadDirectoryAndBans();
     await finishLoginUi();
@@ -2381,7 +2408,7 @@ html[data-theme="light"] {
       if (d && d.error === 'USER_BANNED' && $('banned-box')) $('banned-box').style.display = 'flex';
       throw new Error((d && (d.message || d.error)) || `HTTP ${res.status}`);
     }
-    await loginWithWorkerSession(d.user, d.isSiteAdmin, d.csrfToken);
+    await loginWithWorkerSession(d.user, d.isSiteAdmin, d.csrfToken, d.adminIds);
   }
 
   $('btn-do-login').onclick = async () => {
@@ -2426,11 +2453,18 @@ html[data-theme="light"] {
       box.innerHTML = '<div style="color:var(--text-3);">Chargement de vos projets...</div>';
     }
     try {
-      // Fetch repos & pending invitations IN PARALLEL
-      const [all, invs] = await Promise.all([
-        ghPaginate('/user/repos?affiliation=owner,collaborator,organization_member'),
-        ghPaginate('/user/repository_invitations').catch(() => []),
-      ]);
+      // Fetch repos & pending invitations via dedicated Worker endpoint (strict /api/gh/* whitelist blocks /user/*)
+      let all = [], invs = [];
+      if (state.useWorkerSession && OAUTH_PROXY) {
+        const pr = await workerApi('/api/projects');
+        all = (pr.json && pr.json.repos) || [];
+        invs = (pr.json && pr.json.invitations) || [];
+      } else {
+        [all, invs] = await Promise.all([
+          ghPaginate('/user/repos?affiliation=owner,collaborator,organization_member'),
+          ghPaginate('/user/repository_invitations').catch(() => []),
+        ]);
+      }
 
       // Auto-accept pending LaTeXNC invitations in background; refresh once if any accepted
       const toAccept = (invs || []).filter((inv) => {
@@ -2439,8 +2473,11 @@ html[data-theme="light"] {
         return topics.includes('latexnc') || (own && own.toLowerCase() === state.org.toLowerCase());
       });
       if (toAccept.length) {
-        Promise.all(toAccept.map((inv) => gh(`/user/repository_invitations/${inv.id}`, { method: 'PATCH', okStatuses: [204, 404] }).catch(() => {})))
-          .then(() => loadRepos()).catch(() => {});
+        Promise.all(toAccept.map((inv) => (
+          state.useWorkerSession && OAUTH_PROXY
+            ? workerApi(`/api/projects/invitations/${inv.id}`, { method: 'PATCH' }).catch(() => {})
+            : gh(`/user/repository_invitations/${inv.id}`, { method: 'PATCH', okStatuses: [204, 404] }).catch(() => {})
+        ))).then(() => loadRepos()).catch(() => {});
       }
 
       let cachedCounts = {};
@@ -2772,25 +2809,20 @@ html[data-theme="light"] {
     try {
       toast('Renommage du projet...');
       let actualRepo = r.repo;
+      const patchProject = (body) => (
+        state.useWorkerSession && OAUTH_PROXY
+          ? workerApi(`/api/projects/${encodeURIComponent(r.owner)}/${encodeURIComponent(r.repo)}`, { method: 'PATCH', body })
+          : gh(repoApi(r), { method: 'PATCH', body })
+      );
       if (newSlug && newSlug !== r.repo) {
         try {
-          const res = await gh(repoApi(r), {
-            method: 'PATCH',
-            body: { name: newSlug, description: `Projet LaTeXNC : ${newDisplay}` },
-          });
+          const res = await patchProject({ name: newSlug, description: `Projet LaTeXNC : ${newDisplay}` });
           if (res.json && res.json.name) actualRepo = res.json.name;
         } catch (_) {
-          // If slug already exists, still update display name in description
-          await gh(repoApi(r), {
-            method: 'PATCH',
-            body: { description: `Projet LaTeXNC : ${newDisplay}` },
-          });
+          await patchProject({ description: `Projet LaTeXNC : ${newDisplay}` });
         }
       } else {
-        await gh(repoApi(r), {
-          method: 'PATCH',
-          body: { description: `Projet LaTeXNC : ${newDisplay}` },
-        });
+        await patchProject({ description: `Projet LaTeXNC : ${newDisplay}` });
       }
       if (state.activeRepo && state.activeRepo.repo === r.repo) {
         state.activeRepo.repo = actualRepo;
@@ -2900,7 +2932,11 @@ html[data-theme="light"] {
         for (const item of permFailed) {
           try {
             await gh(`${repoApi(item.r)}/topics`, { method: 'PUT', body: { names: [] } });
-            await gh(repoApi(item.r), { method: 'PATCH', body: { archived: true } });
+            if (state.useWorkerSession && OAUTH_PROXY) {
+              await workerApi(`/api/projects/${encodeURIComponent(item.r.owner)}/${encodeURIComponent(item.r.repo)}`, { method: 'PATCH', body: { archived: true } });
+            } else {
+              await gh(repoApi(item.r), { method: 'PATCH', body: { archived: true } });
+            }
             if (state.activeRepo && state.activeRepo.fullName === item.r.fullName) {
               disconnectRealtime(); state.activeRepo = null; $('tab-btn-editor').style.display = 'none';
             }
@@ -3484,10 +3520,15 @@ jobs:
     btn.disabled = true; btn.textContent = 'Création…';
     try {
       toast(`Création de « ${rawName} » (${filesToPush.length} fichier(s))…`);
-      const repoRes = await gh('/user/repos', {
-        method: 'POST',
-        body: { name: slug, private: true, auto_init: true, description: `Projet LaTeXNC : ${rawName}` },
-      });
+      const repoRes = state.useWorkerSession && OAUTH_PROXY
+        ? await workerApi('/api/projects', {
+            method: 'POST',
+            body: { name: slug, private: true, auto_init: true, description: `Projet LaTeXNC : ${rawName}` },
+          })
+        : await gh('/user/repos', {
+            method: 'POST',
+            body: { name: slug, private: true, auto_init: true, description: `Projet LaTeXNC : ${rawName}` },
+          });
       const createdSlug = (repoRes.json && repoRes.json.name) || slug;
       const createdOwner = (repoRes.json && repoRes.json.owner && repoRes.json.owner.login) || state.user.login;
       const createdRef = { owner: createdOwner, repo: createdSlug };
@@ -4079,12 +4120,13 @@ jobs:
   }
 
   function disconnectRealtime() {
-    clearInterval(rt.pingTimer); clearTimeout(rt.reconnTimer);
+    clearInterval(rt.pingTimer); clearTimeout(rt.reconnTimer); clearInterval(rt.certRenewTimer);
     if (rt.ws) { try { rt.ws.close(); } catch (_) {} rt.ws = null; }
     if (rt.bc) { try { rt.bc.close(); } catch (_) {} rt.bc = null; }
     rt.peers.clear();
     if (rt.seenNonces) rt.seenNonces.clear();
     if (rt.lastSeqByClient) rt.lastSeqByClient.clear();
+    if (rt.clientIdOwner) rt.clientIdOwner.clear();
     renderLivePeers();
     renderRemoteCursors();
   }
@@ -4207,15 +4249,28 @@ jobs:
     } catch (_) {}
   }
 
+  const RT_CERT_POS_CACHE_MS = 45_000; // 45s positive cache cap (30-60s)
+  const RT_CERT_NEG_CACHE_MS = 45_000; // 45s negative cache to prevent /api/rt/verify flooding
+  const RT_CERT_NEG_MAX = 200;
+
   async function verifyPeerCertViaWorker(certStr, certSig) {
     if (!certStr || !certSig || !OAUTH_PROXY) return null;
     if (!rt.verifiedCerts) rt.verifiedCerts = new Map();
+    if (!rt.negCerts) rt.negCerts = new Map();
+    const now = Date.now();
+    const negExp = rt.negCerts.get(certSig);
+    if (negExp && now < negExp) return null;
+    if (negExp) rt.negCerts.delete(certSig);
+
     const cached = rt.verifiedCerts.get(certSig);
     if (cached) {
-      if (cached.valid && Date.now() < cached.cert.exp) return cached;
+      if (cached.valid && now < cached.cacheUntil && now < cached.cert.exp) return cached;
       rt.verifiedCerts.delete(certSig);
-      return null;
     }
+    const cacheNegative = () => {
+      rt.negCerts.set(certSig, Date.now() + RT_CERT_NEG_CACHE_MS);
+      if (rt.negCerts.size > RT_CERT_NEG_MAX) rt.negCerts.delete(rt.negCerts.keys().next().value);
+    };
     try {
       const hdrs = { 'Content-Type': 'application/json' };
       if (state.csrfToken) hdrs['X-LaTeXNC-CSRF'] = state.csrfToken;
@@ -4226,13 +4281,17 @@ jobs:
         body: JSON.stringify({ certStr, certSig }),
       });
       const d = await r.json().catch(() => null);
-      if (!r.ok || !d || !d.valid || !d.cert || !d.cert.pubJwk) return null;
+      if (!r.ok || !d || !d.valid || !d.cert || !d.cert.pubJwk) {
+        cacheNegative();
+        return null;
+      }
       const pubKey = await crypto.subtle.importKey('jwk', d.cert.pubJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
-      const entry = { valid: true, cert: d.cert, pubKey };
+      const entry = { valid: true, cert: d.cert, pubKey, cacheUntil: Math.min(d.cert.exp, Date.now() + RT_CERT_POS_CACHE_MS) };
       rt.verifiedCerts.set(certSig, entry);
       if (rt.verifiedCerts.size > 100) rt.verifiedCerts.delete(rt.verifiedCerts.keys().next().value);
       return entry;
     } catch (_) {
+      cacheNegative();
       return null;
     }
   }
@@ -4242,7 +4301,7 @@ jobs:
     const { payloadStr, sig, certStr, certSig } = envelope;
     if (typeof payloadStr !== 'string' || typeof sig !== 'string' || typeof certStr !== 'string' || typeof certSig !== 'string') return;
 
-    // 1) Verify Worker-signed identity & role certificate (cryptographically prevents read-only -> writer impersonation!)
+    // 1) Verify Worker-signed identity & role certificate (45s pos/neg cache, live ban & permission check)
     const verified = await verifyPeerCertViaWorker(certStr, certSig);
     if (!verified || !verified.cert || !verified.pubKey) return;
     if (rt.repoKey && verified.cert.repo !== rt.repoKey) return;
@@ -4262,9 +4321,17 @@ jobs:
 
     let msg = null;
     try { msg = JSON.parse(payloadStr); } catch (_) { return; }
-    if (!msg || typeof msg !== 'object' || msg.clientId === rt.clientId) return;
+    if (!msg || typeof msg !== 'object' || typeof msg.clientId !== 'string' || !msg.clientId || msg.clientId === rt.clientId) return;
 
-    // 3) Mandatory persistent anti-replay checks (timestamp ±60s, mandatory nonce >= 16 chars, mandatory monotonic seq)
+    // 3) Strict clientId <-> certified identity binding (prevents malicious peer from hijacking clientId or poisoning seq!)
+    const peerLogin = String(verified.cert.login || '').trim();
+    const certIdentity = String(verified.cert.userId || peerLogin.toLowerCase());
+    if (!peerLogin || !certIdentity) return;
+    if (!rt.clientIdOwner) rt.clientIdOwner = new Map();
+    const boundOwner = rt.clientIdOwner.get(msg.clientId);
+    if (boundOwner && boundOwner !== certIdentity) return;
+
+    // 4) Mandatory persistent anti-replay checks (timestamp ±60s, mandatory nonce >= 16 chars, mandatory monotonic seq bound to certIdentity:clientId)
     const now = Date.now();
     if (typeof msg.ts !== 'number' || Math.abs(now - msg.ts) > 60000) return;
     if (typeof msg.nonce !== 'string' || msg.nonce.length < 16) return;
@@ -4272,18 +4339,17 @@ jobs:
     if (!rt.seenNonces) rt.seenNonces = new Set();
     if (!rt.lastSeqByClient) rt.lastSeqByClient = new Map();
     if (rt.seenNonces.has(msg.nonce)) return;
-    const prevSeq = rt.lastSeqByClient.get(msg.clientId) || 0;
+    const seqKey = `${certIdentity}:${msg.clientId}`;
+    const prevSeq = rt.lastSeqByClient.get(seqKey) || 0;
     if (msg.seq <= prevSeq) return;
+    if (!boundOwner) rt.clientIdOwner.set(msg.clientId, certIdentity);
     rt.seenNonces.add(msg.nonce);
     if (rt.seenNonces.size > 400) rt.seenNonces.delete(rt.seenNonces.values().next().value);
-    rt.lastSeqByClient.set(msg.clientId, msg.seq);
+    rt.lastSeqByClient.set(seqKey, msg.seq);
     saveRtReplayState(rt.topic, rt.seenNonces, rt.lastSeqByClient);
 
-    // 4) Authoritative identity & role come EXCLUSIVELY from the Worker-signed certificate (NEVER msg.login!)
-    const peerLogin = String(verified.cert.login || '').trim();
+    // 5) Authoritative identity & role come EXCLUSIVELY from the Worker-signed certificate
     const isAuthorizedWriter = verified.cert.role === 'write';
-    if (!peerLogin) return;
-
     if (msg.type === 'leave') {
       rt.peers.delete(msg.clientId);
       renderLivePeers(); renderRemoteCursors();
@@ -4298,7 +4364,6 @@ jobs:
       lastSeen: now,
     });
     renderLivePeers();
-    // Only cryptographically verified writers (cert.role === 'write') can apply remote patches or tree reloads
     if (msg.type === 'patch' && isAuthorizedWriter && msg.file === state.activeFile && typeof msg.text === 'string') {
       applyRemoteTextSmart(msg.text);
       if (state.fileCache.has(msg.file)) {
@@ -4380,27 +4445,38 @@ jobs:
       rt.seq = 0;
       rt.repoKey = `${owner.toLowerCase()}/${repoName.toLowerCase()}`;
       rt.verifiedCerts = new Map();
+      rt.negCerts = new Map();
+      rt.clientIdOwner = new Map();
       rt.signPrivKey = null;
       rt.certStr = '';
       rt.certSig = '';
 
-      // Generate ephemeral ECDSA P-256 keypair and obtain Worker-signed identity + role certificate
+      // Generate NON-EXTRACTABLE ephemeral ECDSA P-256 keypair (extractable: false) & short-lived (7 min) Worker cert
       if (OAUTH_PROXY) {
-        const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+        const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
         const pubJwk = await crypto.subtle.exportKey('jwk', kp.publicKey);
-        const hdrs = { 'Content-Type': 'application/json' };
-        if (state.csrfToken) hdrs['X-LaTeXNC-CSRF'] = state.csrfToken;
-        const tRes = await fetch(`${OAUTH_PROXY.replace(/\/+$/, '')}/api/rt/ticket`, {
-          method: 'POST',
-          credentials: 'include',
-          headers: hdrs,
-          body: JSON.stringify({ owner, repo: repoName, pubJwk }),
-        });
-        const tData = await tRes.json().catch(() => null);
-        if (!tRes.ok || !tData || !tData.ok || !tData.certStr || !tData.certSig) return;
+        const fetchCert = async () => {
+          const hdrs = { 'Content-Type': 'application/json' };
+          if (state.csrfToken) hdrs['X-LaTeXNC-CSRF'] = state.csrfToken;
+          const tRes = await fetch(`${OAUTH_PROXY.replace(/\/+$/, '')}/api/rt/ticket`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: hdrs,
+            body: JSON.stringify({ owner, repo: repoName, pubJwk }),
+          });
+          const tData = await tRes.json().catch(() => null);
+          if (!tRes.ok || !tData || !tData.ok || !tData.certStr || !tData.certSig) return false;
+          rt.certStr = tData.certStr;
+          rt.certSig = tData.certSig;
+          return true;
+        };
+        if (!(await fetchCert())) return;
         rt.signPrivKey = kp.privateKey;
-        rt.certStr = tData.certStr;
-        rt.certSig = tData.certSig;
+        // Transparently renew short-lived 7-minute cert every 5 minutes so active sessions never drop
+        clearInterval(rt.certRenewTimer);
+        rt.certRenewTimer = setInterval(() => {
+          if (state.activeRepo && state.activeRepo.repo === repoName) fetchCert().catch(() => {});
+        }, 5 * 60 * 1000);
       }
 
       const keyRec = await loadOrCreateRepoRealtimeKey(owner, repoName, Boolean(repoObj && repoObj.canWrite));
@@ -6963,8 +7039,8 @@ jobs:
     const myL = state.user.login.toLowerCase();
     const handledLocal = getHandledReqSet();
     try {
-      const res = await gh(`${hubApi()}/issues?state=open&per_page=100`, { okStatuses: [404] });
-      const issues = (Array.isArray(res.json) ? res.json : []).filter((x) => !x.pull_request && x.user && !handledLocal.has(x.number));
+      const allIssues = await ghPaginate(`${hubApi()}/issues?state=open`).catch(() => []);
+      const issues = allIssues.filter((x) => x && !x.pull_request && x.user && !handledLocal.has(x.number));
       const matched = [];
       for (const iss of issues) {
         const labels = (iss.labels || []).map((l) => String(l.name || '').toLowerCase());
@@ -7670,7 +7746,7 @@ jobs:
         })
           .then((r) => r.json())
           .then((d) => {
-            if (d && d.ok && d.user) return loginWithWorkerSession(d.user, d.isSiteAdmin, d.csrfToken);
+            if (d && d.ok && d.user) return loginWithWorkerSession(d.user, d.isSiteAdmin, d.csrfToken, d.adminIds);
             throw new Error((d && (d.message || d.error_description || d.error)) || 'Échec connexion OAuth');
           })
           .catch((e) => toast(`Erreur connexion : ${e.message}`, 5000));
@@ -7681,7 +7757,7 @@ jobs:
     fetch(`${OAUTH_PROXY.replace(/\/+$/, '')}/auth/me`, { credentials: 'include' })
       .then((r) => r.json())
       .then((d) => {
-        if (d && d.authenticated && d.user) return loginWithWorkerSession(d.user, d.isSiteAdmin, d.csrfToken);
+        if (d && d.authenticated && d.user) return loginWithWorkerSession(d.user, d.isSiteAdmin, d.csrfToken, d.adminIds);
       })
       .catch(() => {});
   }
